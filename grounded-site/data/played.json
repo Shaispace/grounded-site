@@ -1,6 +1,4 @@
 {
-  "about": "People who have played at Shai but have no Grounded set, and anyone the site misses. Each name lists Ticket Tailor event ids, or words from the event's title.",
-  "people": {
-    "Dreamcastmoe": ["dreamcastmoe", "dreamcast moe"]
-  }
+  "about": "People who have played at Shai but whose Ticket Tailor event titles don't name them. Each name lists Ticket Tailor event ids, or words from the event's title.",
+  "people": {}
 }
