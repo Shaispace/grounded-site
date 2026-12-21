@@ -23,29 +23,45 @@ let LIVE = false; // true when the Patreon function answers, so tracklist search
 const thread = n => PEOPLE.get(n) || { sets: [], events: [], posts: [] };
 
 /* ---------- sounds: a few rooms to browse by (swap for the Patreon categories) ---------- */
-const SOUNDS = [
-  ["soul & gospel", /soul|gospel/i],
-  ["jazz", /jazz/i],
-  ["still", /ambient|downtempo|meditat|deep listening|nature|ritual|piano|harp/i],
-  ["house & electronic", /house|electronic|electronica|beats|\bdub\b/i],
-  ["r&b & hip hop", /r&b|hip hop|rap\b/i],
-  ["africa", /afro|africa|highlife|desert blues/i],
-  ["latin & brazil", /latin|bossa|brazil|cumbia|bullerengue|m[uú]sica popular/i]
+const SOUNDS = [ // named after the Patreon collections; matched on each set's genres until we have the real lists
+  ["drift", /ambient|downtempo|meditat|deep listening|nature|ritual|piano|harp|still/i],
+  ["soul & jazz", /soul|jazz|gospel|r&b/i],
+  ["lift", /house|electronic|electronica|afrobeat|highlife|disco|groove|beats|dance|hip hop|\brap\b/i],
+  ["rooted", /africa|afro|highlife|desert blues|latin|bossa|brazil|cumbia|bullerengue|m[uú]sica|kora|folk|global/i],
+  ["experimental", /experimental|leftfield|free jazz|\bdub\b|fus+ion|spoken word|live guitar|cosmic/i]
 ].map(([name, re]) => ({ name, slug: slug(name), re }));
 const inSound = (s, snd) => snd.re.test(s.sounds + " " + s.mood + " " + s.tags.join(" "));
 
 /* ---------- who is named where: an event or post counts for anyone whose name it carries ---------- */
 const mentions = (text, name) => name.length >= 4 && new RegExp("(^|[^\\p{L}])" + name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "($|[^\\p{L}])", "iu").test(text);
+/* who played, read from Ticket Tailor titles ("Grounded Live with …", "Listening Session with …", "… Live at Shai Space").
+   Album listenings, screenings and workshops name no one, so they add no one. */
+const SAME = { "alexander nut": "Alex Nut", "reuben": "Shai-lo" }; // one person, two names
+const PLAYED_BY = [/^(?:berlin:\s*)?grounded live with (.+)$/i, /^listening session with (.+)$/i, /^live at shai:\s*(.+)$/i,
+  /^in the round:\s*(.+)$/i, /^sound as ritual: a listening session with (.+)$/i, /^(.+?) (?:trio )?live at shai space$/i];
+function performers(title) {
+  const t = String(title || "").trim();
+  for (const re of PLAYED_BY) {
+    const m = t.match(re); if (!m) continue;
+    return m[1].replace(/\([^)]*\)/g, "").split(/\s*(?:,|&|\band\b)\s*/i).map(s => s.trim()).filter(s => s.length > 1);
+  }
+  return [];
+}
 function buildPeople() {
   const P = new Map(), get = n => { if (!P.has(n)) P.set(n, { sets: [], events: [], posts: [] }); return P.get(n); };
   SETS.forEach(s => get(s.artist).sets.push(s));
   const extra = PLAYED.people || {};
+  // one spelling per person: a Grounded name wins, then the first spelling that isn't all capitals
+  const spell = new Map([...P.keys()].map(n => [n.toLowerCase(), n]));
+  const nameOf = raw => { const k = raw.toLowerCase(); if (SAME[k]) return SAME[k]; const had = spell.get(k);
+    if (!had || (had === had.toUpperCase() && raw !== raw.toUpperCase() && !P.get(had)?.sets.length)) { if (had && P.has(had)) { P.set(raw, P.get(had)); P.delete(had); } spell.set(k, raw); return raw; } return had; };
+  EVENTS.forEach(e => { e.played = performers(e.title).map(nameOf); e.played.forEach(get); });
   EVENTS.forEach(e => (e.with || []).forEach(get));
   Object.keys(extra).forEach(get);
   const known = [...P.keys()];
   EVENTS.forEach(e => {
     const text = [e.title, e.note, e.about].filter(Boolean).join(" ");
-    const who = new Set(e.with || []);
+    const who = new Set([...(e.with || []), ...(e.played || [])]);
     known.forEach(n => mentions(text, n) && who.add(n));
     Object.entries(extra).forEach(([n, keys]) => (keys || []).some(k => String(k) === String(e.id) || e.title.toLowerCase().includes(String(k).toLowerCase())) && who.add(n));
     e.who = [...who]; e.who.forEach(n => get(n).events.push(e));
@@ -110,13 +126,13 @@ function togglePause(e) {
   if (!player) return;
   e && e.preventDefault();
   const st = player.getPlayerState && player.getPlayerState();
-  if (st === 1) { player.pauseVideo(); $("#barBtn").textContent = "listen"; }
+  if (st === 1) { player.pauseVideo(); stillFrom = null; $("#barBtn").textContent = "listen"; }
   else { if (current && current.room) { const r = roomAt(Date.now()); player.loadVideoById({ videoId: r.set.id, startSeconds: Math.floor(r.off) }); } else player.playVideo(); $("#barBtn").textContent = "pause"; }
 }
 
 /* ---------- the playbar's uneven ripple ---------- */
 (function wave() {
-  const L = 1200, y = x => { const t = 2 * Math.PI * x / L, a = .55 + .45 * Math.sin(3 * t + .7); return 7 + .85 * a * (2 * Math.sin(11 * t) + 1.1 * Math.sin(19 * t + 1.3) + .6 * Math.sin(37 * t + .4)); };
+  const L = 1200, y = x => { const t = 2 * Math.PI * x / L, a = .55 + .45 * Math.sin(3 * t + .7); return 7 + .55 * a * (2 * Math.sin(11 * t) + 1.1 * Math.sin(19 * t + 1.3) + .6 * Math.sin(37 * t + .4)); };
   let d = "M0 " + y(0).toFixed(2);
   for (let x = 4; x <= 2 * L; x += 4) d += " L" + x + " " + y(x % L).toFixed(2);
   $("#w1").setAttribute("d", d); $("#w2").setAttribute("d", d);
@@ -154,9 +170,58 @@ document.addEventListener("pointerover", e => {
 });
 document.addEventListener("pointerout", e => { if (e.target.closest("[data-card]")) { clearTimeout(cardTimer); card.classList.remove("on"); } });
 
+/* ---------- stillness: while you listen, a line draws round the circle for as long as you leave it be ---------- */
+const STILL_GOAL = 20 * 60; // seconds
+let stillFrom = null;
+const stillStart = () => { stillFrom = Date.now(); };
+const stillReset = () => { if (stillFrom) stillFrom = Date.now(); };
+["wheel", "touchmove", "keydown"].forEach(ev => addEventListener(ev, stillReset, { passive: true }));
+document.addEventListener("visibilitychange", () => document.hidden && stillReset());
+function paintStill() {
+  const arc = $("#calmArc"), say = $("#calm"); if (!arc || !say) return;
+  const secs = stillFrom ? (Date.now() - stillFrom) / 1000 : 0, frac = Math.min(1, secs / STILL_GOAL);
+  arc.setAttribute("stroke-dasharray", (1295 * frac).toFixed(1) + " 1295");
+  const m = Math.floor(secs / 60);
+  say.textContent = !stillFrom || secs < 60 ? "" : frac >= 1 ? "twenty minutes, just listening" : "still for " + word(m) + " minute" + (m === 1 ? "" : "s");
+}
+
+/* ---------- the rug: leave one stone a day; everyone's stones from today stay ---------- */
+let STONES = [], STONES_LIVE = false;
+const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Europe/London" });
+const myStone = () => { try { const m = JSON.parse(localStorage.getItem("grounded-stone") || "null"); return m && m.day === today() ? m : null; } catch (_) { return null; } };
+const TONES = ["#B9B1A4", "#A59C8E", "#8E8578", "#CAC2B5", "#746C61"];
+function stoneSpan(st, mine) {
+  const s = st.s || 0, w = 10 + (s % 7), h = Math.round(w * (.62 + (s % 5) * .05));
+  return `<i class="stone${mine ? " mine" : ""}" style="left:${(st.x * 100).toFixed(2)}%;top:${(st.y * 100).toFixed(2)}%;width:${w}px;height:${h}px;background:${mine ? "var(--accent)" : TONES[s % TONES.length]};transform:translate(-50%,-50%) rotate(${(s % 60) - 30}deg)"></i>`;
+}
+function stonesHTML() {
+  const mine = myStone();
+  return STONES.filter(st => !(mine && st.x === mine.x && st.y === mine.y)).map(st => stoneSpan(st, false)).join("") + (mine ? stoneSpan(mine, true) : "");
+}
+function paintRug() {
+  const rug = $("#rug"), say = $("#rugSay"); if (!rug) return;
+  rug.innerHTML = stonesHTML();
+  const n = Math.max(STONES.length, myStone() ? 1 : 0);
+  const count = !n ? "no one has sat here yet today" : (n < 60 ? word(n) : n) + (n === 1 ? " person has" : " people have") + " sat in the room today";
+  say.textContent = (myStone() ? "yours is the orange one · " : "press the rug to leave a stone · ") + count;
+}
+async function leaveStone(x, y) {
+  if (myStone()) return;
+  const st = { x: +x.toFixed(3), y: +y.toFixed(3), s: Math.floor(Math.random() * 1000) };
+  try { localStorage.setItem("grounded-stone", JSON.stringify({ ...st, day: today() })); } catch (_) {}
+  STONES.push(st); paintRug();
+  if (STONES_LIVE) try { const r = await fetch("/.netlify/functions/stones", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(st) }); if (r.ok) { STONES = (await r.json()).stones || STONES; paintRug(); } } catch (_) {}
+}
+document.addEventListener("click", e => {
+  const rug = e.target.closest("#rug"); if (!rug) return;
+  const r = rug.getBoundingClientRect();
+  leaveStone(Math.min(.97, Math.max(.03, (e.clientX - r.left) / r.width)), Math.min(.85, Math.max(.15, (e.clientY - r.top) / r.height)));
+});
+document.addEventListener("keydown", e => { if (e.target.id === "rug" && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); leaveStone(.1 + Math.random() * .8, .25 + Math.random() * .5); } });
+
 /* ---------- pages ---------- */
 const todayCaps = () => new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }).toUpperCase().replace(/^(\d+) (\w+) (\d+)$/, "$2 $1, $3");
-const ringSVG = () => `<svg viewBox="0 0 440 440" aria-hidden="true"><g class="turn"><circle cx="220" cy="220" r="219" fill="none" stroke="#141210" stroke-width="1.2"/><circle cx="220" cy="1" r="5" fill="#D9581F"/></g><circle id="arc" cx="220" cy="220" r="219" fill="none" stroke="#141210" stroke-width="3" stroke-dasharray="0 1376" transform="rotate(-90 220 220)"/></svg>`;
+const ringSVG = () => `<svg viewBox="0 0 440 440" aria-hidden="true"><g class="turn"><circle cx="220" cy="220" r="219" fill="none" stroke="#141210" stroke-width="1.2"/><circle cx="220" cy="1" r="5" fill="#D9581F"/></g><circle id="calmArc" cx="220" cy="220" r="206" fill="none" stroke="#141210" stroke-width=".8" stroke-dasharray="0 1295" transform="rotate(-90 220 220)" opacity=".55"/><circle id="arc" cx="220" cy="220" r="219" fill="none" stroke="#141210" stroke-width="3" stroke-dasharray="0 1376" transform="rotate(-90 220 220)"/></svg>`;
 const setRow = (s, i, note) => `<a class="set" href="#set-${i}" data-card="set:${i}"><span class="t"><span class="n">(${esc(s.n)})</span><span class="cap">${esc(s.artist)}</span>${SEEN.has(s.id) ? '<i class="dot" title="you have been here"></i>' : ""}</span><span class="s">${note ? esc(note) : esc(s.sounds.toLowerCase())}</span></a>`;
 const fmtDay = iso => new Date(iso).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }).toUpperCase().replace(",", "");
 const fmtTime = iso => new Date(iso).toLocaleTimeString("en-GB", { hour: "numeric", minute: "2-digit" }).replace(":00", "").replace(" ", "");
@@ -176,7 +241,11 @@ const views = {
 <div class="lab" style="margin-left:clamp(20px,4vw,60px)"><span class="cap" id="rSounds">${esc(r.set.sounds)}</span><span class="line"><span id="rPos">${hms(r.off)}</span><i></i><span id="rLen">${hms(r.set.secs)}</span></span></div>
 <figure style="margin:0 0 0 clamp(20px,4vw,60px)"><img class="still" data-slot src="${thumb(r.set.id)}" alt="${esc(r.set.artist)} at the decks for Grounded"><figcaption class="cap-note">(now) <a href="#set-${r.i}">${esc(r.set.artist)}, filmed at Shai</a></figcaption></figure>
 </div>
-<a class="ring" id="ring" href="${yt(r.set.id, r.off)}" target="_blank" rel="noopener" aria-label="Listen in to the room">${ringSVG()}<span class="say" id="say">(press to listen)</span></a>
+<div class="right">
+<a class="ring" id="ring" href="${yt(r.set.id, r.off)}" target="_blank" rel="noopener" aria-label="Listen in to the room">${ringSVG()}<span class="say" id="say">(press to listen)</span><span class="calm" id="calm"></span></a>
+<div class="words"><p>Grounded is music filmed in a small room in Peckham, played all the way through, the way it was meant to be heard.</p><p>The room never closes. Whatever's playing now, everyone here is hearing it too.</p><p>Take your shoes off. Stay as long as you like.</p></div>
+</div>
+<div class="rug-wrap"><div class="rug-lab"><span class="cap">the rug</span><span id="rugSay" class="mute"></span></div><div class="rug" id="rug" role="button" tabindex="0" aria-label="Leave a stone on the rug">${stonesHTML()}</div></div>
 </section>` };
   },
   sets(arg, snd) {
@@ -284,6 +353,7 @@ function go() {
   document.querySelectorAll(".nav a[aria-current]").forEach(a => a.setAttribute("aria-current", "page"));
   card.classList.remove("on");
   $("#back").hidden = route === "room";
+  if (route === "room") paintRug();
   const find = $("#find"); if (find) find.addEventListener("input", () => findSets(find.value));
   scrollTo(0, 0); tick(); place();
 }
@@ -317,7 +387,8 @@ $("#back").addEventListener("click", e => { e.preventDefault(); if (depth > 0) {
 
 /* ---------- clicks: play in place when YouTube's player is available ---------- */
 document.addEventListener("click", e => {
-  if (e.target.closest("#ring")) { listenRoom(e); return; }
+  if (e.target.closest("#ring")) { stillStart(); listenRoom(e); return; }
+  if (!e.target.closest("#rug")) stillReset();
   const p = e.target.closest("[data-play]");
   if (p && start(SETS[+p.dataset.play], 0, false)) e.preventDefault();
 });
@@ -346,7 +417,8 @@ function tick() {
     const pos = $("#rPos"); if (pos) pos.textContent = hms(r.off);
     const ring = $("#ring"); if (ring) ring.href = yt(r.set.id, r.off);
     if ($("#rLen") && $("#rLen").textContent !== hms(r.set.secs)) go(); // a new set has started
-    const say = $("#say"); if (say) say.textContent = playing && current && current.room ? "(listening)" : "(press to listen)";
+    const say = $("#say"); if (say) say.textContent = stillFrom ? "(listening)" : "(press to listen)";
+    paintStill();
   }
 }
 
@@ -355,7 +427,8 @@ async function getJSON(u) { const r = await fetch(u); if (!r.ok) throw new Error
 async function boot() {
   [SETS, EVENTS, SHELF, PLAYED] = await Promise.all(["data/sets.json", "data/events.json", "data/shelf.json", "data/played.json"].map(getJSON));
   // live additions, where the site's functions are running
-  const [latest, posts, tickets] = await Promise.allSettled(["/.netlify/functions/latest", "/.netlify/functions/patreon", "/.netlify/functions/tickets"].map(getJSON));
+  const [latest, posts, tickets, stones] = await Promise.allSettled(["/.netlify/functions/latest", "/.netlify/functions/patreon", "/.netlify/functions/tickets", "/.netlify/functions/stones"].map(getJSON));
+  if (stones.status === "fulfilled" && Array.isArray(stones.value.stones)) { STONES = stones.value.stones; STONES_LIVE = true; }
   if (latest.status === "fulfilled" && Array.isArray(latest.value)) { const known = new Set(SETS.map(s => s.id)); SETS = [...latest.value.filter(s => !known.has(s.id)), ...SETS]; }
   if (posts.status === "fulfilled" && Array.isArray(posts.value)) { POSTS = posts.value; LIVE = true; }
   if (tickets.status === "fulfilled" && Array.isArray(tickets.value) && tickets.value.length) {
