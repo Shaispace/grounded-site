@@ -97,12 +97,12 @@ function place() {
   if (!playing) { screen.classList.add("hide"); return; }
   screen.classList.remove("hide");
   const slot = current && document.querySelector(`[data-slot="${current.set.id}"]`);
-  if (slot) {
+  if (slot) { // sits on the page itself, so it scrolls with the picture instead of chasing it
     const r = slot.getBoundingClientRect();
-    Object.assign(screen.style, { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px" });
+    Object.assign(screen.style, { position: "absolute", left: (r.left + scrollX) + "px", top: (r.top + scrollY) + "px", width: r.width + "px", height: r.height + "px" });
   } else {
     const w = Math.min(356, innerWidth - 32);
-    Object.assign(screen.style, { left: (innerWidth - w - 16) + "px", top: (innerHeight - 56 - 16 - Math.max(200, w * 9 / 16)) + "px", width: w + "px", height: Math.max(200, w * 9 / 16) + "px" });
+    Object.assign(screen.style, { position: "fixed", left: (innerWidth - w - 16) + "px", top: (innerHeight - 56 - 16 - Math.max(200, w * 9 / 16)) + "px", width: w + "px", height: Math.max(200, w * 9 / 16) + "px" });
   }
 }
 function start(set, at, room) {
@@ -161,6 +161,7 @@ document.addEventListener("pointerover", e => {
   if (!el || !fine.matches) return;
   clearTimeout(cardTimer);
   cardTimer = setTimeout(() => {
+    if (!el.isConnected || !el.matches(":hover")) return; // the page changed, or the pointer has moved on
     const c = cardFor(el.dataset.card); if (!c) return;
     card.innerHTML = `<img src="${esc(c.img)}" alt=""><span class="row"><span class="cap">${esc(c.name)}</span><span>${esc(c.meta)}</span></span><p>${esc(c.text)}</p>`;
     const r = el.getBoundingClientRect();
@@ -171,6 +172,7 @@ document.addEventListener("pointerover", e => {
     card.classList.add("on");
   }, 280);
 });
+document.addEventListener("pointerdown", () => { clearTimeout(cardTimer); card.classList.remove("on"); });
 document.addEventListener("pointerout", e => { if (e.target.closest("[data-card]")) { clearTimeout(cardTimer); card.classList.remove("on"); } });
 
 /* ---------- stillness: while you listen, a line draws round the circle for as long as you leave it be ---------- */
@@ -354,7 +356,7 @@ function go() {
   $("#where").textContent = v.where;
   document.querySelectorAll(".nav a").forEach(a => a.toggleAttribute("aria-current", a.getAttribute("href") === "#" + (route === "set" || route === "sound" ? "sets" : route === "person" ? "people" : route === "mixes" ? "members" : route)));
   document.querySelectorAll(".nav a[aria-current]").forEach(a => a.setAttribute("aria-current", "page"));
-  card.classList.remove("on");
+  clearTimeout(cardTimer); card.classList.remove("on");
   $("#back").hidden = route === "room";
   if (route === "room") paintRug();
   const find = $("#find"); if (find) find.addEventListener("input", () => findSets(find.value));
@@ -414,6 +416,7 @@ function paintBar() {
 }
 function tick() {
   if (!SETS.length) return;
+  if (playing) place();
   const r = roomAt(Date.now()), frac = r.off / r.set.secs;
   $("#done").style.width = (frac * 100).toFixed(2) + "%";
   paintBar();
@@ -446,7 +449,7 @@ async function boot() {
   go(); setInterval(tick, 1000);
 }
 addEventListener("hashchange", () => { if (stepping) { stepping = false; depth = Math.max(0, depth - 1); } else depth++; go(); });
-addEventListener("resize", place); addEventListener("scroll", place, { passive: true });
+addEventListener("resize", place);
 loadYT();
 boot().catch(() => { $("#view").innerHTML = '<p class="empty">(the room could not open just now — try again in a moment)</p>'; });
 }
