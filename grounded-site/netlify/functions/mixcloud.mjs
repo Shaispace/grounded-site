@@ -39,7 +39,8 @@ const decode = s => s.replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&q
   .replace(/&lsquo;/g, "‘").replace(/&ldquo;|&rdquo;/g, '"').replace(/&ndash;/g, "–").replace(/&mdash;/g, "—").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
 // Patreon's HTML to plain text that keeps its paragraphs and line breaks.
 const lines = html => decode(String(html || "").replace(/<br\s*\/?>/gi, "\n").replace(/<\/(p|div|li|h\d)>/gi, "\n")
-  .replace(/<[^>]+>/g, "")).split("\n").map(l => l.replace(/[ \t]+/g, " ").trim());
+  .replace(/<[^>]+>/g, "")).replace(/\s+(?=\(?(?:\d{1,2}:)?\d{1,2}:\d{2}\)?\s*[-–—.)]\s)/g, "\n")
+  .split("\n").map(l => l.replace(/[ \t]+/g, " ").trim());
 
 async function posts(store) {
   const cached = await store.get("mixcloud-posts-v1", { type: "json" });
@@ -70,9 +71,15 @@ function tracklist(ls) {
   const sections = [], rest = [];
   for (const l of ls) {
     const m = l.match(TIME);
-    const parts = m && m[2].split(/\s+[-–—]\s+/);
-    if (m && parts.length >= 2 && sections.length < 100) {
-      sections.push({ start: secs(m[1]), artist: parts[0].trim().slice(0, 200), song: parts.slice(1).join(" - ").trim().slice(0, 200) });
+    let artist = "", song = "";
+    if (m) {
+      const parts = m[2].split(/\s+[-–—]\s+/);
+      const by = m[2].match(/^(.+)\s+by\s+(.+)$/i);
+      if (parts.length >= 2) { artist = parts[0]; song = parts.slice(1).join(" - "); }
+      else if (by) { song = by[1]; artist = by[2]; }
+    }
+    if (artist && song && sections.length < 100) {
+      sections.push({ start: secs(m[1]), artist: artist.trim().slice(0, 200), song: song.trim().slice(0, 200) });
     } else rest.push(l);
   }
   return { sections, rest };
@@ -125,18 +132,30 @@ function counted(s) {
   return { ...s, tagCount: s.tags.length, sectionCount: s.sections.length, pictureUrl: s.picture ? s.picture.url : "" };
 }
 
-// Which session an audio file is: the post whose title shares the most words with the file name.
-const words = s => String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-  .replace(/\.[a-z0-9]{2,4}$/, "").split(/[^a-z0-9]+/).filter(w => w.length > 1 && !/^(wav|mp3|final|master|mix|set|the|and|at|with|live|shai|space)$/.test(w));
+// Which session an audio file is: the post whose title shares the artist's name with the file name.
+// Generic words (grounded, live, listening session…) and dates don't count, except to choose between
+// two sessions by the same artist.
+const MONTHS = "jan|january|feb|february|mar|march|apr|april|may|jun|june|jul|july|aug|august|sep|sept|september|oct|october|nov|november|dec|december";
+const isDate = w => /^\d{1,2}(st|nd|rd|th)?$/.test(w) || /^(19|20)\d\d$/.test(w) || new RegExp("^(" + MONTHS + ")$").test(w);
+const STOP = /^(wav|mp3|m4a|aif|aiff|flac|final|master|mix|set|the|and|at|with|live|shai|space|grounded|listening|session|sessions|tracklist|recording|recorded|guest|full|v\d|edit)$/;
+const tokens = s => String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+  .replace(/\.[a-z0-9]{2,4}$/, "").split(/[^a-z0-9]+/).filter(w => w.length > 1);
+const nameWords = s => tokens(s).filter(w => !STOP.test(w) && !isDate(w));
+const dateWords = s => tokens(s).filter(isDate);
 function best(all, file) {
-  const f = words(file);
+  const fn = nameWords(file), fd = dateWords(file);
+  if (!fn.length) return null;
   let top = null, score = 0;
   for (const p of all) {
-    const t = words(p.title);
-    const s = f.filter(w => t.includes(w)).length / Math.max(1, Math.min(f.length, t.length));
+    const tn = nameWords(p.title);
+    if (!tn.length) continue;
+    const name = fn.filter(w => tn.includes(w)).length / Math.min(fn.length, tn.length);
+    if (name < 0.5) continue;
+    const td = dateWords(p.title);
+    const s = name + 0.1 * fd.filter(w => td.includes(w)).length;
     if (s > score) { top = p; score = s; }
   }
-  return score >= 0.34 ? top : null;
+  return top;
 }
 
 // ---- Mixcloud connection ----
