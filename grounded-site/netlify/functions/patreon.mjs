@@ -31,12 +31,18 @@ async function call(store, url) {
   return r.json();
 }
 
-const kindOf = title => /guest/i.test(title) ? "guest mix" : /session|live at|recorded at/i.test(title) ? "listening session" : /grounded/i.test(title) ? "grounded" : "from patreon";
+// Sorts posts by their titles. Grounded episodes ("… | Grounded 052") are left out: the site already has them.
+const kindOf = t => {
+  if (/\bgrounded\s*\d{2,3}\b/i.test(t) && !/\blive\b/i.test(t)) return "grounded";
+  if (/guest mix|\bmix\b/i.test(t)) return "guest mix";
+  if (/grounded live|session|shai by day|live at|live from|recorded at|live vocal/i.test(t)) return "listening session";
+  return "from patreon";
+};
 const plain = html => String(html || "").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
 
 // Every post, with its full text kept on the server only (for search: tracklists, genres, notes).
 async function allPosts(store) {
-  const cached = await store.get("posts-full", { type: "json" });
+  const cached = await store.get("posts-full-v2", { type: "json" });
   if (cached && Date.now() - cached.at < HOUR) return cached.posts;
   try {
     const camps = await call(store, API + "/campaigns");
@@ -56,7 +62,7 @@ async function allPosts(store) {
       url = page.links && page.links.next;
     }
     out.sort((x, y) => String(y.date).localeCompare(String(x.date)));
-    await store.setJSON("posts-full", { at: Date.now(), posts: out });
+    await store.setJSON("posts-full-v2", { at: Date.now(), posts: out });
     return out;
   } catch (e) {
     if (cached) return cached.posts;
