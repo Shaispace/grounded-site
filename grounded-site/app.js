@@ -30,7 +30,8 @@ const SOUNDS = [ // named after the Patreon collections; matched on each set's g
   ["rooted", /africa|afro|highlife|desert blues|latin|bossa|brazil|cumbia|bullerengue|m[uú]sica|kora|folk|global/i],
   ["experimental", /experimental|leftfield|free jazz|\bdub\b|fus+ion|spoken word|live guitar|cosmic/i]
 ].map(([name, re]) => ({ name, slug: slug(name), re }));
-const inSound = (s, snd) => snd.re.test(s.sounds + " " + s.mood + " " + s.tags.join(" "));
+SOUNDS.unshift({ name: "new to the room", slug: "new-to-the-room", newest: 12 }); // like the Patreon collection: the latest sets
+const inSound = (s, snd) => snd.newest ? SETS.indexOf(s) < snd.newest : snd.re.test(s.sounds + " " + s.mood + " " + s.tags.join(" "));
 
 /* ---------- who is named where: an event or post counts for anyone whose name it carries ---------- */
 const mentions = (text, name) => name.length >= 4 && new RegExp("(^|[^\\p{L}])" + name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "($|[^\\p{L}])", "iu").test(text);
@@ -389,6 +390,12 @@ function findSets(q) {
 let depth = 0, stepping = false;
 const parent = () => route === "set" || route === "sound" ? "#sets" : route === "person" ? "#people" : "#room";
 $("#back").addEventListener("click", e => { e.preventDefault(); if (depth > 0) { stepping = true; history.back(); } else location.hash = parent(); });
+
+/* ---------- links out (tickets, Bandcamp, Patreon) open in a new tab, so the room keeps playing ---------- */
+document.addEventListener("click", e => {
+  const a = e.target.closest('a[href^="http"]');
+  if (a && !a.hasAttribute("data-play") && a.id !== "ring") { a.target = "_blank"; a.rel = "noopener"; }
+}, true);
 
 /* ---------- clicks: play in place when YouTube's player is available ---------- */
 document.addEventListener("click", e => {
