@@ -338,8 +338,7 @@ ${block("coming up", soon.map(e => `<a href="${esc(e.url)}">${esc(fmtDay(e.start
 <div class="list">
 <div class="lab"><span class="cap">the shai circle</span><span class="v big">pull up a cushion</span></div>
 <p style="margin:0;max-width:520px;font-size:23px">Our WhatsApp Community: news from the room, first go at tickets, and a place to swap what you've been listening to. No algorithm, just us.</p>
-<div class="links"><a href="#circle">(join on whatsapp)</a></div>
-<p class="mute" style="margin:0;font-size:18px">(the invite link goes here once the Community is set up)</p>
+<div class="links"><a href="https://chat.whatsapp.com/Iyo92ZsUs3uB7xvQyGdakM">(join on whatsapp)</a></div>
 </div>
 <figure style="margin:0"><img class="photo" src="img/friends.jpg" alt="Two friends laughing on the rugs at Shai"><figcaption class="cap-note">after a session, on the rugs</figcaption></figure>
 </section>` };
