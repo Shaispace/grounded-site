@@ -1,0 +1,98 @@
+[
+{
+"id": "nye",
+"title": "NYE: a joyful dance",
+"kind": "new year's eve",
+"start": "2026-12-31T21:00",
+"end": "03:30",
+"where": "LEX2, Livesey Exchange",
+"with": [
+"Goya Gumbani"
+],
+"note": "Goya Gumbani and friends",
+"url": "https://www.tickettailor.com/events/shaispace/2502206"
+},
+{
+"id": "shabaka",
+"title": "Shabaka, Perceive Its Beauty, Acknowledge Its Grace",
+"kind": "album listening",
+"start": "2027-01-11T19:00",
+"end": "21:30",
+"where": "Shai Space",
+"with": [],
+"url": "https://www.tickettailor.com/events/shaispace/2484957"
+},
+{
+"id": "gl13",
+"title": "Grounded Live with Shai-lo",
+"kind": "in the room",
+"start": "2027-01-13T19:00",
+"end": "22:30",
+"where": "Shai Space",
+"with": [
+"Shai-lo"
+],
+"url": "https://www.tickettailor.com/events/shaispace/2485248"
+},
+{
+"id": "nala",
+"title": "Nala Sinephro, Space 1.8",
+"kind": "album listening",
+"start": "2027-01-18T19:00",
+"end": "21:30",
+"where": "Shai Space",
+"with": [],
+"shelf": "nala",
+"url": "https://www.tickettailor.com/events/shaispace/2508624"
+},
+{
+"id": "tea",
+"title": "Late Night Tea",
+"kind": "late night tea",
+"start": "2027-01-22T19:00",
+"end": "23:00",
+"where": "Shai Space",
+"with": [],
+"url": "https://www.tickettailor.com/events/shaispace/2579521"
+},
+{
+"id": "kelela",
+"title": "Kelela, In the Blue Light",
+"kind": "album listening",
+"start": "2027-01-25T19:00",
+"end": "21:30",
+"where": "Shai Space",
+"with": [],
+"url": "https://www.tickettailor.com/events/shaispace/2579527"
+},
+{
+"id": "gsh",
+"title": "Gil Scott-Heron, The Revolution Will Not Be Televised",
+"kind": "album listening",
+"start": "2027-02-01T19:00",
+"end": "21:30",
+"where": "Shai Space",
+"with": [],
+"url": "https://www.tickettailor.com/events/shaispace/2579542"
+},
+{
+"id": "fp",
+"title": "Floating Points, Crush",
+"kind": "album listening",
+"start": "2027-02-08T19:00",
+"end": "21:30",
+"where": "Shai Space",
+"with": [],
+"url": "https://www.tickettailor.com/events/shaispace/2579550"
+},
+{
+"id": "ganavya",
+"title": "Ganavya, Nilam",
+"kind": "album listening",
+"start": "2027-02-15T19:00",
+"end": "21:30",
+"where": "Shai Space",
+"with": [],
+"url": "https://www.tickettailor.com/events/shaispace/2579570"
+}
+]

@@ -1,0 +1,374 @@
+/* Grounded: the room, every set, what's on, the shelf, people.
+   Data comes from data/*.json; on the live site the Netlify functions add
+   new YouTube sets, Patreon posts and Ticket Tailor events on top. */
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const slug = s => String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const hms = s => { s = Math.max(0, Math.floor(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(x).padStart(2, "0"); };
+const WORDS = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(" ");
+const TENS = ["", "", "twenty", "thirty", "forty", "fifty"];
+const word = n => n < 20 ? WORDS[n] : TENS[Math.floor(n / 10)] + (n % 10 ? "-" + WORDS[n % 10] : "");
+const length = s => { const h = Math.floor(s / 3600), m = Math.round(s % 3600 / 60); return [h ? (h === 1 ? "one hour" : word(h) + " hours") : "", m ? word(m) + " minute" + (m === 1 ? "" : "s") : ""].filter(Boolean).join(", "); };
+const thumb = id => "thumbs/" + id + ".jpg";
+const yt = (id, t) => "https://www.youtube.com/watch?v=" + id + (t ? "&t=" + Math.floor(t) + "s" : "");
+const PER_PAGE = 12;
+
+let SETS = [], EVENTS = [], SHELF = [], POSTS = [], PLAYED = {};
+let PEOPLE = new Map(); // name -> { sets, events, posts }
+let SEEN = new Set();
+try { SEEN = new Set(JSON.parse(localStorage.getItem("grounded-seen") || "[]")); } catch (_) {}
+const seen = id => { SEEN.add(id); try { localStorage.setItem("grounded-seen", JSON.stringify([...SEEN])); } catch (_) {} };
+let LIVE = false; // true when the Patreon function answers, so tracklist search can run
+const thread = n => PEOPLE.get(n) || { sets: [], events: [], posts: [] };
+
+/* ---------- sounds: a few rooms to browse by (swap for the Patreon categories) ---------- */
+const SOUNDS = [
+  ["soul & gospel", /soul|gospel/i],
+  ["jazz", /jazz/i],
+  ["still", /ambient|downtempo|meditat|deep listening|nature|ritual|piano|harp/i],
+  ["house & electronic", /house|electronic|electronica|beats|\bdub\b/i],
+  ["r&b & hip hop", /r&b|hip hop|rap\b/i],
+  ["africa", /afro|africa|highlife|desert blues/i],
+  ["latin & brazil", /latin|bossa|brazil|cumbia|bullerengue|m[uú]sica popular/i]
+].map(([name, re]) => ({ name, slug: slug(name), re }));
+const inSound = (s, snd) => snd.re.test(s.sounds + " " + s.mood + " " + s.tags.join(" "));
+
+/* ---------- who is named where: an event or post counts for anyone whose name it carries ---------- */
+const mentions = (text, name) => name.length >= 4 && new RegExp("(^|[^\\p{L}])" + name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "($|[^\\p{L}])", "iu").test(text);
+function buildPeople() {
+  const P = new Map(), get = n => { if (!P.has(n)) P.set(n, { sets: [], events: [], posts: [] }); return P.get(n); };
+  SETS.forEach(s => get(s.artist).sets.push(s));
+  const extra = PLAYED.people || {};
+  EVENTS.forEach(e => (e.with || []).forEach(get));
+  Object.keys(extra).forEach(get);
+  const known = [...P.keys()];
+  EVENTS.forEach(e => {
+    const text = [e.title, e.note, e.about].filter(Boolean).join(" ");
+    const who = new Set(e.with || []);
+    known.forEach(n => mentions(text, n) && who.add(n));
+    Object.entries(extra).forEach(([n, keys]) => (keys || []).some(k => String(k) === String(e.id) || e.title.toLowerCase().includes(String(k).toLowerCase())) && who.add(n));
+    e.who = [...who]; e.who.forEach(n => get(n).events.push(e));
+  });
+  POSTS.forEach(p => { p.who = known.filter(n => mentions(p.title + " " + (p.excerpt || ""), n)); p.who.forEach(n => get(n).posts.push(p)); });
+  P.forEach((t, n) => { t.events.sort((x, y) => String(x.start).localeCompare(String(y.start))); if (!t.sets.length && !t.events.length && !t.posts.length) P.delete(n); });
+  return P;
+}
+
+/* ---------- the room: every set in turn, newest first, timed to the clock ---------- */
+const ANCHOR = Date.UTC(2026, 11, 21, 0, 0, 0);
+let TOTAL = 1;
+function roomAt(t) {
+  let off = (((t - ANCHOR) / 1000) % TOTAL + TOTAL) % TOTAL, i = 0;
+  while (off >= SETS[i].secs) { off -= SETS[i].secs; i++; }
+  return { set: SETS[i], i, off };
+}
+
+/* ---------- player: YouTube's own player, kept visible ---------- */
+let mode = "link";            // "yt" once YouTube's player script has loaded; "link" opens YouTube instead
+let player = null, playing = false, current = null; // current = {set, start, room:boolean}
+const screen = $("#screen");
+function loadYT() {
+  const s = document.createElement("script");
+  s.src = "https://www.youtube.com/iframe_api";
+  s.onerror = () => { mode = "link"; };
+  window.onYouTubeIframeAPIReady = () => { mode = "yt"; };
+  document.head.appendChild(s);
+}
+function place() {
+  if (!playing) { screen.classList.add("hide"); return; }
+  screen.classList.remove("hide");
+  const slot = document.querySelector("[data-slot]");
+  if (slot) {
+    const r = slot.getBoundingClientRect();
+    Object.assign(screen.style, { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px" });
+  } else {
+    const w = Math.min(356, innerWidth - 32);
+    Object.assign(screen.style, { left: (innerWidth - w - 16) + "px", top: (innerHeight - 56 - 16 - Math.max(200, w * 9 / 16)) + "px", width: w + "px", height: Math.max(200, w * 9 / 16) + "px" });
+  }
+}
+function start(set, at, room) {
+  current = { set, room }; seen(set.id);
+  if (mode !== "yt") return false;
+  playing = true;
+  if (!player) {
+    player = new YT.Player("yt", { videoId: set.id, playerVars: { start: Math.floor(at), autoplay: 1, rel: 0, modestbranding: 1, playsinline: 1 },
+      events: { onStateChange: e => { if (e.data === 0) advance(); } } });
+  } else player.loadVideoById({ videoId: set.id, startSeconds: Math.floor(at) });
+  place(); paintBar(); return true;
+}
+function advance() {
+  if (current && current.room) { const r = roomAt(Date.now() + 1500); start(r.set, r.off, true); }
+  else { playing = false; place(); paintBar(); }
+}
+function listenRoom(e) {
+  const r = roomAt(Date.now());
+  if (start(r.set, r.off, true)) e && e.preventDefault();
+}
+function togglePause(e) {
+  if (!playing && mode === "yt") { listenRoom(e); return; }
+  if (!player) return;
+  e && e.preventDefault();
+  const st = player.getPlayerState && player.getPlayerState();
+  if (st === 1) { player.pauseVideo(); $("#barBtn").textContent = "listen"; }
+  else { if (current && current.room) { const r = roomAt(Date.now()); player.loadVideoById({ videoId: r.set.id, startSeconds: Math.floor(r.off) }); } else player.playVideo(); $("#barBtn").textContent = "pause"; }
+}
+
+/* ---------- the playbar's uneven ripple ---------- */
+(function wave() {
+  const L = 1200, y = x => { const t = 2 * Math.PI * x / L, a = .55 + .45 * Math.sin(3 * t + .7); return 7 + .85 * a * (2 * Math.sin(11 * t) + 1.1 * Math.sin(19 * t + 1.3) + .6 * Math.sin(37 * t + .4)); };
+  let d = "M0 " + y(0).toFixed(2);
+  for (let x = 4; x <= 2 * L; x += 4) d += " L" + x + " " + y(x % L).toFixed(2);
+  $("#w1").setAttribute("d", d); $("#w2").setAttribute("d", d);
+})();
+
+/* ---------- hover cards ---------- */
+const card = $("#card");
+let cardTimer = null;
+const fine = matchMedia("(hover: hover) and (pointer: fine)");
+function cardFor(key) {
+  const [kind, val] = key.split(":");
+  if (kind === "set") { const s = SETS[+val]; return { img: thumb(s.id), name: s.artist, meta: "(" + s.n + ") · " + Math.round(s.secs / 60) + " min", text: (s.mood ? s.mood + ". " : "") + s.sounds + "." }; }
+  if (kind === "person") {
+    const t = thread(val), s = t.sets[0], past = t.events.filter(e => new Date(e.start) < new Date());
+    if (s) return { img: thumb(s.id), name: val, meta: t.sets.length + (t.sets.length > 1 ? " sets" : " set"), text: "Latest: (" + s.n + ") " + s.sounds + "." };
+    const e = past[past.length - 1] || t.events[0];
+    return e ? { img: "img/speaker.jpg", name: val, meta: past.length ? "played at shai" : "coming up", text: e.title + ", " + fmtDay(e.start).toLowerCase() + "." } : null;
+  }
+  return null;
+}
+document.addEventListener("pointerover", e => {
+  const el = e.target.closest("[data-card]");
+  if (!el || !fine.matches) return;
+  clearTimeout(cardTimer);
+  cardTimer = setTimeout(() => {
+    const c = cardFor(el.dataset.card); if (!c) return;
+    card.innerHTML = `<img src="${esc(c.img)}" alt=""><span class="row"><span class="cap">${esc(c.name)}</span><span>${esc(c.meta)}</span></span><p>${esc(c.text)}</p>`;
+    const r = el.getBoundingClientRect();
+    let x = r.right + 16, y = r.top - 20;
+    if (x + 300 > innerWidth - 12) x = Math.max(12, r.left - 316);
+    y = Math.min(y, innerHeight - 56 - 300);
+    card.style.left = x + "px"; card.style.top = Math.max(12, y) + "px";
+    card.classList.add("on");
+  }, 280);
+});
+document.addEventListener("pointerout", e => { if (e.target.closest("[data-card]")) { clearTimeout(cardTimer); card.classList.remove("on"); } });
+
+/* ---------- pages ---------- */
+const todayCaps = () => new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }).toUpperCase().replace(/^(\d+) (\w+) (\d+)$/, "$2 $1, $3");
+const ringSVG = () => `<svg viewBox="0 0 440 440" aria-hidden="true"><g class="turn"><circle cx="220" cy="220" r="219" fill="none" stroke="#141210" stroke-width="1.2"/><circle cx="220" cy="1" r="5" fill="#D9581F"/></g><circle id="arc" cx="220" cy="220" r="219" fill="none" stroke="#141210" stroke-width="3" stroke-dasharray="0 1376" transform="rotate(-90 220 220)"/></svg>`;
+const setRow = (s, i, note) => `<a class="set" href="#set-${i}" data-card="set:${i}"><span class="t"><span class="n">(${esc(s.n)})</span><span class="cap">${esc(s.artist)}</span>${SEEN.has(s.id) ? '<i class="dot" title="you have been here"></i>' : ""}</span><span class="s">${note ? esc(note) : esc(s.sounds.toLowerCase())}</span></a>`;
+const fmtDay = iso => new Date(iso).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }).toUpperCase().replace(",", "");
+const fmtTime = iso => new Date(iso).toLocaleTimeString("en-GB", { hour: "numeric", minute: "2-digit" }).replace(":00", "").replace(" ", "");
+const upcoming = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return EVENTS.filter(e => new Date(e.start) >= d); };
+const fmtDate = iso => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }).toLowerCase();
+const members = () => POSTS.filter(p => !p.public);
+const postRow = p => `<div class="lab ev"><span class="cap">${esc(p.kind)}${p.date ? " · " + esc(fmtDate(p.date)) : ""}</span><span class="v">${esc(p.title)}</span>${p.who && p.who.length ? `<span class="v m">with ${p.who.map(personLink).join(", ")}</span>` : ""}${p.excerpt ? `<span class="v m">${esc(p.excerpt)}</span>` : ""}<a class="v ${p.public ? "" : "lock"}" style="font-size:19px" href="${esc(p.url)}" target="_blank" rel="noopener">${p.public ? "(listen on patreon)" : "(for members — listen on patreon)"}</a></div>`;
+const personLink = n => PEOPLE.has(n) ? `<a href="#person-${slug(n)}" data-card="person:${esc(n)}">${esc(n)}</a>` : esc(n);
+
+const views = {
+  room() {
+    const r = roomAt(Date.now());
+    return { where: "the room (" + r.set.n + ")", html: `<section class="page room">
+<div class="lab date"><span class="cap">${todayCaps()}</span><span class="v">Shai Space, Peckham<br>open all day, every day</span></div>
+<div class="left">
+<div class="lab"><span class="cap">sounds by</span><span class="v name">${personLink(r.set.artist)}</span></div>
+<div class="lab" style="margin-left:clamp(20px,4vw,60px)"><span class="cap" id="rSounds">${esc(r.set.sounds)}</span><span class="line"><span id="rPos">${hms(r.off)}</span><i></i><span id="rLen">${hms(r.set.secs)}</span></span></div>
+<figure style="margin:0 0 0 clamp(20px,4vw,60px)"><img class="still" data-slot src="${thumb(r.set.id)}" alt="${esc(r.set.artist)} at the decks for Grounded"><figcaption class="cap-note">(now) <a href="#set-${r.i}">${esc(r.set.artist)}, filmed at Shai</a></figcaption></figure>
+</div>
+<a class="ring" id="ring" href="${yt(r.set.id, r.off)}" target="_blank" rel="noopener" aria-label="Listen in to the room">${ringSVG()}<span class="say" id="say">(press to listen)</span></a>
+</section>` };
+  },
+  sets(arg, snd) {
+    const m = String(arg || "").match(/^(.*?)(?:-?(\d+))?$/);
+    const sound = snd ? SOUNDS.find(x => x.slug === m[1]) : null;
+    const pool = sound ? SETS.filter(s => inSound(s, sound)) : SETS;
+    const page = Math.max(1, +m[2] || 1), pages = Math.max(1, Math.ceil(pool.length / PER_PAGE));
+    const base = sound ? "#sound-" + sound.slug + "-" : "#sets-";
+    const slice = pool.slice((page - 1) * PER_PAGE, page * PER_PAGE);
+    const tabs = `<div class="sounds"><span class="mute">or by sound</span>${SOUNDS.map(x => `<a href="${sound === x ? "#sets" : "#sound-" + x.slug}"${sound === x ? " aria-current=page" : ""}>${esc(x.name)}</a>`).join("")}</div>`;
+    return { where: sound ? sound.name + " (" + pool.length + ")" : "every set (" + SETS.length + ")", html: `<section class="page">
+<div class="lab" style="margin-bottom:26px"><span class="cap">recorded at Shai Space</span><span class="v" style="font-size:26px">${sound ? esc(sound.name) + ", newest first" : "newest first, back to (001)"}</span></div>
+<label class="find"><span class="cap">look for</span><input id="find" type="search" placeholder="an artist, a track, a genre" autocomplete="off"></label>${tabs}
+<div class="sets" id="setList">${slice.map(s => setRow(s, SETS.indexOf(s))).join("")}</div>
+<div class="pager" id="pager"><span>page ${page} of ${pages}</span>${page > 1 ? `<a href="${base}${page - 1}">previous</a>` : ""}${page < pages ? `<a href="${base}${page + 1}">next page</a>` : ""}</div>
+</section>` };
+  },
+  sound(arg) { return views.sets(arg, true); },
+  mixes() { return views.members(); },
+  members() {
+    const list = members(), sessions = list.filter(p => p.kind === "listening session"), guests = list.filter(p => p.kind === "guest mix"), rest = list.filter(p => p.kind !== "listening session" && p.kind !== "guest mix");
+    const group = (title, ps) => ps.length ? `<div class="lab sub"><span class="cap">${title} (${ps.length})</span></div>${ps.map(postRow).join("")}` : "";
+    return { where: "members", html: `<section class="page two">
+<div class="list">
+<div class="lab"><span class="cap">for members</span><span class="v big">the rest of the room</span></div>
+<p style="margin:0;max-width:520px;font-size:22px">Listening sessions, guest mixes, full tracklists and downloads, kept for the people who keep Shai going.</p>
+<div class="links"><a href="https://www.patreon.com/cw/ShaiSpace1" target="_blank" rel="noopener">(become a member)</a></div>
+${list.length ? group("listening sessions", sessions) + group("guest mixes", guests) + group("more from patreon", rest) : `<p class="empty">(the members' mixes appear here once the site is connected to Patreon)</p>`}
+</div>
+<figure style="margin:0"><img class="photo" src="img/red-room.jpg" alt="The listening room at Shai in warm red light"><figcaption class="cap-note">sessions recorded in the room</figcaption></figure>
+</section>` };
+  },
+  set(arg) {
+    const i = +arg, s = SETS[i]; if (!s) return views.sets();
+    seen(s.id);
+    const more = thread(s.artist).sets.filter(x => x !== s);
+    return { where: "grounded (" + s.n + ")", html: `<section class="page two">
+<figure style="margin:0"><img class="still" style="width:min(520px,100%)" src="${thumb(s.id)}" alt="${esc(s.artist)} at the decks for Grounded"><figcaption class="cap-note">(${esc(s.n)}) filmed at Shai Space</figcaption></figure>
+<div class="list">
+<div class="lab"><span class="cap">sounds by</span><span class="v big">${personLink(s.artist)}</span></div>
+<div class="lab"><span class="cap">${esc(s.sounds)}</span>${s.mood ? `<span class="v">${esc(s.mood.toLowerCase())}</span>` : ""}</div>
+<div class="lab"><span class="cap">length</span><span class="v">${length(s.secs)}</span></div>
+<div class="lab"><span class="cap">tracklist</span><span class="v">the first five tracks sit here for everyone;<br>the rest, the download and the notes are for members</span></div>
+<div class="links" style="margin-left:clamp(28px,5vw,70px)"><a href="${yt(s.id)}" target="_blank" rel="noopener" data-play="${i}">(listen in)</a><a href="${yt(s.id)}" target="_blank" rel="noopener">(watch on youtube)</a><a href="https://www.patreon.com/cw/ShaiSpace1">(join as a member)</a></div>
+${more.length ? `<div class="lab"><span class="cap">also from ${esc(s.artist)}</span>${more.map(x => `<a class="v" href="#set-${SETS.indexOf(x)}" data-card="set:${SETS.indexOf(x)}">(${esc(x.n)}) ${esc(x.sounds.toLowerCase())}</a>`).join("")}</div>` : ""}
+</div></section>` };
+  },
+  on() {
+    const list = upcoming();
+    return { where: "what's on", html: `<section class="page two">
+<div class="list">${list.length ? list.map((e, k) => `<div class="lab ev"><span class="cap">${k === 0 ? '<i class="dot"></i>' : ""}${fmtDay(e.start)}</span><span class="v">${esc(e.title)}</span><span class="v m">${esc(e.kind)}, ${esc(e.where)}${(e.who || e.with || []).length ? " · with " + (e.who || e.with).map(personLink).join(", ") : ""}</span><span class="v line" style="font-size:20px"><span>${fmtTime(e.start)}</span><i></i><span>${esc(e.end.replace(":00", "").replace(/^(\d+):?(\d*)$/, (m, h, mm) => (+h > 12 ? (+h - 12) + (mm ? "." + mm : "") + "pm" : +h + (mm ? "." + mm : "") + (+h < 12 ? "am" : "pm"))))}</span><a href="${esc(e.url)}" style="margin-left:18px">(tickets)</a></span></div>`).join("") : `<p class="empty">nothing listed just now</p>`}</div>
+<figure style="margin:0"><img class="photo" src="img/rugs-film.jpg" alt="People lying on the rugs during a Sunday listening session, shot on film"><figcaption class="cap-note">come and listen with us — tea is on us, last entry when the music starts</figcaption></figure>
+</section>` };
+  },
+  shelf() {
+    return { where: "the shelf", html: `<section class="page two">
+<div class="list">${SHELF.map(r => `<div class="lab rec"><span class="cap">${esc(r.artist)}</span><span class="v">${esc(r.title)}</span><span class="v m" style="font-size:19px">${esc(r.label)} · picked by ${esc(r.by)}</span><span class="v m" style="font-size:19px">${esc(r.line)}</span><a class="v" style="font-size:20px" href="${esc(r.url)}">(listen and buy on ${esc(r.where)})</a></div>`).join("")}</div>
+<figure style="margin:0"><img class="photo" src="img/hands.jpg" alt="Hands drawing in colour during an evening at Shai"><figcaption class="cap-note">records we keep reaching for — buy them from the people who made them</figcaption></figure>
+</section>` };
+  },
+  people() {
+    const names = [...PEOPLE.keys()].sort((a, b) => a.localeCompare(b));
+    return { where: "people (" + names.length + ")", html: `<section class="page"><div class="lab" style="margin-bottom:30px"><span class="cap">everyone who has played</span><span class="v" style="font-size:26px">open anyone to follow their thread through Shai</span></div><div class="people">${names.map(personLink).join("")}</div></section>` };
+  },
+  person(arg) {
+    const name = [...PEOPLE.keys()].find(n => slug(n) === arg); if (!name) return views.people();
+    const t = thread(name), now = new Date(), latest = t.sets[0];
+    const past = t.events.filter(e => new Date(e.start) < now), soon = t.events.filter(e => new Date(e.start) >= now);
+    const block = (title, rows) => rows.length ? `<div class="lab"><span class="cap">${title}</span><div class="thread v">${rows.join("")}</div></div>` : "";
+    return { where: "people", html: `<section class="page two">
+<figure style="margin:0">${latest
+  ? `<img class="still" style="width:min(520px,100%)" src="${thumb(latest.id)}" alt="${esc(name)} at the decks for Grounded"><figcaption class="cap-note">(${esc(latest.n)}) their latest set</figcaption>`
+  : `<img class="photo" src="img/speaker.jpg" alt="A speaker in the listening room at Shai"><figcaption class="cap-note">no film yet — but they've been in the room</figcaption>`}</figure>
+<div class="list">
+<div class="lab"><span class="cap">people in the room</span><span class="v big">${esc(name)}</span></div>
+${block("their sets for grounded", t.sets.slice().reverse().map(s => `<a href="#set-${SETS.indexOf(s)}" data-card="set:${SETS.indexOf(s)}">(${esc(s.n)}) ${esc(s.sounds.toLowerCase())} <span class="mute">— ${esc(s.age)}</span></a>`))}
+${block("played at shai", past.map(e => `<span>${esc(e.title)} <span class="mute">— ${esc(fmtDate(e.start))}</span></span>`))}
+${block("for members", t.posts.map(p => `<a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.title)} <span class="mute">— ${p.public ? "open to all" : "members only"}</span></a>`))}
+${block("coming up", soon.map(e => `<a href="${esc(e.url)}">${esc(fmtDay(e.start).toLowerCase())}: ${esc(e.title)} <span class="mute">— tickets</span></a>`))}
+</div></section>` };
+  },
+  circle() {
+    return { where: "the circle", html: `<section class="page two">
+<div class="list">
+<div class="lab"><span class="cap">the shai circle</span><span class="v big">pull up a cushion</span></div>
+<p style="margin:0;max-width:520px;font-size:23px">Our WhatsApp Community: news from the room, first go at tickets, and a place to swap what you've been listening to. No algorithm, just us.</p>
+<div class="links"><a href="#circle">(join on whatsapp)</a></div>
+<p class="mute" style="margin:0;font-size:18px">(the invite link goes here once the Community is set up)</p>
+</div>
+<figure style="margin:0"><img class="photo" src="img/friends.jpg" alt="Two friends laughing on the rugs at Shai"><figcaption class="cap-note">after a session, on the rugs</figcaption></figure>
+</section>` };
+  }
+};
+
+let route = "room";
+function go() {
+  const h = location.hash.slice(1) || "room";
+  const m = h.match(/^(sets|set|person|sound)-(.+)$/);
+  const name = m ? m[1] : h, arg = m ? m[2] : null;
+  const v = (views[name] || views.room)(arg);
+  route = views[name] ? name : "room";
+  $("#view").innerHTML = v.html;
+  $("#where").textContent = v.where;
+  document.querySelectorAll(".nav a").forEach(a => a.toggleAttribute("aria-current", a.getAttribute("href") === "#" + (route === "set" || route === "sound" ? "sets" : route === "person" ? "people" : route === "mixes" ? "members" : route)));
+  document.querySelectorAll(".nav a[aria-current]").forEach(a => a.setAttribute("aria-current", "page"));
+  card.classList.remove("on");
+  $("#back").hidden = route === "room";
+  const find = $("#find"); if (find) find.addEventListener("input", () => findSets(find.value));
+  scrollTo(0, 0); tick(); place();
+}
+
+/* ---------- look for: filter every set as you type ---------- */
+let findTimer = null, findSeq = 0;
+function findSets(q) {
+  q = q.trim().toLowerCase();
+  const list = $("#setList"), pager = $("#pager"); if (!list) return;
+  if (!q) { go(); const f = $("#find"); f && f.focus(); return; }
+  const local = SETS.filter(s => (s.artist + " " + s.sounds + " " + s.mood + " " + s.tags.join(" ") + " " + s.n).toLowerCase().includes(q));
+  const paint = (eps = [], posts = 0) => {
+    const extra = SETS.filter(s => eps.includes(s.n) && !local.includes(s));
+    const rows = local.map(s => setRow(s, SETS.indexOf(s))).concat(extra.map(s => setRow(s, SETS.indexOf(s), "in the tracklist")));
+    list.innerHTML = rows.length ? rows.join("") : `<p class="empty">nothing for “${esc(q)}” yet</p>`;
+    pager.innerHTML = `<span>${rows.length} found</span>${posts ? `<a href="#members">and ${posts} in the members' mixes</a>` : ""}`;
+  };
+  paint();
+  if (!LIVE) return;
+  clearTimeout(findTimer);
+  const mine = ++findSeq;
+  findTimer = setTimeout(async () => {
+    try { const r = await getJSON("/.netlify/functions/patreon?q=" + encodeURIComponent(q)); if (mine === findSeq) paint(r.episodes || [], (r.posts || []).length); } catch (_) {}
+  }, 350);
+}
+
+/* ---------- back: one step back through the pages, or up a level if arriving fresh ---------- */
+let depth = 0, stepping = false;
+const parent = () => route === "set" || route === "sound" ? "#sets" : route === "person" ? "#people" : "#room";
+$("#back").addEventListener("click", e => { e.preventDefault(); if (depth > 0) { stepping = true; history.back(); } else location.hash = parent(); });
+
+/* ---------- clicks: play in place when YouTube's player is available ---------- */
+document.addEventListener("click", e => {
+  if (e.target.closest("#ring")) { listenRoom(e); return; }
+  const p = e.target.closest("[data-play]");
+  if (p && start(SETS[+p.dataset.play], 0, false)) e.preventDefault();
+});
+$("#barBtn").addEventListener("click", e => {
+  if (mode !== "yt") { const r = roomAt(Date.now()); const a = document.createElement("a"); a.href = yt(r.set.id, r.off); a.target = "_blank"; a.rel = "noopener"; a.click(); return; }
+  togglePause(e);
+});
+
+/* ---------- every second: move the room on ---------- */
+function paintBar() {
+  const r = roomAt(Date.now());
+  const s = playing && current && !current.room ? current.set : r.set;
+  $("#barState").innerHTML = playing ? '<i class="dot"></i>playing' : "in the room";
+  $("#barNow").textContent = s.artist + ", Grounded (" + s.n + ")";
+  const next = SETS[(r.i + 1) % SETS.length];
+  $("#barNext").textContent = "next, " + next.artist;
+  $("#barBtn").textContent = playing && player && player.getPlayerState && player.getPlayerState() === 1 ? "pause" : "listen";
+}
+function tick() {
+  if (!SETS.length) return;
+  const r = roomAt(Date.now()), frac = r.off / r.set.secs;
+  $("#done").style.width = (frac * 100).toFixed(2) + "%";
+  paintBar();
+  if (route === "room") {
+    const arc = $("#arc"); if (arc) arc.setAttribute("stroke-dasharray", (1376 * frac).toFixed(1) + " 1376");
+    const pos = $("#rPos"); if (pos) pos.textContent = hms(r.off);
+    const ring = $("#ring"); if (ring) ring.href = yt(r.set.id, r.off);
+    if ($("#rLen") && $("#rLen").textContent !== hms(r.set.secs)) go(); // a new set has started
+    const say = $("#say"); if (say) say.textContent = playing && current && current.room ? "(listening)" : "(press to listen)";
+  }
+}
+
+/* ---------- start ---------- */
+async function getJSON(u) { const r = await fetch(u); if (!r.ok) throw new Error(u); return r.json(); }
+async function boot() {
+  [SETS, EVENTS, SHELF, PLAYED] = await Promise.all(["data/sets.json", "data/events.json", "data/shelf.json", "data/played.json"].map(getJSON));
+  // live additions, where the site's functions are running
+  const [latest, posts, tickets] = await Promise.allSettled(["/.netlify/functions/latest", "/.netlify/functions/patreon", "/.netlify/functions/tickets"].map(getJSON));
+  if (latest.status === "fulfilled" && Array.isArray(latest.value)) { const known = new Set(SETS.map(s => s.id)); SETS = [...latest.value.filter(s => !known.has(s.id)), ...SETS]; }
+  if (posts.status === "fulfilled" && Array.isArray(posts.value)) { POSTS = posts.value; LIVE = true; }
+  if (tickets.status === "fulfilled" && Array.isArray(tickets.value) && tickets.value.length) {
+    // keep the hand-written details (who's playing, a nicer title) for events we already list
+    const mine = new Map(EVENTS.map(e => [String(e.url).split("/").pop(), e]));
+    EVENTS = tickets.value.map(e => { const k = mine.get(String(e.url).split("/").pop()) || mine.get(String(e.id).replace(/^ev_/, "")); return k ? { ...e, ...k, start: e.start, about: e.about } : e; });
+  }
+  TOTAL = SETS.reduce((a, s) => a + s.secs, 0);
+  PEOPLE = buildPeople();
+  go(); setInterval(tick, 1000);
+}
+addEventListener("hashchange", () => { if (stepping) { stepping = false; depth = Math.max(0, depth - 1); } else depth++; go(); });
+addEventListener("resize", place); addEventListener("scroll", place, { passive: true });
+loadYT();
+boot().catch(() => { $("#view").innerHTML = '<p class="empty">(the room could not open just now — try again in a moment)</p>'; });
+}

@@ -1,0 +1,30 @@
+# Grounded
+
+The Grounded website: the always-on room, every set, what's on, the shelf and people.
+
+## Settings to add on Netlify (Site configuration > Environment variables)
+
+| Name | Where it comes from |
+| --- | --- |
+| PATREON_CLIENT_ID | Patreon developer portal, "Grounded website" client |
+| PATREON_CLIENT_SECRET | same place |
+| PATREON_ACCESS_TOKEN | same place, "Creator's Access Token" |
+| PATREON_REFRESH_TOKEN | same place, "Creator's Refresh Token" |
+| YOUTUBE_CHANNEL_ID | the Grounded channel's ID (starts with UC) |
+| TICKETTAILOR_API_KEY | Ticket Tailor > Box office settings > API |
+
+Each is optional: without it, the site uses the files in `data/`.
+
+## Updating by hand
+- `data/sets.json`: every Grounded set (new ones also arrive from YouTube by themselves)
+- `data/events.json`: used until Ticket Tailor is connected
+- `data/shelf.json`: the records on the shelf
+
+## People who played but aren't in Grounded
+
+Past Ticket Tailor events join someone's thread when the event title names them.
+For anyone missed, or who has no Grounded set, add them to `data/played.json`:
+
+```json
+{ "people": { "Name As It Should Appear": ["2484957", "words from the event title"] } }
+```
