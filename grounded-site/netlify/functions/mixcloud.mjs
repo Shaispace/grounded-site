@@ -1,7 +1,8 @@
 // Mixcloud helper for the listening-session uploader on Reuben's Mac.
 // It never touches the audio: it connects Mixcloud once, and gives the uploader each session's
 // title, description, tags, tracklist and picture from Patreon.
-// Needs on Netlify: MIXCLOUD_CLIENT_ID, MIXCLOUD_CLIENT_SECRET, UPLOADER_KEY (any long phrase you make up),
+// Needs on Netlify: UPLOADER_KEY (any long phrase you make up) and either MIXCLOUD_TOKEN (a personal access token,
+// read and write) or MIXCLOUD_CLIENT_ID + MIXCLOUD_CLIENT_SECRET for the connect link,
 // plus the four PATREON_ values the site already uses. Everything except "connect" needs the key.
 import { getStore } from "@netlify/blobs";
 
@@ -176,7 +177,8 @@ export default async (req) => {
     // The uploader's calls, all with the key.
     if (q.has("token")) {
       const t = await store.get("mixcloud-token", { type: "json" });
-      return t ? Response.json({ token: t.token }) : Response.json({ error: "not connected" }, { status: 404 });
+      const token = (t && t.token) || process.env.MIXCLOUD_TOKEN;
+      return token ? Response.json({ token }) : Response.json({ error: "not connected" }, { status: 404 });
     }
     if (q.has("done") && req.method === "POST") {
       const b = await req.json();
