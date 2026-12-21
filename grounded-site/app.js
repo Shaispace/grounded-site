@@ -198,18 +198,21 @@ const myStone = () => { try { const m = JSON.parse(localStorage.getItem("grounde
 const TONES = ["#B9B1A4", "#A59C8E", "#8E8578", "#CAC2B5", "#746C61"];
 function stoneSpan(st, mine) {
   const s = st.s || 0, w = 10 + (s % 7), h = Math.round(w * (.62 + (s % 5) * .05));
-  return `<i class="stone${mine ? " mine" : ""}" style="left:${(st.x * 100).toFixed(2)}%;top:${(st.y * 100).toFixed(2)}%;width:${w}px;height:${h}px;background:${mine ? "var(--accent)" : TONES[s % TONES.length]};transform:translate(-50%,-50%) rotate(${(s % 60) - 30}deg)"></i>`;
+  const from = mine ? "you" + (st.from ? ", " + st.from : "") : st.from || "somewhere";
+  return `<i class="stone${mine ? " mine" : ""}" data-from="${esc(from)}" title="from ${esc(from)}" style="left:${(st.x * 100).toFixed(2)}%;top:${(st.y * 100).toFixed(2)}%;width:${w}px;height:${h}px;background:${mine ? "var(--accent)" : TONES[s % TONES.length]};--r:${(s % 60) - 30}deg;transform:translate(-50%,-50%) rotate(var(--r))"></i>`;
 }
 function stonesHTML() {
   const mine = myStone();
-  return STONES.filter(st => !(mine && st.x === mine.x && st.y === mine.y)).map(st => stoneSpan(st, false)).join("") + (mine ? stoneSpan(mine, true) : "");
+  const own = mine && STONES.find(st => st.x === mine.x && st.y === mine.y);
+  return STONES.filter(st => st !== own).map(st => stoneSpan(st, false)).join("") + (mine ? stoneSpan({ ...mine, from: own && own.from }, true) : "");
 }
 function paintRug() {
   const rug = $("#rug"), say = $("#rugSay"); if (!rug) return;
   rug.innerHTML = stonesHTML();
   const n = Math.max(STONES.length, myStone() ? 1 : 0);
-  const count = !n ? "no one has sat here yet today" : (n < 60 ? word(n) : n) + (n === 1 ? " person has" : " people have") + " sat in the room today";
-  say.textContent = (myStone() ? "yours is the orange one · " : "press the rug to leave a stone · ") + count;
+  const places = new Set(STONES.map(st => st.from).filter(Boolean)).size;
+  const count = !n ? "no one has sat here yet today" : (n < 60 ? word(n) : n) + (n === 1 ? " person has" : " people have") + " sat in the room today" + (places > 1 ? ", from " + (places < 60 ? word(places) : places) + " places" : "");
+  say.textContent = (myStone() ? "yours is the orange one · " : "press the rug to leave a stone (it carries the city you're in) · ") + count;
 }
 async function leaveStone(x, y) {
   if (myStone()) return;
@@ -226,6 +229,12 @@ document.addEventListener("click", e => {
 document.addEventListener("keydown", e => { if (e.target.id === "rug" && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); leaveStone(.1 + Math.random() * .8, .25 + Math.random() * .5); } });
 
 /* ---------- pages ---------- */
+const clock = t => new Date(t).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
+function upNext(r, n = 4) { // the next few sets and when they start, London time
+  const out = []; let t = Date.now() + (r.set.secs - r.off) * 1000;
+  for (let k = 1; k <= n; k++) { const i = (r.i + k) % SETS.length; out.push({ i, set: SETS[i], at: clock(t) }); t += SETS[i].secs * 1000; }
+  return out;
+}
 const todayCaps = () => new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }).toUpperCase().replace(/^(\d+) (\w+) (\d+)$/, "$2 $1, $3");
 const ringSVG = () => `<svg viewBox="0 0 440 440" aria-hidden="true"><g class="turn"><circle cx="220" cy="220" r="219" fill="none" stroke="#141210" stroke-width="1.2"/><circle cx="220" cy="1" r="5" fill="#D9581F"/></g><circle id="calmArc" cx="220" cy="220" r="206" fill="none" stroke="#141210" stroke-width=".8" stroke-dasharray="0 1295" transform="rotate(-90 220 220)" opacity=".55"/><circle id="arc" cx="220" cy="220" r="219" fill="none" stroke="#141210" stroke-width="3" stroke-dasharray="0 1376" transform="rotate(-90 220 220)"/></svg>`;
 const setRow = (s, i, note) => `<a class="set" href="#set-${i}" data-card="set:${i}"><span class="t"><span class="n">(${esc(s.n)})</span><span class="cap">${esc(s.artist)}</span>${SEEN.has(s.id) ? '<i class="dot" title="you have been here"></i>' : ""}</span><span class="s">${note ? esc(note) : esc(s.sounds.toLowerCase())}</span></a>`;
@@ -241,11 +250,12 @@ const views = {
   room() {
     const r = roomAt(Date.now());
     return { where: "the room (" + r.set.n + ")", html: `<section class="page room">
-<div class="lab date"><span class="cap">${todayCaps()}</span><span class="v">Shai Space, Peckham<br>open all day, every day</span></div>
+<div class="lab date"><span class="cap"><i class="dot onair"></i>grounded radio · on air</span><span class="v">every set, back to back, all day and all night<br>from Shai Space, Peckham</span></div>
 <div class="left">
 <div class="lab"><span class="cap">sounds by</span><span class="v name">${personLink(r.set.artist)}</span></div>
 <div class="lab" style="margin-left:clamp(20px,4vw,60px)"><span class="cap" id="rSounds">${esc(r.set.sounds)}</span><span class="line"><span id="rPos">${hms(r.off)}</span><i></i><span id="rLen">${hms(r.set.secs)}</span></span></div>
 <figure style="margin:0 0 0 clamp(20px,4vw,60px)"><button class="stillbtn" data-room aria-label="Listen in to the room"><img class="still" data-slot="${r.set.id}" src="${thumb(r.set.id)}" alt="${esc(r.set.artist)} at the decks for Grounded"><span class="playring">(play)</span></button><figcaption class="cap-note">(now) <a href="#set-${r.i}">${esc(r.set.artist)}, filmed at Shai</a></figcaption></figure>
+<div class="lab later"><span class="cap">later on grounded radio</span>${upNext(r).map(u => `<a class="v" href="#set-${u.i}" data-card="set:${u.i}"><span class="t">${u.at}</span>${esc(u.set.artist)}</a>`).join("")}</div>
 </div>
 <div class="right">
 <a class="ring" id="ring" href="${yt(r.set.id, r.off)}" target="_blank" rel="noopener" aria-label="Listen in to the room">${ringSVG()}<span class="say" id="say">(press to listen)</span><span class="calm" id="calm"></span></a>
@@ -414,7 +424,7 @@ $("#barBtn").addEventListener("click", e => {
 function paintBar() {
   const r = roomAt(Date.now());
   const s = playing && current && !current.room ? current.set : r.set;
-  $("#barState").innerHTML = playing ? '<i class="dot"></i>playing' : "in the room";
+  $("#barState").innerHTML = playing ? '<i class="dot"></i>listening' : '<i class="dot onair"></i>on air';
   $("#barNow").textContent = s.artist + ", Grounded (" + s.n + ")";
   const next = SETS[(r.i + 1) % SETS.length];
   $("#barNext").textContent = "next, " + next.artist;
