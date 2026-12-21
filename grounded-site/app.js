@@ -20,7 +20,7 @@ let SEEN = new Set();
 try { SEEN = new Set(JSON.parse(localStorage.getItem("grounded-seen") || "[]")); } catch (_) {}
 const seen = id => { SEEN.add(id); try { localStorage.setItem("grounded-seen", JSON.stringify([...SEEN])); } catch (_) {} };
 let LIVE = false; // true when the Patreon function answers, so tracklist search can run
-const thread = n => PEOPLE.get(n) || { sets: [], events: [], posts: [] };
+const thread = n => PEOPLE.get(n) || { sets: [], events: [], posts: [], picks: [] };
 
 /* ---------- sounds: a few rooms to browse by (swap for the Patreon categories) ---------- */
 const SOUNDS = [ // named after the Patreon collections; matched on each set's genres until we have the real lists
@@ -49,7 +49,7 @@ function performers(title) {
   return [];
 }
 function buildPeople() {
-  const P = new Map(), get = n => { if (!P.has(n)) P.set(n, { sets: [], events: [], posts: [] }); return P.get(n); };
+  const P = new Map(), get = n => { if (!P.has(n)) P.set(n, { sets: [], events: [], posts: [], picks: [] }); return P.get(n); };
   SETS.forEach(s => get(s.artist).sets.push(s));
   const extra = PLAYED.people || {};
   // one spelling per person: a Grounded name wins, then the first spelling that isn't all capitals
@@ -67,8 +67,9 @@ function buildPeople() {
     Object.entries(extra).forEach(([n, keys]) => (keys || []).some(k => String(k) === String(e.id) || e.title.toLowerCase().includes(String(k).toLowerCase())) && who.add(n));
     e.who = [...who]; e.who.forEach(n => get(n).events.push(e));
   });
+  SHELF.forEach(r => r.by && get(SAME[r.by.toLowerCase()] || r.by).picks.push(r));
   POSTS.forEach(p => { p.who = known.filter(n => mentions(p.title + " " + (p.excerpt || ""), n)); p.who.forEach(n => get(n).posts.push(p)); });
-  P.forEach((t, n) => { t.events.sort((x, y) => String(x.start).localeCompare(String(y.start))); if (!t.sets.length && !t.events.length && !t.posts.length) P.delete(n); });
+  P.forEach((t, n) => { t.events.sort((x, y) => String(x.start).localeCompare(String(y.start))); if (!t.sets.length && !t.events.length && !t.posts.length && !t.picks.length) P.delete(n); });
   return P;
 }
 
@@ -316,10 +317,24 @@ ${more.length ? `<div class="lab"><span class="cap">also from ${esc(s.artist)}</
 <figure style="margin:0"><img class="photo" src="img/rugs-film.jpg" alt="People lying on the rugs during a Sunday listening session, shot on film"><figcaption class="cap-note">come and listen with us — tea is on us, last entry when the music starts</figcaption></figure>
 </section>` };
   },
-  shelf() {
-    return { where: "the shelf", html: `<section class="page two">
-<div class="list">${SHELF.map(r => `<div class="lab rec"><span class="cap">${esc(r.artist)}</span><span class="v">${esc(r.title)}</span><span class="v m" style="font-size:19px">${esc(r.label)} · picked by ${esc(r.by)}</span><span class="v m" style="font-size:19px">${esc(r.line)}</span><a class="v" style="font-size:20px" href="${esc(r.url)}">(listen and buy on ${esc(r.where)})</a></div>`).join("")}</div>
-<figure style="margin:0"><img class="photo" src="img/hands.jpg" alt="Hands drawing in colour during an evening at Shai"><figcaption class="cap-note">records we keep reaching for — buy them from the people who made them</figcaption></figure>
+  shelf(arg) {
+    const pick = SHELF.find(r => r.id === arg) || SHELF[0];
+    const pickers = [...new Set(SHELF.map(r => r.by))];
+    const tile = r => `<a class="rec-tile${r === pick ? " on" : ""}" href="#shelf-${esc(r.id)}" draggable="false">${r.cover
+      ? `<img src="${esc(r.cover)}" alt="${esc(r.title)} by ${esc(r.artist)}" loading="lazy" draggable="false">`
+      : `<span class="plain"><span class="cap">${esc(r.artist)}</span><span>${esc(r.title)}</span></span>`}<span class="under"><span class="cap">${esc(r.artist)}</span><span>picked by ${esc(r.by)}</span></span></a>`;
+    const player = pick.album ? `<iframe class="bc" title="${esc(pick.title)} on Bandcamp" src="https://bandcamp.com/EmbeddedPlayer/album=${esc(pick.album)}/size=small/bgcol=f0ece3/linkcol=d9581f/transparent=true/" seamless></iframe>` : "";
+    return { where: "the shelf (" + SHELF.length + ")", html: `<section class="page">
+<div class="lab" style="margin-bottom:22px"><span class="cap">the shelf</span><span class="v" style="font-size:26px">records ${pickers.length > 1 ? "we and our guests" : "we"} keep reaching for</span></div>
+<div class="strip" id="strip">${SHELF.map(tile).join("")}</div>
+<p class="mute strip-hint">drag or scroll sideways · press a record to hear it</p>
+<div class="pick">
+<div class="lab"><span class="cap">${esc(pick.artist)}</span><span class="v big" style="font-size:clamp(32px,4vw,48px)">${esc(pick.title)}</span></div>
+<div class="lab"><span class="v m">${esc(pick.line)}</span><span class="v m">${esc(pick.label)} · picked by ${personLink(SAME[pick.by.toLowerCase()] || pick.by)}</span></div>
+${player}
+<div class="links" style="margin-left:clamp(28px,5vw,70px)"><a href="${esc(pick.url)}">(listen and buy on ${esc(pick.where)})</a></div>
+</div>
+<p class="mute" style="margin-top:44px;max-width:560px;font-size:19px">Everyone who plays Grounded leaves three records on the shelf. Buy them from the people who made them.</p>
 </section>` };
   },
   people() {
@@ -340,6 +355,7 @@ ${more.length ? `<div class="lab"><span class="cap">also from ${esc(s.artist)}</
 ${block("their sets for grounded", t.sets.slice().reverse().map(s => `<a href="#set-${SETS.indexOf(s)}" data-card="set:${SETS.indexOf(s)}">(${esc(s.n)}) ${esc(s.sounds.toLowerCase())} <span class="mute">— ${esc(s.age)}</span></a>`))}
 ${block("played at shai", past.map(e => `<span>${esc(e.title)} <span class="mute">— ${esc(fmtDate(e.start))}</span></span>`))}
 ${block("for members", t.posts.map(p => `<a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.title)} <span class="mute">— ${p.public ? "open to all" : "members only"}</span></a>`))}
+${block("on their shelf", t.picks.map(r => `<a href="#shelf-${esc(r.id)}">${esc(r.artist)}, ${esc(r.title)}</a>`))}
 ${block("coming up", soon.map(e => `<a href="${esc(e.url)}">${esc(fmtDay(e.start).toLowerCase())}: ${esc(e.title)} <span class="mute">— tickets</span></a>`))}
 </div></section>` };
   },
@@ -358,19 +374,30 @@ ${block("coming up", soon.map(e => `<a href="${esc(e.url)}">${esc(fmtDay(e.start
 let route = "room";
 function go() {
   const h = location.hash.slice(1) || "room";
-  const m = h.match(/^(sets|set|person|sound)-(.+)$/);
+  const keep = /^shelf/.test(h) && route === "shelf" && $("#strip") ? $("#strip").scrollLeft : null;
+  const m = h.match(/^(sets|set|person|sound|shelf)-(.+)$/);
   const name = m ? m[1] : h, arg = m ? m[2] : null;
   const v = (views[name] || views.room)(arg);
   route = views[name] ? name : "room";
   $("#view").innerHTML = v.html;
   $("#where").textContent = v.where;
-  document.querySelectorAll(".nav a").forEach(a => a.toggleAttribute("aria-current", a.getAttribute("href") === "#" + (route === "set" || route === "sound" ? "sets" : route === "person" ? "people" : route === "mixes" ? "members" : route)));
+  document.querySelectorAll(".nav a").forEach(a => a.toggleAttribute("aria-current", a.getAttribute("href") === "#" + (route === "set" || route === "sound" ? "sets" : route === "shelf" ? "shelf" : route === "person" ? "people" : route === "mixes" ? "members" : route)));
   document.querySelectorAll(".nav a[aria-current]").forEach(a => a.setAttribute("aria-current", "page"));
   clearTimeout(cardTimer); card.classList.remove("on");
   $("#back").hidden = route === "room";
   if (route === "room") paintRug();
   const find = $("#find"); if (find) find.addEventListener("input", () => findSets(find.value));
-  scrollTo(0, 0); tick(); place();
+  if (keep !== null) { $("#strip").scrollLeft = keep; } else scrollTo(0, 0);
+  const strip = $("#strip"); if (strip) dragStrip(strip);
+  tick(); place();
+}
+function dragStrip(el) { // press and drag the row of records sideways
+  let x0 = 0, s0 = 0, moved = false, down = false;
+  el.addEventListener("pointerdown", e => { if (e.pointerType !== "mouse") return; down = true; moved = false; x0 = e.clientX; s0 = el.scrollLeft; });
+  el.addEventListener("pointermove", e => { if (!down) return; const dx = e.clientX - x0; if (!moved && Math.abs(dx) > 4) { moved = true; el.classList.add("dragging"); el.setPointerCapture(e.pointerId); } if (moved) el.scrollLeft = s0 - dx; });
+  const up = () => { down = false; setTimeout(() => el.classList.remove("dragging"), 0); };
+  el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
+  el.addEventListener("click", e => { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } }, true);
 }
 
 /* ---------- look for: filter every set as you type ---------- */
