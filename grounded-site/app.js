@@ -81,20 +81,22 @@ function roomAt(t) {
 }
 
 /* ---------- player: YouTube's own player, kept visible ---------- */
-let mode = "link";            // "yt" once YouTube's player script has loaded; "link" opens YouTube instead
+let mode = "loading";         // "yt" once YouTube's player script has loaded; "link" if it can't, which opens YouTube instead
+let pending = null;           // a press that came before the player was ready
 let player = null, playing = false, current = null; // current = {set, start, room:boolean}
 const screen = $("#screen");
 function loadYT() {
   const s = document.createElement("script");
   s.src = "https://www.youtube.com/iframe_api";
   s.onerror = () => { mode = "link"; };
-  window.onYouTubeIframeAPIReady = () => { mode = "yt"; };
+  window.onYouTubeIframeAPIReady = () => { mode = "yt"; if (pending) { const p = pending; pending = null; p(); } };
+  setTimeout(() => { if (mode === "loading") { mode = "link"; if (pending) { const p = pending; pending = null; p(); } } }, 8000);
   document.head.appendChild(s);
 }
 function place() {
   if (!playing) { screen.classList.add("hide"); return; }
   screen.classList.remove("hide");
-  const slot = document.querySelector("[data-slot]");
+  const slot = current && document.querySelector(`[data-slot="${current.set.id}"]`);
   if (slot) {
     const r = slot.getBoundingClientRect();
     Object.assign(screen.style, { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px" });
@@ -105,6 +107,7 @@ function place() {
 }
 function start(set, at, room) {
   current = { set, room }; seen(set.id);
+  if (mode === "loading") { pending = () => { if (!start(set, at, room)) open(yt(set.id, at), "_blank", "noopener"); }; return true; }
   if (mode !== "yt") return false;
   playing = true;
   if (!player) {
@@ -239,7 +242,7 @@ const views = {
 <div class="left">
 <div class="lab"><span class="cap">sounds by</span><span class="v name">${personLink(r.set.artist)}</span></div>
 <div class="lab" style="margin-left:clamp(20px,4vw,60px)"><span class="cap" id="rSounds">${esc(r.set.sounds)}</span><span class="line"><span id="rPos">${hms(r.off)}</span><i></i><span id="rLen">${hms(r.set.secs)}</span></span></div>
-<figure style="margin:0 0 0 clamp(20px,4vw,60px)"><img class="still" data-slot src="${thumb(r.set.id)}" alt="${esc(r.set.artist)} at the decks for Grounded"><figcaption class="cap-note">(now) <a href="#set-${r.i}">${esc(r.set.artist)}, filmed at Shai</a></figcaption></figure>
+<figure style="margin:0 0 0 clamp(20px,4vw,60px)"><button class="stillbtn" data-room aria-label="Listen in to the room"><img class="still" data-slot="${r.set.id}" src="${thumb(r.set.id)}" alt="${esc(r.set.artist)} at the decks for Grounded"><span class="playring">(play)</span></button><figcaption class="cap-note">(now) <a href="#set-${r.i}">${esc(r.set.artist)}, filmed at Shai</a></figcaption></figure>
 </div>
 <div class="right">
 <a class="ring" id="ring" href="${yt(r.set.id, r.off)}" target="_blank" rel="noopener" aria-label="Listen in to the room">${ringSVG()}<span class="say" id="say">(press to listen)</span><span class="calm" id="calm"></span></a>
@@ -283,13 +286,13 @@ ${list.length ? group("listening sessions", sessions) + group("guest mixes", gue
     seen(s.id);
     const more = thread(s.artist).sets.filter(x => x !== s);
     return { where: "grounded (" + s.n + ")", html: `<section class="page two">
-<figure style="margin:0"><img class="still" style="width:min(520px,100%)" src="${thumb(s.id)}" alt="${esc(s.artist)} at the decks for Grounded"><figcaption class="cap-note">(${esc(s.n)}) filmed at Shai Space</figcaption></figure>
+<figure style="margin:0"><button class="stillbtn" data-play="${i}" aria-label="Play ${esc(s.artist)}'s set here"><img class="still" style="width:min(520px,100%)" data-slot="${s.id}" src="${thumb(s.id)}" alt="${esc(s.artist)} at the decks for Grounded"><span class="playring">(play)</span></button><figcaption class="cap-note">(${esc(s.n)}) filmed at Shai Space</figcaption></figure>
 <div class="list">
 <div class="lab"><span class="cap">sounds by</span><span class="v big">${personLink(s.artist)}</span></div>
 <div class="lab"><span class="cap">${esc(s.sounds)}</span>${s.mood ? `<span class="v">${esc(s.mood.toLowerCase())}</span>` : ""}</div>
 <div class="lab"><span class="cap">length</span><span class="v">${length(s.secs)}</span></div>
 <div class="lab"><span class="cap">tracklist</span><span class="v">the first five tracks sit here for everyone;<br>the rest, the download and the notes are for members</span></div>
-<div class="links" style="margin-left:clamp(28px,5vw,70px)"><a href="${yt(s.id)}" target="_blank" rel="noopener" data-play="${i}">(listen in)</a><a href="${yt(s.id)}" target="_blank" rel="noopener">(watch on youtube)</a><a href="https://www.patreon.com/cw/ShaiSpace1">(join as a member)</a></div>
+<div class="links" style="margin-left:clamp(28px,5vw,70px)"><a href="${yt(s.id)}" target="_blank" rel="noopener" data-play="${i}">(listen in)</a><a href="https://www.patreon.com/cw/ShaiSpace1">(join as a member)</a></div>
 ${more.length ? `<div class="lab"><span class="cap">also from ${esc(s.artist)}</span>${more.map(x => `<a class="v" href="#set-${SETS.indexOf(x)}" data-card="set:${SETS.indexOf(x)}">(${esc(x.n)}) ${esc(x.sounds.toLowerCase())}</a>`).join("")}</div>` : ""}
 </div></section>` };
   },
@@ -389,10 +392,12 @@ $("#back").addEventListener("click", e => { e.preventDefault(); if (depth > 0) {
 document.addEventListener("click", e => {
   if (e.target.closest("#ring")) { stillStart(); listenRoom(e); return; }
   if (!e.target.closest("#rug")) stillReset();
+  if (e.target.closest("[data-room]")) { e.preventDefault(); stillStart(); const r = roomAt(Date.now()); if (!start(r.set, r.off, true)) open(yt(r.set.id, r.off), "_blank", "noopener"); return; }
   const p = e.target.closest("[data-play]");
-  if (p && start(SETS[+p.dataset.play], 0, false)) e.preventDefault();
+  if (p) { const s = SETS[+p.dataset.play]; e.preventDefault(); if (!start(s, 0, false)) open(yt(s.id), "_blank", "noopener"); }
 });
 $("#barBtn").addEventListener("click", e => {
+  if (mode === "loading") { e.preventDefault(); stillStart(); listenRoom(e); return; }
   if (mode !== "yt") { const r = roomAt(Date.now()); const a = document.createElement("a"); a.href = yt(r.set.id, r.off); a.target = "_blank"; a.rel = "noopener"; a.click(); return; }
   togglePause(e);
 });
