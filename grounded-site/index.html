@@ -70,6 +70,13 @@ main{min-height:calc(100vh - 64px - 104px - 92px)}
 .stone{position:absolute;border-radius:50%;animation:settle .9s ease-out}
 .stone.mine{box-shadow:0 0 0 4px rgba(217,88,31,.12)}
 @keyframes settle{from{opacity:0;transform:translate(-50%,-70%)}}
+.stone:hover::after{content:"from " attr(data-from);position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%) rotate(calc(-1 * var(--r)));transform-origin:50% 100%;white-space:nowrap;font:italic 16px "EB Garamond",Georgia,serif;color:var(--ink);background:var(--paper);padding:2px 8px;pointer-events:none}
+.stone.mine:hover::after{content:attr(data-from)}
+.onair{animation:onair 2.6s ease-in-out infinite}
+@keyframes onair{50%{opacity:.35}}
+.later{margin-left:clamp(20px,4vw,60px);gap:2px}
+.later .v{margin-left:0;font-size:20px}
+.later .t{display:inline-block;width:62px;color:var(--mute)}
 @media (max-width:820px){.room{grid-template-columns:1fr}.room .date{justify-self:start;transform:none}.ring{width:min(320px,82vw)}.room .right{order:2}.room .left{order:3}.rug-wrap{order:4}}
 </style>
 
