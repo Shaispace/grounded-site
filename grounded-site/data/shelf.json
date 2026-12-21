@@ -31,7 +31,9 @@
   "line": "Her debut. We play it in full at Shai on 18 January.",
   "url": "https://nalasinephro.bandcamp.com/album/space-18",
   "where": "bandcamp",
-  "by": "Shai-lo"
+  "by": "Shai-lo",
+  "cover": "https://f4.bcbits.com/img/a2701684768_10.jpg",
+  "album": "2464006717"
  },
  {
   "id": "zap",
@@ -39,9 +41,11 @@
   "title": "Zap Mama",
   "label": "Crammed Discs, 1991",
   "line": "The a cappella debut, later reissued as Adventures in Afropea.",
-  "url": "https://crammed.greedbag.com/buy/zap-mama-2",
-  "where": "crammed discs",
-  "by": "Shai-lo"
+  "url": "https://crammedlab.bandcamp.com/album/zap-mama",
+  "where": "bandcamp",
+  "by": "Shai-lo",
+  "cover": "https://f4.bcbits.com/img/a0288167486_10.jpg",
+  "album": "1452791186"
  },
  {
   "id": "roman",
@@ -49,8 +53,10 @@
   "title": "Roman Norfleet and Be Present Art Group",
   "label": "Mississippi Records, 2023",
   "line": "Born from Sunday drum circles in Malcolm X Park.",
-  "url": "https://bepresentartgroup.bandcamp.com",
+  "url": "https://mississippirecords.bandcamp.com/album/roman-norfleet-and-be-present-art-group",
   "where": "bandcamp",
-  "by": "Shai-lo"
+  "by": "Shai-lo",
+  "cover": "https://f4.bcbits.com/img/a2103240458_10.jpg",
+  "album": "954103487"
  }
 ]
