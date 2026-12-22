@@ -16,7 +16,7 @@ export default async () => {
     const d = (parts[1] || "").replace(/^Deep Listening( Set)?:\s*/, "");
     const mood = d.includes(":") ? d.split(":")[0].trim() : "";
     const sounds = d.split(":").pop().trim();
-    return { id: get("yt:videoId"), n: num, artist: parts[0], mood, sounds, tags: [], secs: 5400, age: "new" };
+    return { id: get("yt:videoId"), n: num, artist: parts[0], mood, sounds, tags: [], secs: 5400, age: "new", date: get("published").slice(0, 10) };
   }).filter(Boolean);
   return new Response(JSON.stringify(sets), { headers: { "content-type": "application/json", "cache-control": "public, s-maxage=3600" } });
 };
