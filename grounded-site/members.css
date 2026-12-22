@@ -24,3 +24,29 @@
 .members-head .lab>.v,.mroom .lab>.v{margin-left:0}
 .mroom .later .v{display:grid;grid-template-columns:58px 1fr}
 .mroom .later .t{min-width:0}
+
+/* the set page: liner notes on a laptop (option B), one column on a phone (option A) */
+.setp{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) minmax(150px,.6fr);grid-template-areas:"top top top" "pic facts acts" "more more more";gap:30px 44px;align-items:start}
+.sp-top{grid-area:top;border-bottom:1px solid var(--ink);padding-bottom:16px}
+.sp-top .lab>.v{margin-left:0}
+.sp-pic{grid-area:pic;margin:0}
+.sp-pic .still{width:100%}
+.sp-facts{grid-area:facts;margin:0;display:grid;grid-template-columns:auto 1fr;gap:14px 22px;align-items:baseline}
+.sp-facts dt{white-space:nowrap}
+.sp-facts dd{margin:0;font-style:italic;font-size:20px}
+.sp-facts .tags{margin-top:0;font-size:18px!important}
+.sp-acts{grid-area:acts;display:flex;flex-direction:column;align-items:flex-start;gap:12px;font-style:italic;font-size:21px}
+.sp-acts button,.sp-acts summary{font:inherit;font-style:italic;color:var(--ink);background:none;border:0;padding:0;cursor:pointer;text-align:left}
+.sp-acts .crates{font-size:21px}
+.sp-more{grid-area:more;display:flex;flex-wrap:wrap;gap:8px 28px;align-items:baseline;padding-top:18px;border-top:1px solid var(--soft);font-style:italic;font-size:19px}
+@media (max-width:900px){
+  .setp{grid-template-columns:1fr;grid-template-areas:"pic" "top" "facts" "acts" "more";gap:22px}
+  .sp-top{border-bottom:0;padding-bottom:0}
+  .sp-top::after{content:"";display:block;width:56px;height:1px;background:var(--ink);margin-top:20px}
+  .sp-facts{display:block}
+  .sp-facts dt{margin-top:14px}
+  .sp-facts dt:first-child{margin-top:0}
+  .sp-facts dd{margin-top:4px}
+  .sp-acts{flex-direction:row;flex-wrap:wrap;gap:8px 24px}
+}
+.sp-acts .crates{margin:0!important;padding:0}
