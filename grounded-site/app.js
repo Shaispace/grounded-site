@@ -356,6 +356,34 @@ function onNow() { // from Ticket Tailor: what's happening at Shai right now, or
   const next = EVENTS.find(e => +new Date(e.start) > now);
   return next ? { live: false, e: next } : null;
 }
+/* past nights: the last few events, each with the session recorded that night when it's up */
+function recordedAt(e) {
+  const t0 = +new Date(e.start), within = d => { const x = +new Date(d); return x >= t0 - 864e5 && x <= t0 + 150 * 864e5; };
+  for (const n of (e.played && e.played.length ? e.played : e.who || [])) {
+    const s = thread(n).sets.filter(x => x.date && within(x.date)).sort((a, b) => String(a.date).localeCompare(String(b.date)))[0];
+    if (s) return { set: s };
+    const m = MIXES.filter(x => x.date && within(x.date) && (mentions(x.title, n) || mixWho(x.title).toLowerCase() === n.toLowerCase())).sort((a, b) => String(a.date).localeCompare(String(b.date)))[0];
+    if (m) return { mix: m };
+  }
+  return null;
+}
+function pastHTML(n = 6) {
+  const now = Date.now(), past = EVENTS.filter(e => +new Date(e.start) < now - 6 * 36e5).sort((a, b) => String(b.start).localeCompare(String(a.start))).slice(0, n);
+  if (!past.length) return "";
+  return `<div class="lab"><span class="cap">past nights</span></div>` + past.map(e => { const rec = recordedAt(e), who = e.who || e.with || [];
+    return `<div class="lab ev"><span class="cap">${fmtDay(e.start)}</span><span class="v">${esc(e.title)}</span>${who.length ? `<span class="v m">with ${who.map(personLink).join(", ")}</span>` : ""}${rec ? rec.set ? `<a class="v back-to" href="#set-${SETS.indexOf(rec.set)}" data-card="set:${SETS.indexOf(rec.set)}">(listen back)</a>` : `<button class="v back-to" data-mix="${esc(rec.mix.id)}">(listen back)</button>` : ""}</div>`; }).join("");
+}
+/* a slow strip of photos from Shai on the what's on page: one picture changes every few seconds, no captions */
+let PHOTOS = ["img/rugs-film.jpg", "img/friends.jpg", "img/hands.jpg", "img/red-room.jpg", "img/stillness.jpg", "img/speaker.jpg"], photoNext = 4, photoSlot = 0;
+setInterval(() => {
+  const strip = $("#shaiStrip"); if (!strip || document.hidden || PHOTOS.length < 5 || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const shown = [...strip.querySelectorAll("img")].map(i => i.getAttribute("src"));
+  let src = PHOTOS[photoNext % PHOTOS.length], guard = 0; while (shown.includes(src) && guard++ < PHOTOS.length) src = PHOTOS[++photoNext % PHOTOS.length];
+  photoNext++;
+  const fig = strip.children[photoSlot % strip.children.length]; photoSlot += 3; // the frames change out of order, so it never reads as a slideshow
+  const img = new Image(); img.alt = ""; img.style.opacity = "0"; img.src = src;
+  img.onload = () => { fig.appendChild(img); requestAnimationFrame(() => { img.style.opacity = "1"; }); setTimeout(() => { while (fig.children.length > 1) fig.firstChild.remove(); }, 1800); };
+}, 6000);
 function cardFor(key) {
   const [kind, val] = key.split(":");
   if (kind === "event") { const e = EVENTS[+val]; if (!e) return null; return { img: eventImg(e), name: fmtDay(e.start).toLowerCase(), meta: fmtTime(e.start) + (e.end ? " until " + endPretty(e.end) : ""), text: e.about ? e.about.slice(0, 220) + (e.about.length > 220 ? "…" : "") : e.title }; }
@@ -650,6 +678,10 @@ function nowTrack(x, pos) {
   let hit = null; for (const t of list || []) if (t.t != null && t.t <= pos + 5) hit = t;
   return hit ? hit.a + ", " + hit.s : "";
 }
+function glimpseHTML() { // from the home page, a look through the door of the members' room: who's playing there now
+  const r = mixRoomAt(Date.now()); if (!r) return "";
+  return `<div class="lab glimpse"><span class="cap">meanwhile in the members' room</span><span class="v"><span id="gWho">${esc(roomName(r.mix))}</span><span class="mute" id="gWhat"> \u00b7 ${esc(r.mix.set ? "grounded session" : r.mix.kind)}</span></span><span class="v m">${ME.member ? `<a href="#members">(go in)</a>` : `<button data-glimpse>(what's the members' room?)</button>`}</span></div>`;
+}
 function roomTrackHTML(r) { // the song playing now in the room: its name for Listener members, an invitation for everyone else
   if (ME.member && ME.tracklists) return esc(nowTrack({ set: r.set }, r.off));
   return tracksFor(r.set) ? `<button class="tease" data-tease>(what's this song?)</button>` : "";
@@ -688,7 +720,7 @@ const ringSVG = () => `<svg viewBox="0 0 440 440" aria-hidden="true"><g class="t
 const setRow = (s, i, note) => `<a class="set" href="#set-${i}" data-card="set:${i}"><span class="t"><span class="n">(${esc(s.n)})</span><span class="cap">${esc(s.artist)}</span>${SEEN.has(s.id) ? '<i class="dot" title="you have been here"></i>' : ""}</span><span class="s">${note ? esc(note) : esc(s.sounds.toLowerCase())}</span></a>`;
 const setTile = (s, i, note) => `<a class="set tile" href="#set-${i}" data-card="set:${i}"><img src="${thumb(s.id)}" alt="" loading="lazy"><span class="txt"><span class="t"><span class="n">(${esc(s.n)})</span><span class="cap">${esc(s.artist)}</span>${SEEN.has(s.id) ? '<i class="dot" title="you have been here"></i>' : ""}</span><span class="s">${note ? esc(note) : esc(s.sounds.toLowerCase())}</span></span></a>`;
 const fmtDay = iso => new Date(iso).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }).toUpperCase().replace(",", "");
-const fmtTime = iso => new Date(iso).toLocaleTimeString("en-GB", { hour: "numeric", minute: "2-digit" }).replace(":00", "").replace(" ", "");
+const fmtTime = iso => endPretty(new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })); // "19:00" -> "7pm"
 const upcoming = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return EVENTS.filter(e => new Date(e.start) >= d); };
 const fmtDate = iso => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }).toLowerCase();
 const members = () => POSTS.filter(p => !p.public);
@@ -701,11 +733,12 @@ const views = {
     return { where: "the room (" + (q ? "quiet" : r.set.n) + ")", html: `<section class="page room${q ? " is-quiet" : ""}">
 <div class="onair-head"><span class="cap"><i class="dot onair"></i>grounded radio · on air</span></div>
 <div class="left">
-<div class="lab blurb"><span class="v">every session, back to back, all day and all night<br>from Shai Space, Peckham</span><span class="v mute phase" id="phaseSay"></span></div>
+<div class="lab blurb"><span class="v">every session, back to back, all day and all night<br>from Shai Space, Peckham</span></div>
 <div class="lab"><span class="cap">${q ? "a moment of quiet, then" : "listening with"}</span><span class="v name">${personLink(r.set.artist)}</span></div>
 <div class="lab" style="margin-left:clamp(20px,4vw,60px)"><span class="cap" id="rSounds">${esc(r.set.sounds)}</span><span class="line">${q ? `<span>begins in</span><i></i><span id="rPos">${hms(r.left)}</span>` : `<span id="rPos">${hms(r.off)}</span><i></i><span id="rLen">${hms(r.len)}</span>`}</span>${q ? "" : `<span class="v mtrack" id="rTrack">${roomTrackHTML(r)}</span>`}</div>
 <figure style="margin:0 0 0 clamp(20px,4vw,60px)"><button class="stillbtn" data-room aria-label="Listen in to the room"><img class="still" data-slot="${r.set.id}" src="${thumb(r.set.id)}" alt="${esc(r.set.artist)} at the decks for Grounded"><span class="playring">${q ? "(wait)" : PLAYICON()}</span></button><figcaption class="cap-note">(${q ? "next" : "now"}) <a href="#set-${r.i}">${esc(r.set.artist)}, filmed at Shai</a>${q ? "" : ' <button class="wide-only" data-theatre="room">(watch bigger)</button>'}</figcaption></figure>
 <div class="lab later"><span class="cap">later on grounded radio</span>${upNext(r).map(u => `<a class="v" href="#set-${u.i}" data-card="set:${u.i}"><span class="t">${u.at}</span>${esc(u.set.artist)}</a>`).join("")}</div>
+${glimpseHTML()}
 </div>
 <div class="right">
 <a class="ring${q ? " resting" : ""}" id="ring" href="${yt(r.set.id, r.off)}" target="_blank" rel="noopener" aria-label="Listen in to the room">${ringSVG()}<span class="say" id="say">${q ? "(a moment of quiet)" : "(press to listen)"}</span><span class="calm" id="calm"></span></a>
@@ -784,7 +817,8 @@ ${more.length ? `<div class="sp-more"><span class="cap">also from ${esc(s.artist
     const list = upcoming();
     return { where: "what's on", html: `<section class="page two">
 <div class="list">${(o => o ? `<div class="lab now-at-shai"><span class="cap"><i class="dot${o.live ? " onair" : ""}"></i>${o.live ? "on now at shai" : "next at shai"}</span><span class="v">${esc(o.e.title)}<span class="mute"> · ${o.live ? (o.e.end ? "until " + endPretty(o.e.end) : "tonight") : esc(fmtDay(o.e.start).toLowerCase()) + ", " + fmtTime(o.e.start)}</span></span></div>` : "")(onNow())}${list.length ? list.map((e, k) => `<div class="lab ev"><span class="cap">${k === 0 ? '<i class="dot"></i>' : ""}${fmtDay(e.start)}</span><span class="v" data-card="event:${EVENTS.indexOf(e)}" data-event="${EVENTS.indexOf(e)}">${esc(e.title)}</span><span class="v m">${esc(e.kind)}, ${esc(e.where)}${(e.who || e.with || []).length ? " · with " + (e.who || e.with).map(personLink).join(", ") : ""}</span><span class="v line" style="font-size:20px"><span>${fmtTime(e.start)}</span><i></i><span>${esc(e.end.replace(":00", "").replace(/^(\d+):?(\d*)$/, (m, h, mm) => (+h > 12 ? (+h - 12) + (mm ? "." + mm : "") + "pm" : +h + (mm ? "." + mm : "") + (+h < 12 ? "am" : "pm"))))}</span><a href="${esc(e.url)}" style="margin-left:18px">(tickets)</a></span></div>`).join("") : `<p class="empty">nothing listed just now</p>`}</div>
-<figure style="margin:0"><img class="photo" src="img/rugs-film.jpg" alt="People lying on the rugs during a Sunday listening session, shot on film"><figcaption class="cap-note">come and listen with us — tea is on us, last entry when the music starts</figcaption></figure>
+<div class="list past">${pastHTML()}</div>
+<div class="shai-strip-wrap"><div class="shai-strip" id="shaiStrip" aria-hidden="true">${[0, 1, 2, 3].map(k => `<figure><img src="${esc(PHOTOS[k % PHOTOS.length])}" alt="" loading="lazy"></figure>`).join("")}</div><p class="cap-note">come and listen with us — tea is on us, last entry when the music starts</p></div>
 </section>` };
   },
   shelf(arg) {
@@ -1054,6 +1088,7 @@ document.addEventListener("click", e => {
     if (MIXNOW && MIXNOW.mix === m && mixWidget) { mixWidget.togglePlay(); return; }
     playMix(m, 0, false); return; }
   if (e.target.closest("[data-mixroom]")) { e.preventDefault(); listenMixRoom(); return; }
+  if (e.target.closest("[data-glimpse]")) { e.preventDefault(); openPop("the members' room", `<p>Behind the room there's another one. It plays every Grounded session and every guest mix we've ever recorded, back to back, day and night, with the name of each song as it plays. It's for the people who keep Shai going.</p>`, true); return; }
   if (e.target.closest("[data-tease]")) { e.preventDefault(); openPop(ME.member ? "for listener members" : "for members", ME.member
     ? `<p>The name of every song as it plays, and the full tracklist for every session, come with the Listener tier.</p>`
     : `<p>Members see the name of every song as it plays, every tracklist, and the members' room: every session and guest mix, all day and night.</p>`, true); return; }
@@ -1162,6 +1197,7 @@ function tick() {
     const arc = $("#arc"); if (arc) arc.setAttribute("stroke-dasharray", (1376 * frac).toFixed(1) + " 1376");
     const pos = $("#rPos"); if (pos) pos.textContent = hms(r.quiet ? r.left : r.off);
     const rt = $("#rTrack"); if (rt && ME.member && ME.tracklists) rt.textContent = nowTrack({ set: r.set }, r.off);
+    const gw = $("#gWho"), gm = gw && mixRoomAt(Date.now()); if (gm) { gw.textContent = roomName(gm.mix); $("#gWhat").textContent = " \u00b7 " + (gm.mix.set ? "grounded session" : gm.mix.kind); }
     const ring = $("#ring"); if (ring) ring.href = yt(r.set.id, r.off);
     const key = (r.quiet ? "quiet-" : "") + r.at;
     if (roomKey && key !== roomKey) { roomKey = key; go(true); return; } // a set has ended or begun
@@ -1183,6 +1219,7 @@ async function boot() {
   await refreshMember();
   await loadMixes();
   try { TAGS = (await getJSON("data/tags.json")).sets || {}; } catch (_) {}
+  try { const ph = (await getJSON("data/photos.json")).photos; if (Array.isArray(ph) && ph.length) PHOTOS = ph; } catch (_) {}
   try { const D = (await getJSON("data/dates.json")).dates || {}; SETS.forEach(s => { if (D[s.id] && !s.date) s.date = D[s.id]; }); } catch (_) {}
   if (stones.status === "fulfilled" && Array.isArray(stones.value.stones)) { STONES = stones.value.stones; STONES_LIVE = true; }
   if (latest.status === "fulfilled" && Array.isArray(latest.value)) { const known = new Set(SETS.map(s => s.id)); SETS = [...latest.value.filter(s => !known.has(s.id)), ...SETS]; }

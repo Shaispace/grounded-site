@@ -145,3 +145,34 @@ span.th-text{cursor:default}
 .mix .mplay.pb::before{display:none!important}
 .mix.on .mplay.pb{border-color:var(--accent);color:var(--accent)}
 .stillbtn .playring svg{width:22px;height:25px}
+
+/* the top bar, softer: "grounded" and the page's name step back so the page feels less busy */
+.top #brand,.top #where{opacity:.62;font-size:21px;transition:opacity .3s}
+.top #brand:hover{opacity:1}
+.room .rug-wrap{padding-bottom:clamp(56px,9vh,96px)}
+@media (max-width:860px){
+  .top{padding-top:28px}
+  .top #brand,.top #where{font-size:18px}
+  .top .nav.in-top .nav-main{flex-wrap:nowrap;white-space:nowrap;font-size:clamp(15px,4.7vw,20px);gap:0 clamp(10px,3.6vw,22px)}
+  .top .nav.in-top .nav-more{flex-wrap:nowrap;white-space:nowrap;font-size:clamp(12px,3.7vw,16px);gap:0 clamp(8px,3vw,18px)}
+  .top .nav.in-top a[aria-current=page]::before{width:6px;height:6px;margin-right:5px}
+}
+
+/* a glimpse of the members' room from the home page */
+.room .glimpse{margin:30px 0 0 clamp(20px,4vw,60px);padding-top:18px;border-top:1px solid var(--soft);max-width:420px;gap:2px}
+.room .glimpse>.v{margin-left:0;font-size:20px}
+.room .glimpse>.m{font-size:18px}
+.room .glimpse button{font:inherit;font-style:italic;color:var(--mute);background:none;border:0;padding:0;cursor:pointer}
+.room .glimpse button:hover,.room .glimpse a:hover{color:var(--ink)}
+
+/* what's on: past nights beside the listings, a slow strip of photos underneath */
+.list.past{gap:22px}
+.list.past .ev .v{font-size:21px}
+.list.past .ev .m{font-size:17px}
+.list.past .back-to{font:inherit;font-style:italic;font-size:18px!important;color:var(--ink);background:none;border:0;padding:0;cursor:pointer;text-align:left}
+.ev .m a{text-decoration:underline;text-decoration-color:var(--soft);text-underline-offset:4px}
+.shai-strip-wrap{grid-column:1/-1;margin-top:30px}
+.shai-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.shai-strip figure{position:relative;margin:0;aspect-ratio:4/5;overflow:hidden;background:var(--soft)}
+.shai-strip img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:opacity 1.6s ease}
+@media (max-width:700px){.shai-strip{grid-template-columns:repeat(2,minmax(0,1fr))}.shai-strip figure:nth-child(n+3){display:none}}
