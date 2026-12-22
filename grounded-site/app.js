@@ -14,9 +14,10 @@ const thumb = id => "thumbs/" + id + ".jpg";
 const yt = (id, t) => "https://www.youtube.com/watch?v=" + id + (t ? "&t=" + Math.floor(t) + "s" : "");
 const PER_PAGE = 12;
 
-/* additions kept out of index.html: their styles, two more pages in the menu, and the members' note */
+/* additions kept out of index.html: their styles, two more pages in the menu, and the members' note.
+   The menu sits in the top bar, between "grounded" and the page's name, where the line was. */
 document.head.insertAdjacentHTML("beforeend", '<link rel="stylesheet" href="room.css"><link rel="stylesheet" href="members.css">');
-{ const nav = document.querySelector(".nav"), top = document.querySelector(".top"); if (nav && top) { top.after(nav); nav.classList.add("at-top"); } if (nav) nav.innerHTML = '<div class="nav-main"><a href="#room">the room</a><a href="#sets">every set</a><a href="#on">what\'s on</a><a href="#people">people</a></div>'
+{ const nav = document.querySelector(".nav"), top = document.querySelector(".top"); if (nav && top) { const rule = top.querySelector(".rule"); if (rule) rule.replaceWith(nav); else top.after(nav); nav.classList.add("in-top"); } if (nav) nav.innerHTML = '<div class="nav-main"><a href="#room">the room</a><a href="#sets">every set</a><a href="#on">what\'s on</a><a href="#people">people</a></div>'
   + '<div class="nav-more"><a href="#shelf">the shelf</a><a href="#notes">the notebook</a><a href="#kept">kept</a><a href="#circle">the circle</a><a href="#members">members</a></div>'; }
 document.body.insertAdjacentHTML("beforeend", `<div class="pop" id="pop" hidden role="dialog" aria-modal="true" aria-labelledby="popTitle"><div class="box"><span class="cap" id="popTitle">for members</span><div id="popBody"></div><div class="links" style="font-size:21px"><button data-signin id="popSign">(sign in with patreon)</button><a id="popJoin" href="https://www.patreon.com/cw/ShaiSpace1" data-window>(become a member)</a><button id="popClose">(close)</button></div></div></div>`);
 
@@ -589,6 +590,20 @@ function playRoomItem(x, off) { // a Grounded set plays in the YouTube player, a
   if (x.set) { if (!start(x.set, off, false, null, true)) open(yt(x.set.id, off), "_blank", "noopener"); if (route === "members") go(true); return; }
   const m = mixById(x.id); if (m && m.key) playMix(m, off, true);
 }
+/* the song playing now in the members' room, from the tracklists: a lookup, nothing heavy */
+const hello = () => { const h = new Date().getHours(); return h < 5 ? "Late one" : h < 12 ? "Morning" : h < 17 ? "Afternoon" : "Evening"; };
+const SETTL = new Map(); // a Grounded set's tracks, fetched once for members on the Listener tier
+function nowTrack(x, pos) {
+  if (!x) return "";
+  let list = null;
+  if (x.set) {
+    if (!SETTL.has(x.set.id)) { SETTL.set(x.set.id, null); const t = ME.tracklists && tracksFor(x.set);
+      if (t) getJSON("/.netlify/functions/tracklists?set=" + encodeURIComponent(t.n) + "&who=" + encodeURIComponent(t.who || "")).then(r => SETTL.set(x.set.id, r.tracks || [])).catch(() => {}); }
+    list = SETTL.get(x.set.id);
+  } else list = (mixById(x.id) || {}).tracks;
+  let hit = null; for (const t of list || []) if (t.t != null && t.t <= pos + 5) hit = t;
+  return hit ? hit.a + ", " + hit.s : "";
+}
 const inMroom = () => !!((MIXNOW && MIXNOW.room) || (playing && current && current.mroom));
 const mroomPos = r => MIXNOW && MIXNOW.room ? MIXNOW.pos : playing && current && current.mroom && player && player.getCurrentTime ? player.getCurrentTime() || 0 : r ? r.off : 0;
 let mfindTimer = null, mfindSeq = 0;
@@ -675,13 +690,13 @@ const views = {
 <div class="lab date"><span class="cap"><i class="dot onair"></i>${first ? "welcome back, " + first : "for members"} · the members' room${hereBox}</span><span class="v">every grounded set, session and guest mix, back to back, all day and all night<br>recorded in the room at Shai</span><span class="v mute phase" id="phaseSay"></span></div>
 ${now ? `<div class="left">
 <div class="lab"><span class="cap">listening with</span><span class="v name">${esc(roomName(now))}</span></div>
-<div class="lab" style="margin-left:clamp(20px,4vw,60px)"><span class="cap">${esc(now.kind)}${now.date ? " · " + esc(fmtDate(now.date)) : ""}</span><span class="line"><span id="mPos">${hms(off)}</span><i></i><span>${hms(now.secs)}</span></span></div>
+<div class="lab" style="margin-left:clamp(20px,4vw,60px)"><span class="cap">${esc(now.kind)}${now.date ? " · " + esc(fmtDate(now.date)) : ""}</span><span class="line"><span id="mPos">${hms(off)}</span><i></i><span>${hms(now.secs)}</span></span><span class="v mtrack" id="mTrack">${esc(nowTrack(now, off))}</span></div>
 ${pic ? `<figure style="margin:0 0 0 clamp(20px,4vw,60px)"><button class="stillbtn" data-mixroom aria-label="Listen in to the members' room"><img class="still"${now.set ? ` data-slot="${now.set.id}"` : ""} src="${esc(pic)}" alt="${esc(now.title)}"><span class="playring">(${inRoom ? "listening" : "play"})</span></button><figcaption class="cap-note">(now) ${esc(now.title)}</figcaption></figure>` : `<p class="cap-note" style="margin:0 0 0 clamp(20px,4vw,60px)">(now) ${esc(now.title)}</p>`}
 <div class="lab later"><span class="cap">later in the members' room</span>${mixSlotsAfter(r ? r.at : Date.now(), 4).map(x => `<span class="v"><span class="t">${clock(x.at)}</span>${esc(roomName(x.mix))}</span>`).join("")}</div>
 </div>
 <div class="right">
 <a class="ring${inRoom ? "" : " resting"}" id="mring" href="#members" data-mixroom aria-label="Listen in to the members' room">${ringSVG().replace('id="arc"', 'id="marc"')}<span class="say" id="msay">${inRoom ? "(listening)" : "(press to listen)"}</span></a>
-<div class="words">${first ? `<p>Good to have you here, ${first}.</p><p>This is the room behind the room: every Grounded set, listening session and guest mix we've recorded, free and members', playing all day and night. Whatever's on now, every member here is hearing it too.</p><p>Thank you for keeping Shai going.</p>` : `<p>This is the room behind the room: every Grounded set, listening session and guest mix we've recorded, playing all day and night.</p><p>It's for the people who keep Shai going.</p><p>${join}</p>`}</div>
+<div class="words">${first ? `<p>${hello()}, ${first}.</p><p>The room behind the room: every set and session we've recorded, playing day and night, and every member here hears the same thing.</p>` : `<p>The room behind the room: every set and session we've recorded, playing day and night, for the people who keep Shai going.</p><p>${join}</p>`}</div>
 </div>` : `<div class="left"><p class="empty">${LIVE ? "(the members' room opens as soon as the first mixes are in)" : "(the members' room opens once the site is connected to Patreon)"}</p></div>`}
 <div class="rug-wrap mlist">
 <label class="find big"><span class="cap">look for</span><input id="mfind" type="search" placeholder="an artist, a track, a session…" autocomplete="off"></label>
@@ -1072,6 +1087,7 @@ function tick() {
     if (mr) {
       const pos = mroomPos(mr), len = MIXNOW && MIXNOW.room ? MIXNOW.mix.secs : mr.secs;
       const mp = $("#mPos"); if (mp) mp.textContent = hms(pos);
+      const mt = $("#mTrack"); if (mt) mt.textContent = nowTrack(MIXNOW && MIXNOW.room ? MIXNOW.mix : mr.mix, pos);
       const arc = $("#marc"); if (arc) arc.setAttribute("stroke-dasharray", (1376 * Math.min(1, pos / (len || 1))).toFixed(1) + " 1376");
       const key = "m" + mr.at;
       if (!inRoom && roomKey && roomKey !== key && roomKey[0] === "m") { roomKey = key; go(true); return; }
