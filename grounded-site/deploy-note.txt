@@ -1,4 +1,4 @@
 Last redeploy: 21 Dec 2026, to pick up MIXCLOUD_TOKEN and UPLOADER_KEY.
 Preview of the room's day, tracklists and notebook: 22 Dec 2026.
 Set page in liner notes, members' mixes: 22 Dec 2026.
-Mixcloud status check: 22 Dec 2026 (token sent in a header).
+Mixcloud links for 20 sessions: 22 Dec 2026.
