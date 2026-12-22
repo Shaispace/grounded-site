@@ -567,7 +567,14 @@ async function playMix(m, at, room) {
     w.events.play.on(() => { if (MIXNOW) { MIXNOW.paused = false; paintBar(); } });
     w.events.progress.on(pos => { if (MIXNOW && MIXNOW.mix === m) MIXNOW.pos = pos; });
     await w.play();
-    if (at > 5) await w.seek(Math.floor(at));
+    // Mixcloud ignores a jump made before the sound has started, so keep asking until it lands where the room is
+    if (at > 5) { const t0 = Date.now();
+      for (let k = 0; k < 20 && MIXNOW && MIXNOW.mix === m; k++) {
+        const want = Math.floor(at + (Date.now() - t0) / 1000); try { await w.seek(want); } catch (_) {}
+        await new Promise(ok => setTimeout(ok, 700));
+        let pos = 0; try { pos = await w.getPosition(); } catch (_) {}
+        if (Math.abs(pos - want) < 10) break;
+      } }
   } catch (_) {}
 }
 function mixEnded(m) {
