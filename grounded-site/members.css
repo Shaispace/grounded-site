@@ -124,3 +124,17 @@ span.th-text{cursor:default}
 .top{position:relative}
 .here.in-bar{position:absolute;right:clamp(20px,5vw,72px);top:96px;width:84px;height:64px;margin:0}
 @media (max-width:860px){.here.in-bar{position:relative;right:auto;top:auto;order:2;width:48px;height:18px;margin-left:auto}}
+
+/* the song playing now, on the home page too; for everyone else a soft invitation */
+.room .lab>.mtrack{margin-left:0;font-size:19px;color:var(--mute)}
+.room .mtrack:empty{display:none}
+.room .tease{font:inherit;font-style:italic;color:var(--mute);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-decoration-color:var(--soft);text-underline-offset:4px}
+.room .tease:hover{color:var(--ink)}
+
+/* what's on: what's happening at Shai right now, then each night opens a small card */
+.now-at-shai{padding-bottom:22px;margin-bottom:8px;border-bottom:1px solid var(--soft)}
+.now-at-shai .v{font-size:26px;margin-left:0}
+.now-at-shai .v .mute{font-size:20px}
+.ev [data-event]{cursor:pointer}
+.ev [data-event]:hover{text-decoration:underline;text-decoration-color:var(--soft);text-underline-offset:5px}
+.mix .mt a.v{color:var(--ink);text-decoration:none}
