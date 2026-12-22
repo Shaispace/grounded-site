@@ -17,7 +17,7 @@ const PER_PAGE = 12;
 /* additions kept out of index.html: their styles, two more pages in the menu, and the members' note */
 document.head.insertAdjacentHTML("beforeend", '<link rel="stylesheet" href="room.css">');
 { const ppl = document.querySelector('.nav a[href="#people"]'); if (ppl) ppl.insertAdjacentHTML("afterend", '<a href="#notes">the notebook</a><a href="#kept">kept</a>'); }
-document.body.insertAdjacentHTML("beforeend", `<div class="pop" id="pop" hidden role="dialog" aria-modal="true" aria-labelledby="popTitle"><div class="box"><span class="cap" id="popTitle">for members</span><p>The full tracklist, with every timestamp, is for members. It's one of the ways we keep Shai going.</p><div class="links" style="font-size:21px"><a href="https://www.patreon.com/cw/ShaiSpace1" target="_blank" rel="noopener">(become a member)</a><button id="popClose">(close)</button></div></div></div>`);
+document.body.insertAdjacentHTML("beforeend", `<div class="pop" id="pop" hidden role="dialog" aria-modal="true" aria-labelledby="popTitle"><div class="box"><span class="cap" id="popTitle">for members</span><div id="popBody"></div><div class="links" style="font-size:21px"><a id="popJoin" href="https://www.patreon.com/cw/ShaiSpace1" target="_blank" rel="noopener">(become a member)</a><button id="popClose">(close)</button></div></div></div>`);
 
 let SETS = [], EVENTS = [], SHELF = [], POSTS = [], PLAYED = {};
 let PEOPLE = new Map(); // name -> { sets, events, posts }
@@ -29,7 +29,7 @@ const seen = id => { SEEN.add(id); try { localStorage.setItem("grounded-seen", J
 let MINE = { kept: [], crates: [], pos: {} };
 try { MINE = { ...MINE, ...JSON.parse(localStorage.getItem("grounded-mine") || "{}") }; } catch (_) {}
 const saveMine = () => { try { localStorage.setItem("grounded-mine", JSON.stringify(MINE)); } catch (_) {} };
-let TRACKS = { sets: [], sessions: [], artists: {} }; // tracklists from Patreon: the first five tracks of each, and who appears where
+let TRACKS = { sets: [], sessions: [], artists: {} }; // tracklists from Patreon: how many tracks each set has, and who appears where (the tracks themselves are for members)
 let LIVE = false; // true when the Patreon function answers, so tracklist search can run
 const thread = n => PEOPLE.get(n) || { sets: [], events: [], posts: [], picks: [] };
 
@@ -80,7 +80,17 @@ function buildPeople() {
   });
   SHELF.forEach(r => r.by && get(SAME[r.by.toLowerCase()] || r.by).picks.push(r));
   POSTS.forEach(p => { p.who = known.filter(n => mentions(p.title + " " + (p.excerpt || ""), n)); p.who.forEach(n => get(n).posts.push(p)); });
-  P.forEach((t, n) => { t.events.sort((x, y) => String(x.start).localeCompare(String(y.start))); if (!t.sets.length && !t.events.length && !t.posts.length && !t.picks.length) P.delete(n); });
+  // the same person spelt two ways (MUSCLECARS, Musclecars) becomes one: the spelling with a Grounded set wins, then the one not in capitals
+  const byKey = new Map();
+  [...P.keys()].forEach(n => { const k = n.toLowerCase(); if (!byKey.has(k)) byKey.set(k, []); byKey.get(k).push(n); });
+  byKey.forEach(names => {
+    if (names.length < 2) return;
+    names.sort((a, b) => (P.get(b).sets.length - P.get(a).sets.length) || ((a === a.toUpperCase()) - (b === b.toUpperCase())));
+    const keep = P.get(names[0]);
+    names.slice(1).forEach(n => { const t = P.get(n); ["sets", "events", "posts", "picks"].forEach(f => t[f].forEach(x => keep[f].includes(x) || keep[f].push(x))); P.delete(n); });
+  });
+  const hide = new Set((PLAYED.hide || []).map(n => n.toLowerCase()));
+  P.forEach((t, n) => { t.events.sort((x, y) => String(x.start).localeCompare(String(y.start))); if (hide.has(n.toLowerCase()) || /\bscreen(ed|ing)\b/i.test(n) || (!t.sets.length && !t.events.length && !t.posts.length && !t.picks.length)) P.delete(n); });
   return P;
 }
 
@@ -161,17 +171,50 @@ function loadYT() {
   setTimeout(() => { if (mode === "loading") { mode = "link"; if (pending) { const p = pending; pending = null; p(); } } }, 8000);
   document.head.appendChild(s);
 }
+/* where the video sits: on the page beside its picture; big in the middle ("watch bigger", on wide screens);
+   or small in a corner when you move to another page, where it can be dragged anywhere and stays put */
+let THEATRE = false;
+let MINI = null; try { MINI = JSON.parse(localStorage.getItem("grounded-mini") || "null"); } catch (_) {}
+const wide = matchMedia("(min-width: 900px)");
+screen.insertAdjacentHTML("afterbegin", '<div class="grip" title="drag to move"><i></i></div>');
+document.body.insertAdjacentHTML("beforeend", `<div class="veil" id="veil" hidden><div class="veil-top"><svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true"><circle cx="20" cy="20" r="18.5" fill="none" stroke="#141210" stroke-width="1"/><circle cx="20" cy="1.5" r="2.6" fill="#D9581F"/></svg><span class="lab"><span class="cap">listening with</span><span class="v" id="veilName"></span></span><button id="veilClose">(smaller)</button></div></div>`);
+function miniSize() { const w = Math.min(356, innerWidth - 32); return { w, h: Math.max(200, w * 9 / 16) }; }
 function place() {
-  if (!playing || (current && current.quiet)) { screen.classList.add("hide"); return; }
+  const veil = $("#veil");
+  if (!playing || (current && current.quiet)) { screen.classList.add("hide"); veil.hidden = true; return; }
   screen.classList.remove("hide");
+  if (THEATRE && wide.matches) {
+    const top = 116, room = innerHeight - 56 - top - 28, w = Math.min(innerWidth * .8, room * 16 / 9);
+    Object.assign(screen.style, { position: "fixed", left: ((innerWidth - w) / 2) + "px", top: top + "px", width: w + "px", height: (w * 9 / 16) + "px" });
+    screen.classList.remove("mini"); veil.hidden = false; $("#veilName").textContent = current.set.artist;
+    return;
+  }
+  veil.hidden = true;
   const slot = current && document.querySelector(`[data-slot="${current.set.id}"]`);
   if (slot) { // sits on the page itself, so it scrolls with the picture instead of chasing it
     const r = slot.getBoundingClientRect();
+    screen.classList.remove("mini");
     Object.assign(screen.style, { position: "absolute", left: (r.left + scrollX) + "px", top: (r.top + scrollY) + "px", width: r.width + "px", height: r.height + "px" });
   } else {
-    const w = Math.min(356, innerWidth - 32);
-    Object.assign(screen.style, { position: "fixed", left: (innerWidth - w - 16) + "px", top: (innerHeight - 56 - 16 - Math.max(200, w * 9 / 16)) + "px", width: w + "px", height: Math.max(200, w * 9 / 16) + "px" });
+    const { w, h } = miniSize(), maxX = innerWidth - w - 8, maxY = innerHeight - 56 - h - 8;
+    const x = MINI ? MINI.x * maxX : innerWidth - w - 16, y = MINI ? Math.max(24, MINI.y * maxY) : innerHeight - 56 - 16 - h;
+    screen.classList.add("mini");
+    Object.assign(screen.style, { position: "fixed", left: Math.min(maxX, Math.max(8, x)) + "px", top: Math.min(maxY, Math.max(24, y)) + "px", width: w + "px", height: h + "px" });
   }
+}
+function theatre(on) { THEATRE = on; place(); }
+{ // drag the small player by its handle
+  const grip = screen.querySelector(".grip"); let from = null;
+  grip.addEventListener("pointerdown", e => { e.preventDefault(); grip.setPointerCapture(e.pointerId); screen.classList.add("dragging"); from = { x: e.clientX - screen.offsetLeft, y: e.clientY - screen.offsetTop }; });
+  grip.addEventListener("pointermove", e => { if (!from) return; screen.style.left = (e.clientX - from.x) + "px"; screen.style.top = (e.clientY - from.y) + "px"; });
+  const done = () => {
+    if (!from) return; from = null; screen.classList.remove("dragging");
+    const { w, h } = miniSize(), maxX = innerWidth - w - 8, maxY = innerHeight - 56 - h - 8;
+    MINI = { x: Math.min(1, Math.max(0, screen.offsetLeft / maxX)), y: Math.min(1, Math.max(0, screen.offsetTop / maxY)) };
+    try { localStorage.setItem("grounded-mini", JSON.stringify(MINI)); } catch (_) {}
+    place();
+  };
+  grip.addEventListener("pointerup", done); grip.addEventListener("pointercancel", done);
 }
 let quietTimer = null;
 function restInRoom(r) { // listening to the room during the quiet between sets: wait, then carry on
@@ -201,7 +244,7 @@ function advance() {
     if (next) { start(next, 0, false, current.crate); return; }
   }
   if (current) { delete MINE.pos[current.set.id]; saveMine(); }
-  playing = false; place(); paintBar();
+  playing = false; THEATRE = false; place(); paintBar();
 }
 function listenRoom(e) {
   const r = roomAt(Date.now());
@@ -366,23 +409,22 @@ document.addEventListener("click", e => {
 });
 document.addEventListener("keydown", e => { if (e.target.id === "rug" && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); leaveStone(.1 + Math.random() * .8, .25 + Math.random() * .5); } });
 
-/* ---------- tracklists: the first five for everyone, the rest behind a members' note ---------- */
+/* ---------- tracklists: one word on each set page; members see the tracks, everyone else a note about membership ---------- */
 // which of our sets a Patreon post means: by number, and by the first word of the artist's name when two share a number
 function setFor(n, who) {
   const c = SETS.filter(x => x.n === n);
   return c.length < 2 ? c[0] || null : c.find(x => who && slug(x.artist).startsWith(who)) || null;
 }
 const tracksFor = s => TRACKS.sets.find(x => setFor(x.n, x.who) === s) || null;
-const personNamed = a => [...PEOPLE.keys()].find(p => p.toLowerCase() === String(a).toLowerCase());
-const trackArtist = a => personNamed(a) ? personLink(personNamed(a)) : `<a href="#look-${encodeURIComponent(a)}" title="find this in other sets">${esc(a)}</a>`;
+let MEMBER = false; // true once someone signs in as a member (Patreon sign-in, still to come)
 function tracklistHTML(s, i) {
-  const t = tracksFor(s);
-  if (!t || !t.count) return `<div class="lab"><span class="cap">tracklist</span><span class="v">${LIVE ? "coming soon for this set" : "the first five tracks sit here for everyone;<br>the rest are for members"}</span></div>`;
-  const locked = Math.max(0, t.count - t.first.length);
-  const rows = t.first.map(x => `<li>${x.t != null ? `<button class="ts" data-play="${i}" data-at="${x.t}" title="play from here">${hms(x.t)}</button>` : `<span class="ts"></span>`}<span>${trackArtist(x.a)}, <span class="song">${esc(x.s)}</span></span></li>`);
-  const hidden = locked ? Array.from({ length: Math.min(locked, 4) }, (_, k) => `<li class="locked"><button data-locked aria-label="The rest of this tracklist is for members"><span class="ts">··:··</span><i style="width:${38 + (k * 37 + i * 13) % 45}%"></i></button></li>`)
-    .concat(`<li class="locked more"><button data-locked>(${locked < 60 ? word(locked) : locked} more, for members)</button></li>`) : [];
-  return `<div class="lab"><span class="cap">tracklist · ${t.count} tracks</span><ol class="tl">${rows.concat(hidden).join("")}</ol></div>`;
+  return `<div class="links" style="margin-left:clamp(28px,5vw,70px)"><button data-tracklist="${i}">(tracklist)</button></div>`;
+}
+function showTracklist(i) { // members see the tracks; everyone else, a note about membership
+  const s = SETS[i], t = s && tracksFor(s);
+  if (MEMBER && t && t.tracks) {
+    openPop("tracklist", `<p>${esc(s.artist)}, Grounded (${esc(s.n)})</p><ol class="tl">${t.tracks.map(x => `<li>${x.t != null ? `<button class="ts" data-play="${i}" data-at="${x.t}">${hms(x.t)}</button>` : `<span class="ts"></span>`}<span>${esc(x.a)}, <span class="song">${esc(x.s)}</span></span></li>`).join("")}</ol>`, false);
+  } else openPop("for members", `<p>The tracklist for this set${t && t.count ? ", all " + (t.count < 60 ? word(t.count) : t.count) + " tracks with their timestamps," : ""} is for members. It's one of the ways we keep Shai going.</p>`, true);
 }
 function heardIn(name, t) { // sets where someone else played this person's music, from the tracklists
   const key = Object.keys(TRACKS.artists || {}).find(a => a.toLowerCase() === name.toLowerCase());
@@ -403,6 +445,7 @@ function upNext(r, n = 4) { // the next few sets and when they start, in the lis
 const todayCaps = () => new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }).toUpperCase().replace(/^(\d+) (\w+) (\d+)$/, "$2 $1, $3");
 const ringSVG = () => `<svg viewBox="0 0 440 440" aria-hidden="true"><g class="turn"><circle cx="220" cy="220" r="219" fill="none" stroke="#141210" stroke-width="1.2"/></g><circle id="sunDot" cx="220" cy="1" r="5" fill="#D9581F"/><circle id="calmArc" cx="220" cy="220" r="206" fill="none" stroke="#141210" stroke-width=".8" stroke-dasharray="0 1295" transform="rotate(-90 220 220)" opacity=".55"/><circle id="arc" cx="220" cy="220" r="219" fill="none" stroke="#141210" stroke-width="3" stroke-dasharray="0 1376" transform="rotate(-90 220 220)"/></svg>`;
 const setRow = (s, i, note) => `<a class="set" href="#set-${i}" data-card="set:${i}"><span class="t"><span class="n">(${esc(s.n)})</span><span class="cap">${esc(s.artist)}</span>${SEEN.has(s.id) ? '<i class="dot" title="you have been here"></i>' : ""}</span><span class="s">${note ? esc(note) : esc(s.sounds.toLowerCase())}</span></a>`;
+const setTile = (s, i, note) => `<a class="set tile" href="#set-${i}" data-card="set:${i}"><img src="${thumb(s.id)}" alt="" loading="lazy"><span class="txt"><span class="t"><span class="n">(${esc(s.n)})</span><span class="cap">${esc(s.artist)}</span>${SEEN.has(s.id) ? '<i class="dot" title="you have been here"></i>' : ""}</span><span class="s">${note ? esc(note) : esc(s.sounds.toLowerCase())}</span></span></a>`;
 const fmtDay = iso => new Date(iso).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }).toUpperCase().replace(",", "");
 const fmtTime = iso => new Date(iso).toLocaleTimeString("en-GB", { hour: "numeric", minute: "2-digit" }).replace(":00", "").replace(" ", "");
 const upcoming = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return EVENTS.filter(e => new Date(e.start) >= d); };
@@ -417,9 +460,9 @@ const views = {
     return { where: "the room (" + (q ? "quiet" : r.set.n) + ")", html: `<section class="page room${q ? " is-quiet" : ""}">
 <div class="lab date"><span class="cap"><i class="dot onair"></i>grounded radio · on air</span><span class="v">every set, back to back, all day and all night<br>from Shai Space, Peckham</span><span class="v mute phase" id="phaseSay"></span></div>
 <div class="left">
-<div class="lab"><span class="cap">${q ? "a moment of quiet, then" : "sounds by"}</span><span class="v name">${personLink(r.set.artist)}</span></div>
+<div class="lab"><span class="cap">${q ? "a moment of quiet, then" : "listening with"}</span><span class="v name">${personLink(r.set.artist)}</span></div>
 <div class="lab" style="margin-left:clamp(20px,4vw,60px)"><span class="cap" id="rSounds">${esc(r.set.sounds)}</span><span class="line">${q ? `<span>begins in</span><i></i><span id="rPos">${hms(r.left)}</span>` : `<span id="rPos">${hms(r.off)}</span><i></i><span id="rLen">${hms(r.len)}</span>`}</span></div>
-<figure style="margin:0 0 0 clamp(20px,4vw,60px)"><button class="stillbtn" data-room aria-label="Listen in to the room"><img class="still" data-slot="${r.set.id}" src="${thumb(r.set.id)}" alt="${esc(r.set.artist)} at the decks for Grounded"><span class="playring">(${q ? "wait" : "play"})</span></button><figcaption class="cap-note">(${q ? "next" : "now"}) <a href="#set-${r.i}">${esc(r.set.artist)}, filmed at Shai</a></figcaption></figure>
+<figure style="margin:0 0 0 clamp(20px,4vw,60px)"><button class="stillbtn" data-room aria-label="Listen in to the room"><img class="still" data-slot="${r.set.id}" src="${thumb(r.set.id)}" alt="${esc(r.set.artist)} at the decks for Grounded"><span class="playring">(${q ? "wait" : "play"})</span></button><figcaption class="cap-note">(${q ? "next" : "now"}) <a href="#set-${r.i}">${esc(r.set.artist)}, filmed at Shai</a>${q ? "" : ' <button class="wide-only" data-theatre="room">(watch bigger)</button>'}</figcaption></figure>
 <div class="lab later"><span class="cap">later on grounded radio</span>${upNext(r).map(u => `<a class="v" href="#set-${u.i}" data-card="set:${u.i}"><span class="t">${u.at}</span>${esc(u.set.artist)}</a>`).join("")}</div>
 </div>
 <div class="right">
@@ -438,10 +481,10 @@ const views = {
     const slice = pool.slice((page - 1) * PER_PAGE, page * PER_PAGE);
     const tabs = `<div class="sounds"><span class="mute">or by sound</span>${SOUNDS.map(x => `<a href="${sound === x ? "#sets" : "#sound-" + x.slug}"${sound === x ? " aria-current=page" : ""}>${esc(x.name)}</a>`).join("")}</div>`;
     return { where: sound ? sound.name + " (" + pool.length + ")" : "every set (" + SETS.length + ")", html: `<section class="page">
-<div class="lab" style="margin-bottom:26px"><span class="cap">recorded at Shai Space</span><span class="v" style="font-size:26px">${sound ? esc(sound.name) + ", newest first" : "newest first, back to (001)"}</span></div>
-<label class="find"><span class="cap">look for</span><input id="find" type="search" placeholder="an artist, a track, a genre" autocomplete="off"></label>${tabs}
-<div class="sets" id="setList">${slice.map(s => setRow(s, SETS.indexOf(s))).join("")}</div>
+<label class="find big"><span class="cap">look for</span><input id="find" type="search" placeholder="an artist, a track, a sound…" autocomplete="off"></label>${tabs}
+<div class="sets tiles" id="setList">${slice.map(s => setTile(s, SETS.indexOf(s))).join("")}</div>
 <div class="pager" id="pager"><span>page ${page} of ${pages}</span>${page > 1 ? `<a href="${base}${page - 1}">previous</a>` : ""}${page < pages ? `<a href="${base}${page + 1}">next page</a>` : ""}</div>
+<p class="mute foot-note">every set recorded at Shai Space, ${sound ? "newest first" : "newest first, back to (001)"}</p>
 </section>` };
   },
   sound(arg) { return views.sets(arg, true); },
@@ -465,7 +508,7 @@ ${list.length ? group("listening sessions", sessions) + group("guest mixes", gue
     const more = thread(s.artist).sets.filter(x => x !== s);
     const resume = MINE.pos[s.id] > 60 && MINE.pos[s.id] < s.secs - 60 ? MINE.pos[s.id] : 0, kept = MINE.kept.includes(s.id);
     return { where: "grounded (" + s.n + ")", html: `<section class="page two">
-<figure style="margin:0"><button class="stillbtn" data-play="${i}" aria-label="Play ${esc(s.artist)}'s set here"><img class="still" style="width:min(520px,100%)" data-slot="${s.id}" src="${thumb(s.id)}" alt="${esc(s.artist)} at the decks for Grounded"><span class="playring">(play)</span></button><figcaption class="cap-note">(${esc(s.n)}) filmed at Shai Space</figcaption></figure>
+<figure style="margin:0"><button class="stillbtn" data-play="${i}" aria-label="Play ${esc(s.artist)}'s set here"><img class="still" style="width:min(520px,100%)" data-slot="${s.id}" src="${thumb(s.id)}" alt="${esc(s.artist)} at the decks for Grounded"><span class="playring">(play)</span></button><figcaption class="cap-note">(${esc(s.n)}) filmed at Shai Space <button class="wide-only" data-theatre="${i}">(watch bigger)</button></figcaption></figure>
 <div class="list">
 <div class="lab"><span class="cap">sounds by</span><span class="v big">${personLink(s.artist)}</span></div>
 <div class="lab"><span class="cap">${esc(s.sounds)}</span>${s.mood ? `<span class="v">${esc(s.mood.toLowerCase())}</span>` : ""}</div>
@@ -646,8 +689,7 @@ function setDocs() { // what each set can be found by: artist, sounds, mood, num
   const bySet = new Map();
   Object.entries(TRACKS.artists || {}).forEach(([a, refs]) => refs.forEach(ref => { const s = setFor(...String(ref).split("|")); if (!s) return; if (!bySet.has(s)) bySet.set(s, []); bySet.get(s).push(a); }));
   SETDOCS = SETS.map(s => {
-    const t = tracksFor(s);
-    const text = [s.artist, s.sounds, s.mood, s.tags.join(" "), s.n, ...(t ? t.first.map(x => x.a + " " + x.s) : []), ...(bySet.get(s) || [])].join(" ");
+    const text = [s.artist, s.sounds, s.mood, s.tags.join(" "), s.n, ...(bySet.get(s) || [])].join(" ");
     return { s, words: new Set(norm(text).split(" ").filter(Boolean)) };
   });
   return SETDOCS;
@@ -661,8 +703,8 @@ function findSets(q) {
   const local = hits.map(d => d.s);
   const paint = (more = [], posts = 0, fixedThere = null) => {
     const extra = [];
-    more.forEach(m => { const s = setFor(m.n, m.who); if (s && !local.includes(s) && !extra.some(e => e.s === s)) extra.push({ s, note: m.a ? "plays " + m.a + (m.s ? ", " + m.s : "") : "in the tracklist" }); });
-    const rows = local.map(s => setRow(s, SETS.indexOf(s))).concat(extra.map(e => setRow(e.s, SETS.indexOf(e.s), e.note)));
+    more.forEach(m => { const s = setFor(m.n, m.who); if (s && !local.includes(s) && !extra.some(e => e.s === s)) extra.push({ s, note: "in the tracklist" }); });
+    const rows = local.map(s => setTile(s, SETS.indexOf(s))).concat(extra.map(e => setTile(e.s, SETS.indexOf(e.s), e.note)));
     const meant = fixed || fixedThere;
     list.innerHTML = rows.length ? rows.join("") : `<p class="empty">nothing for “${esc(q)}” yet</p>`;
     pager.innerHTML = `<span>${rows.length} found${meant ? ` · showing “${esc(meant)}”` : ""}</span>${posts ? `<a href="#members">and ${posts} in the members' mixes</a>` : ""}`;
@@ -721,8 +763,17 @@ document.addEventListener("click", e => {
   if (!e.target.closest("#rug")) stillReset();
   if (e.target.closest("[data-room]")) { e.preventDefault(); stillStart(); const r = roomAt(Date.now()); if (r.quiet && mode !== "link") { restInRoom(r); return; } if (!start(r.set, r.off, true)) open(yt(r.set.id, r.off), "_blank", "noopener"); return; }
   const p = e.target.closest("[data-play]");
-  if (p) { const s = SETS[+p.dataset.play], at = +p.dataset.at || 0; e.preventDefault(); if (!start(s, at, false, p.dataset.crate || null)) open(yt(s.id, at), "_blank", "noopener"); return; }
-  if (e.target.closest("[data-locked]")) { e.preventDefault(); openPop(); return; }
+  if (p) { const s = SETS[+p.dataset.play], at = +p.dataset.at || 0; e.preventDefault(); if (p.closest("#pop")) closePop(); if (!start(s, at, false, p.dataset.crate || null)) open(yt(s.id, at), "_blank", "noopener"); return; }
+  const big = e.target.closest("[data-theatre]");
+  if (big) { // start it if it isn't already playing, then make it big
+    e.preventDefault(); const w = big.dataset.theatre;
+    const already = playing && current && (w === "room" ? current.room : current.set === SETS[+w]);
+    if (!already) { if (w === "room") listenRoom(); else start(SETS[+w], MINE.pos[SETS[+w].id] || 0, false); }
+    theatre(true); return;
+  }
+  if (e.target.closest("#veilClose")) { e.preventDefault(); theatre(false); return; }
+  const tl = e.target.closest("[data-tracklist]");
+  if (tl) { e.preventDefault(); showTracklist(+tl.dataset.tracklist); return; }
   if (e.target.closest("#popClose") || e.target.id === "pop") { e.preventDefault(); closePop(); return; }
   const keep = e.target.closest("[data-keep]");
   if (keep) { e.preventDefault(); const id = keep.dataset.keep; MINE.kept = MINE.kept.includes(id) ? MINE.kept.filter(x => x !== id) : [id, ...MINE.kept]; saveMine(); go(true); return; }
@@ -750,9 +801,9 @@ document.addEventListener("submit", e => {
   if (f.id === "keyForm") { e.preventDefault(); try { sessionStorage.setItem("grounded-key", f.key.value.trim()); } catch (_) {} adminNotes(); }
 });
 /* the members' note: a small card over the page */
-function openPop() { $("#pop").hidden = false; $("#popClose").focus(); }
+function openPop(title, body, join) { $("#popTitle").textContent = title; $("#popBody").innerHTML = body; $("#popJoin").hidden = !join; $("#pop").hidden = false; $("#popClose").focus(); }
 function closePop() { $("#pop").hidden = true; }
-addEventListener("keydown", e => { if (e.key === "Escape" && !$("#pop").hidden) closePop(); });
+addEventListener("keydown", e => { if (e.key !== "Escape") return; if (!$("#pop").hidden) closePop(); else if (THEATRE) theatre(false); });
 $("#barBtn").addEventListener("click", e => {
   if (mode === "loading") { e.preventDefault(); stillStart(); listenRoom(e); return; }
   if (mode !== "yt") { const r = roomAt(Date.now()); const a = document.createElement("a"); a.href = yt(r.set.id, r.off); a.target = "_blank"; a.rel = "noopener"; a.click(); return; }
