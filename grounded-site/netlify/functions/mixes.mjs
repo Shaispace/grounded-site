@@ -26,7 +26,7 @@ async function lengthOf(store, key, known) {
   if (known[key]) return known[key];
   try {
     const token = await mcToken(store);
-    const r = await fetch("https://api.mixcloud.com" + key + (token ? "?access_token=" + encodeURIComponent(token) : ""), { signal: AbortSignal.timeout(6000) });
+    const r = await fetch("https://api.mixcloud.com" + key, { headers: token ? { Authorization: "Bearer " + token } : {}, signal: AbortSignal.timeout(6000) });
     if (!r.ok) return 0;
     const j = await r.json();
     if (j.audio_length) known[key] = { secs: j.audio_length, picture: (j.pictures && (j.pictures.large || j.pictures.medium)) || "" };
@@ -41,20 +41,20 @@ async function uploads(store) {
   const token = await mcToken(store);
   LAST = { token: !!token, status: 0, user: "" };
   if (!token) return new Map();
-  const out = new Map(), tk = "access_token=" + encodeURIComponent(token);
+  const out = new Map(), auth = { headers: { Authorization: "Bearer " + token }, signal: AbortSignal.timeout(8000) }; // Mixcloud wants the token in a header
   try {
-    const me = await fetch("https://api.mixcloud.com/me/?" + tk, { signal: AbortSignal.timeout(8000) });
+    const me = await fetch("https://api.mixcloud.com/me/", auth);
     const who = await me.json().catch(() => ({}));
     LAST.status = me.status; LAST.user = who.username || "";
     if (!me.ok || !who.username) { LAST.error = (who.error && (who.error.message || who.error.type)) || "no username"; return out; }
-    let url = "https://api.mixcloud.com/" + encodeURIComponent(who.username) + "/cloudcasts/?limit=100&" + tk;
+    let url = "https://api.mixcloud.com/" + encodeURIComponent(who.username) + "/cloudcasts/?limit=100";
     for (let n = 0; url && n < 10; n++) {
-      const r = await fetch(url, { signal: AbortSignal.timeout(8000) });
+      const r = await fetch(url, { headers: auth.headers, signal: AbortSignal.timeout(8000) });
       LAST.status = r.status;
       if (!r.ok) { LAST.error = ((await r.json().catch(() => ({}))).error || {}).message || "list failed"; break; }
       const j = await r.json();
       for (const c of j.data || []) out.set(same(c.name), { key: c.key, secs: c.audio_length || 0, picture: (c.pictures && (c.pictures.large || c.pictures.medium)) || "" });
-      url = j.paging && j.paging.next ? j.paging.next + (j.paging.next.includes("access_token") ? "" : "&" + tk) : null;
+      url = (j.paging && j.paging.next) || null;
     }
   } catch (_) {}
   return out;
