@@ -4,11 +4,13 @@
 //                                                  turn up in which sets (names only); the tracks stay private
 // GET /.netlify/functions/tracklists?q=words     -> which sets' tracklists match, forgiving of spelling
 //                                                  ("stevie wander" finds Stevie Wonder)
+// GET /.netlify/functions/tracklists?set=054&who=ken -> one set's full tracklist, for signed-in members on the $8 tier and up
 // GET /.netlify/functions/tracklists?export=csv  -> every tracklist in full as a spreadsheet; needs the
 //                                                  UPLOADER_KEY (as ?key= or an x-key header)
 // Uses the same Patreon settings on Netlify as the rest of the site. Read fresh at most once an hour.
 import { getStore } from "@netlify/blobs";
 import { everyPost, tracksIn } from "../../lib/patreon.mjs";
+import { memberFrom, TRACKLIST_CENTS } from "../../lib/member.mjs";
 
 const HOUR = 3600 * 1000;
 const STOP = /^(grounded|deep|listening|set|sets|session|sessions|live|tracklist|full|the|with|at|shai|space|mix|guest|from|and|a|of|in|part)$/;
@@ -18,7 +20,7 @@ const episode = title => (String(title).match(/grounded\s*(?:no\.?\s*|#\s*)?(\d{
 const isEpisode = title => !!episode(title) && !/\blive\b/i.test(title);
 
 async function build(store) {
-  const cached = await store.get("tracklists-v1", { type: "json" });
+  const cached = await store.get("tracklists-v2", { type: "json" });
   if (cached && Date.now() - cached.at < HOUR) return cached;
   try {
     const posts = await everyPost(store);
@@ -33,12 +35,26 @@ async function build(store) {
       } else sessions.push({ id: p.id, title: p.title, url: p.url, date: p.date, tracks });
     }
     const data = { at: Date.now(), sets: [...sets.values()], sessions };
-    await store.setJSON("tracklists-v1", data);
+    turnRound([...data.sets, ...data.sessions]);
+    await store.setJSON("tracklists-v2", data);
     return data;
   } catch (e) {
     if (cached) return cached;
     throw e;
   }
+}
+
+// Some tracklists were written "Song - Artist" rather than "Artist - Song". A list is turned round when its right-hand
+// names turn up as artists in other lists more often than its left-hand names do.
+function turnRound(lists) {
+  const key = x => String(x).toLowerCase().replace(/\s*\(?(feat\.?|ft\.?)\s.*$/i, "").trim();
+  const seenIn = new Map(); // artist name -> the lists it is on the left of
+  lists.forEach((l, i) => l.tracks.forEach(t => { const k = key(t.a); if (!seenIn.has(k)) seenIn.set(k, new Set()); seenIn.get(k).add(i); }));
+  const elsewhere = (name, i) => { const s = seenIn.get(key(name)); return !!s && [...s].some(j => j !== i); };
+  lists.forEach((l, i) => {
+    const left = l.tracks.filter(t => elsewhere(t.a, i)).length, right = l.tracks.filter(t => elsewhere(t.s, i)).length;
+    if (right >= 2 && right > left) { l.tracks = l.tracks.map(t => ({ ...t, a: t.s, s: t.a })); l.turned = true; }
+  });
 }
 
 // ---- forgiving search (the same matching as the site's own, in app.js) ----
@@ -90,6 +106,16 @@ export default async (req) => {
       data.sessions.forEach(s => s.tracks.forEach(t => rows.push(["session", "", s.title, clock(t.t), t.a, t.s, s.url])));
       return new Response(rows.map(r => r.map(csvCell).join(",")).join("\n"), { headers: {
         "content-type": "text/csv; charset=utf-8", "content-disposition": 'attachment; filename="grounded-tracklists.csv"' } });
+    }
+
+    if (q.get("set")) {
+      const m = memberFrom(req);
+      if (!m || !(m.creator || m.cents >= TRACKLIST_CENTS)) return Response.json({ error: "members" }, { status: 403 });
+      const n = q.get("set"), w = q.get("who") || "";
+      const list = data.sets.filter(s => s.n === n);
+      const one = list.length < 2 ? list[0] : list.find(s => s.who === w) || list[0];
+      return one ? Response.json({ n: one.n, title: one.title, tracks: one.tracks }, { headers: { "cache-control": "private, no-store" } })
+        : Response.json({ error: "not found" }, { status: 404 });
     }
 
     if (q.get("q")) {
