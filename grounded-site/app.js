@@ -16,7 +16,7 @@ const PER_PAGE = 12;
 
 /* additions kept out of index.html: their styles, two more pages in the menu, and the members' note */
 document.head.insertAdjacentHTML("beforeend", '<link rel="stylesheet" href="room.css"><link rel="stylesheet" href="members.css">');
-{ const nav = document.querySelector(".nav"); if (nav) nav.innerHTML = '<div class="nav-main"><a href="#room">the room</a><a href="#sets">every set</a><a href="#on">what\'s on</a><a href="#people">people</a></div>'
+{ const nav = document.querySelector(".nav"), top = document.querySelector(".top"); if (nav && top) { top.after(nav); nav.classList.add("at-top"); } if (nav) nav.innerHTML = '<div class="nav-main"><a href="#room">the room</a><a href="#sets">every set</a><a href="#on">what\'s on</a><a href="#people">people</a></div>'
   + '<div class="nav-more"><a href="#shelf">the shelf</a><a href="#notes">the notebook</a><a href="#kept">kept</a><a href="#circle">the circle</a><a href="#members">members</a></div>'; }
 document.body.insertAdjacentHTML("beforeend", `<div class="pop" id="pop" hidden role="dialog" aria-modal="true" aria-labelledby="popTitle"><div class="box"><span class="cap" id="popTitle">for members</span><div id="popBody"></div><div class="links" style="font-size:21px"><button data-signin id="popSign">(sign in with patreon)</button><a id="popJoin" href="https://www.patreon.com/cw/ShaiSpace1" data-window>(become a member)</a><button id="popClose">(close)</button></div></div></div>`);
 
@@ -612,12 +612,12 @@ const views = {
 ${now ? `<div class="left">
 <div class="lab"><span class="cap">listening with</span><span class="v name">${esc(mixWho(now.title))}</span></div>
 <div class="lab" style="margin-left:clamp(20px,4vw,60px)"><span class="cap">${esc(now.kind)}${now.date ? " · " + esc(fmtDate(now.date)) : ""}</span><span class="line"><span id="mPos">${hms(off)}</span><i></i><span>${hms(now.secs)}</span></span></div>
-<figure style="margin:0 0 0 clamp(20px,4vw,60px)"><button class="stillbtn" data-mixroom aria-label="Listen in to the members' room"><img class="still" src="${esc(full.picture || "img/red-room.jpg")}" alt="${esc(now.title)}"><span class="playring">(${inRoom ? "listening" : "play"})</span></button><figcaption class="cap-note">(now) ${esc(now.title)}</figcaption></figure>
+${full.picture ? `<figure style="margin:0 0 0 clamp(20px,4vw,60px)"><button class="stillbtn" data-mixroom aria-label="Listen in to the members' room"><img class="still" src="${esc(full.picture)}" alt="${esc(now.title)}"><span class="playring">(${inRoom ? "listening" : "play"})</span></button><figcaption class="cap-note">(now) ${esc(now.title)}</figcaption></figure>` : `<p class="cap-note" style="margin:0 0 0 clamp(20px,4vw,60px)">(now) ${esc(now.title)}</p>`}
 <div class="lab later"><span class="cap">later in the members' room</span>${mixSlotsAfter(r ? r.at : Date.now(), 4).map(x => `<span class="v"><span class="t">${clock(x.at)}</span>${esc(mixWho(x.mix.title))}</span>`).join("")}</div>
 </div>
 <div class="right">
 <a class="ring${inRoom ? "" : " resting"}" id="mring" href="#members" data-mixroom aria-label="Listen in to the members' room">${ringSVG().replace('id="arc"', 'id="marc"')}<span class="say" id="msay">${inRoom ? "(listening)" : "(press to listen)"}</span></a>
-<div class="words">${first ? `<p>Good to have you here, ${first}.</p><p>This is the room behind the room: every listening session and guest mix we've recorded, playing all day and night. Whatever's on now, every member here is hearing it too.</p><p>Thank you for keeping Shai going.</p>` : `<p>This is the room behind the room: every listening session and guest mix we've recorded, playing all day and night.</p><p>It's for the people who keep Shai going.</p><p>${join}</p>`}</div>
+<div class="words">${first ? `<p>Good to have you here, ${first}.</p><p>This is the room behind the room: every listening session and guest mix we've recorded, members' and free, playing all day and night. Whatever's on now, every member here is hearing it too.</p><p>Thank you for keeping Shai going.</p>` : `<p>This is the room behind the room: every listening session and guest mix we've recorded, playing all day and night.</p><p>It's for the people who keep Shai going.</p><p>${join}</p>`}</div>
 </div>` : `<div class="left"><p class="empty">${LIVE ? "(the members' room opens as soon as the first mixes are in)" : "(the members' room opens once the site is connected to Patreon)"}</p></div>`}
 <div class="rug-wrap mlist">
 <label class="find big"><span class="cap">look for</span><input id="mfind" type="search" placeholder="an artist, a track, a session…" autocomplete="off"></label>
@@ -678,24 +678,31 @@ ${player}
     const names = [...PEOPLE.keys()].sort((a, b) => a.localeCompare(b));
     return { where: "people (" + names.length + ")", html: `<section class="page"><div class="lab" style="margin-bottom:30px"><span class="cap">everyone who has played</span><span class="v" style="font-size:26px">open anyone to follow their thread through Shai</span></div><div class="people">${names.map(personLink).join("")}</div></section>` };
   },
-  person(arg) {
+  person(arg) { // their thread through Shai: every night, set, mix and record, in time order, then everything of theirs to play
     const name = [...PEOPLE.keys()].find(n => slug(n) === arg); if (!name) return views.people();
-    const t = thread(name), now = new Date(), latest = t.sets[0];
-    const past = t.events.filter(e => new Date(e.start) < now), soon = t.events.filter(e => new Date(e.start) >= now);
-    const block = (title, rows) => rows.length ? `<div class="lab"><span class="cap">${title}</span><div class="thread v">${rows.join("")}</div></div>` : "";
-    return { where: "people", html: `<section class="page two">
-<figure style="margin:0">${latest
-  ? `<img class="still" style="width:min(520px,100%)" src="${thumb(latest.id)}" alt="${esc(name)} at the decks for Grounded"><figcaption class="cap-note">(${esc(latest.n)}) their latest set</figcaption>`
-  : `<img class="photo" src="img/speaker.jpg" alt="A speaker in the listening room at Shai"><figcaption class="cap-note">no film yet — but they've been in the room</figcaption>`}</figure>
-<div class="list">
-<div class="lab"><span class="cap">people in the room</span><span class="v big">${esc(name)}</span></div>
-${block("their sets for grounded", t.sets.slice().reverse().map(s => `<a href="#set-${SETS.indexOf(s)}" data-card="set:${SETS.indexOf(s)}">(${esc(s.n)}) ${esc(s.sounds.toLowerCase())} <span class="mute">— ${esc(s.age)}</span></a>`))}
-${block("played at shai", past.map(e => `<span>${esc(e.title)} <span class="mute">— ${esc(fmtDate(e.start))}</span></span>`))}
-${block("for members", t.posts.map(p => `<a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.title)} <span class="mute">— ${p.public ? "open to all" : "members only"}</span></a>`))}
-${block("on their shelf", t.picks.map(r => `<a href="#shelf-${esc(r.id)}">${esc(r.artist)}, ${esc(r.title)}</a>`))}
-${block("their music in other sets", heardIn(name, t).map(x => `<a href="#set-${SETS.indexOf(x)}" data-card="set:${SETS.indexOf(x)}">(${esc(x.n)}) ${esc(x.artist)}</a>`))}
-${block("coming up", soon.map(e => `<a href="${esc(e.url)}">${esc(fmtDay(e.start).toLowerCase())}: ${esc(e.title)} <span class="mute">— tickets</span></a>`))}
-</div></section>` };
+    const t = thread(name), now = Date.now(), latest = t.sets[0];
+    const mixes = MIXES.filter(m => mentions(m.title, name) || mixWho(m.title).toLowerCase() === name.toLowerCase());
+    const when = s => { if (s.date) return +new Date(s.date); const m = String(s.age || "").match(/(\d+|an?)\s+(min|hour|day|week|mo|yr|year)/i); if (!m) return now; const n = /^\d/.test(m[1]) ? +m[1] : 1; return now - n * { min: 6e4, hour: 36e5, day: 864e5, week: 6048e5, mo: 2592e6, yr: 31536e6, year: 31536e6 }[m[2].toLowerCase()]; };
+    const rows = [
+      ...t.events.map(e => ({ at: +new Date(e.start), mark: +new Date(e.start) > now ? "soon" : "night", cap: +new Date(e.start) > now ? "coming up" : "at shai", text: esc(e.title), href: +new Date(e.start) > now ? e.url : "" })),
+      ...t.sets.map(s => ({ at: when(s), mark: "play", cap: "grounded (" + esc(s.n) + ")", text: esc(s.sounds.toLowerCase()), play: `data-play="${SETS.indexOf(s)}"`, href: "#set-" + SETS.indexOf(s) })),
+      ...mixes.map(m => ({ at: +new Date(m.date), mark: m.here ? "play" : "night", cap: esc(m.kind), text: esc(m.title), mix: m.id })),
+      ...t.picks.map(r => ({ at: r.at ? +new Date(r.at) : now - 1, mark: "shelf", cap: "on the shelf", text: esc(r.artist) + ", " + esc(r.title), href: "#shelf-" + esc(r.id) }))
+    ].sort((a, b) => a.at - b.at);
+    const day = at => new Date(at).toLocaleDateString("en-GB", { month: "short", year: "numeric" }).toLowerCase();
+    const row = r => `<li class="th-row th-${r.mark}"><span class="th-when">${r.mark === "soon" ? "next" : day(r.at)}</span><i class="th-dot" aria-hidden="true"></i><span class="th-what"><span class="cap">${r.cap}</span>${r.mix ? `<button class="th-text" data-mix="${esc(r.mix)}">${r.text}</button>` : r.href ? `<a class="th-text" href="${esc(r.href)}">${r.text}</a>` : `<span class="th-text">${r.text}</span>`}</span></li>`;
+    const heard = heardIn(name, t);
+    return { where: "people", html: `<section class="page person">
+<div class="pp-top">
+<figure class="pp-pic">${latest ? `<button class="stillbtn" data-play="${SETS.indexOf(latest)}" aria-label="Play ${esc(name)}'s latest set"><img class="still" data-slot="${latest.id}" src="${thumb(latest.id)}" alt="${esc(name)} at the decks for Grounded"><span class="playring">(play)</span></button><figcaption class="cap-note">(${esc(latest.n)}) their latest set</figcaption>` : ""}</figure>
+<div class="lab"><span class="cap">people in the room</span><span class="v big">${esc(name)}</span><span class="v mute pp-count">${[t.sets.length && word(Math.min(t.sets.length, 19)) + (t.sets.length === 1 ? " grounded set" : " grounded sets"), mixes.length && word(Math.min(mixes.length, 19)) + (mixes.length === 1 ? " mix" : " mixes"), t.events.length && word(Math.min(t.events.length, 19)) + (t.events.length === 1 ? " night at shai" : " nights at shai")].filter(Boolean).join(" · ")}</span></div>
+</div>
+${rows.length ? `<div class="pp-thread"><div class="lab"><span class="cap">their thread through shai</span></div><ol class="th">${rows.map(row).join("")}</ol></div>` : ""}
+${t.sets.length || mixes.length ? `<div class="pp-play"><div class="lab"><span class="cap">everything of theirs to play</span></div>
+${t.sets.length ? `<div class="sets tiles">${t.sets.map(s => setTile(s, SETS.indexOf(s))).join("")}</div>` : ""}
+${mixes.length ? `<div class="mixes">${mixes.map(mixRow).join("")}</div>` : ""}</div>` : ""}
+${heard.length ? `<div class="pp-heard"><span class="cap">their music in other sets</span>${heard.map(x => `<a href="#set-${SETS.indexOf(x)}" data-card="set:${SETS.indexOf(x)}">(${esc(x.n)}) ${esc(x.artist)}</a>`).join("")}</div>` : ""}
+</section>` };
   },
   look(arg) { return views.sets(); }, // a search, filled in after the page is drawn (see go)
   kept() {
@@ -907,7 +914,7 @@ document.addEventListener("click", e => {
   const mx = e.target.closest("[data-mix]");
   if (mx) { e.preventDefault(); const m = mixById(mx.dataset.mix); if (!m) return;
     if (!m.here) { open(m.url, "_blank", "noopener"); return; }
-    if (!ME.member) { openPop("for members", `<p>${esc(m.title)} is for members. Sign in with Patreon if you're one already.</p>`, true); return; }
+    if (!m.key) { openPop("for members", `<p>${esc(m.title)} is for members. Sign in with Patreon if you're one already.</p>`, true); return; }
     if (MIXNOW && MIXNOW.mix === m && mixWidget) { mixWidget.togglePlay(); return; }
     playMix(m, 0, false); return; }
   if (e.target.closest("[data-mixroom]")) { e.preventDefault(); listenMixRoom(); return; }
@@ -1023,6 +1030,7 @@ async function boot() {
   await refreshMember();
   await loadMixes();
   try { TAGS = (await getJSON("data/tags.json")).sets || {}; } catch (_) {}
+  try { const D = (await getJSON("data/dates.json")).dates || {}; SETS.forEach(s => { if (D[s.id] && !s.date) s.date = D[s.id]; }); } catch (_) {}
   if (stones.status === "fulfilled" && Array.isArray(stones.value.stones)) { STONES = stones.value.stones; STONES_LIVE = true; }
   if (latest.status === "fulfilled" && Array.isArray(latest.value)) { const known = new Set(SETS.map(s => s.id)); SETS = [...latest.value.filter(s => !known.has(s.id)), ...SETS]; }
   if (posts.status === "fulfilled" && Array.isArray(posts.value)) { POSTS = posts.value; LIVE = true; }
