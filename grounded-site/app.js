@@ -952,6 +952,7 @@ ${crates}
 <div class="list notes" id="notesList"><p class="empty">(opening the notebook)</p></div>
 </section>` };
   },
+  stats() { return { where: "the numbers", html: `<section class="page stats-page" id="statsPage"><p class="empty">(opening the numbers)</p></section>` }; },
   "notes-admin"() {
     return { where: "the notebook · to read", html: `<section class="page"><div class="lab" style="margin-bottom:24px"><span class="cap">waiting to be read</span><span class="v" style="font-size:26px">approve or remove each note</span></div><div id="adminList"></div></section>` };
   },
@@ -990,6 +991,8 @@ function go(stay) {
   if (route === "look" && find) { let q = ""; try { q = decodeURIComponent(arg); } catch (_) { q = arg; } find.value = q; findSets(q); }
   if (route === "notes") loadNotes();
   if (route === "notes-admin") adminNotes();
+  if (route === "stats") openStats();
+  if (!stay) note("view", { p: route === "notes-admin" ? "notes" : route });
   if ((route === "members") !== document.documentElement.classList.contains("in-members")) { // walking into or out of the members' room: the light changes over a second, not a minute
     const h = document.documentElement; h.classList.add("swap"); h.classList.toggle("in-members", route === "members"); setTimeout(() => h.classList.remove("swap"), 1600);
   }
@@ -1185,7 +1188,7 @@ document.addEventListener("submit", e => {
     saveMine(); crateOpen = !!id; go(true);
   }
   if (f.id === "noteForm") { e.preventDefault(); sendNote(f); }
-  if (f.id === "keyForm") { e.preventDefault(); try { sessionStorage.setItem("grounded-key", f.key.value.trim()); } catch (_) {} adminNotes(); }
+  if (f.id === "keyForm") { e.preventDefault(); try { sessionStorage.setItem("grounded-key", f.key.value.trim()); } catch (_) {} if (route === "stats") openStats(); else adminNotes(); }
 });
 /* the members' note: a small card over the page */
 function openPop(title, body, join) { $("#popTitle").textContent = title; $("#popBody").innerHTML = body; $("#popJoin").hidden = !join; $("#popSign").hidden = !join || ME.member; $("#pop").hidden = false; $("#popClose").focus(); }
@@ -1255,6 +1258,63 @@ function tick() {
   }
 }
 
+/* ---------- counting, kindly: how the site is used, with no cookies, no ids and nothing about the person ----------
+   This browser remembers only the day, week and month it last said hello, so each person counts once a day, once a
+   week and once a month. Listening is counted in minutes. Counts go in a small batch every fifteen minutes and when the
+   page is put away. Nobody is counted who asks browsers not to track them, and nor are you two once you open #stats. */
+const COUNT = { q: [], mins: {}, off: false };
+try { COUNT.off = navigator.doNotTrack === "1" || navigator.globalPrivacyControl === true || localStorage.getItem("grounded-nocount") === "1" || /^(localhost|127\.)/.test(location.hostname); } catch (_) {}
+const note = (e, x) => { if (!COUNT.off) COUNT.q.push({ e, ...x }); };
+function sayHello() { // once a day: who's new, who's back from an earlier week, members, phone or computer, how they arrived
+  if (COUNT.off) return;
+  let m = {}; try { m = JSON.parse(localStorage.getItem("grounded-count") || "{}"); } catch (_) {}
+  const d = today(), wk = weekStart(Date.now()), mo = d.slice(0, 7), ev = { day: m.day !== d, week: m.week !== wk, month: m.month !== mo };
+  if (!ev.day && !ev.week && !ev.month) return;
+  let ref = ""; try { const r = document.referrer && new URL(document.referrer).hostname; if (r && r !== location.hostname) ref = r.replace(/^www\./, ""); } catch (_) {}
+  const src = new URLSearchParams(location.search).get("from") || ""; // a link like grounded.shaispace.com/?from=table shows up by name
+  note("hello", { ...ev, fresh: !m.first, back: !!m.first && m.first < wk, member: !!ME.member, phone: matchMedia("(max-width: 760px)").matches, h: new Date().getHours(), ref, src });
+  try { localStorage.setItem("grounded-count", JSON.stringify({ day: d, week: wk, month: mo, first: m.first || wk })); } catch (_) {}
+}
+setInterval(() => { // a minute of listening: what kind, which session or mix, and the hour in the listener's own day
+  if (COUNT.off) return;
+  let k = "", id = "";
+  if (MIXNOW && !MIXNOW.paused) { k = MIXNOW.room ? "members' room" : "mix"; id = MIXNOW.mix.title; }
+  else if (playing && current && !current.quiet && player && player.getPlayerState && player.getPlayerState() === 1) { k = current.room ? "the room" : current.mroom ? "members' room" : "a session"; id = current.set.artist + ", Grounded (" + current.set.n + ")"; }
+  if (!k) return;
+  const key = [k, id, new Date().getHours()].join("\u0001"); COUNT.mins[key] = (COUNT.mins[key] || 0) + 1;
+}, 60 * 1000);
+function flush(leaving) {
+  if (COUNT.off) return;
+  const ev = COUNT.q.splice(0);
+  for (const [key, m] of Object.entries(COUNT.mins)) { const [k, id, h] = key.split("\u0001"); ev.push({ e: "listen", k, id, h: +h, m }); }
+  COUNT.mins = {};
+  if (!ev.length) return;
+  const body = JSON.stringify({ ev });
+  if (leaving && navigator.sendBeacon) try { if (navigator.sendBeacon("/.netlify/functions/stats", new Blob([body], { type: "application/json" }))) return; } catch (_) {}
+  fetch("/.netlify/functions/stats", { method: "POST", headers: { "content-type": "application/json" }, body, keepalive: true }).catch(() => {});
+}
+setInterval(() => flush(false), 15 * 60 * 1000);
+addEventListener("pagehide", () => flush(true));
+document.addEventListener("visibilitychange", () => { if (document.hidden) flush(true); });
+const ACTS = [["[data-tease]", "what's this song"], ["[data-glimpse]", "members' room glimpse"], ["[data-tracklist],[data-mixtl]", "tracklist"], ["[data-signin]", "sign in"],
+  ["#popJoin,a[data-window]", "become a member"], ["[data-mixroom]", "members' room"], ["#ring,[data-room]", "listen to the room"], ["[data-play]", "play a session"], ["[data-mix]", "play a mix"],
+  ["[data-event]", "event card"], ["[data-keep]", "keep"], ["[data-into]", "add to a crate"], ["[data-theatre]", "watch bigger"], ["#mixPill", "mix pill"], ["#barBtn", "playbar"],
+  [".pick .links a,.strip a", "the shelf"], ["a[href*='tickettailor']", "tickets"], ["a[href*='chat.whatsapp']", "join the circle"], ["#rug", "leave a stone"], ["[data-mixtag]", "genre tag"],
+  ["[data-mixkind],[data-mixsound],.sounds a", "filter"]];
+document.addEventListener("click", e => { for (const [sel, a] of ACTS) if (e.target.closest(sel)) { note("act", { a }); return; } }, true);
+document.addEventListener("submit", e => { if (e.target.id === "noteForm") note("act", { a: "leave a note" }); if (e.target.id === "newCrate") note("act", { a: "make a crate" }); }, true);
+document.addEventListener("change", e => { if (e.target.id === "find" || e.target.id === "mfind") { const q = e.target.value.trim(); if (q.length > 1) note("find", { q }); } }, true); // what people look for
+/* #stats: the numbers, for you two, behind the same key as the notebook; drawn by stats.js, loaded only here */
+function openStats() {
+  const box = $("#statsPage"); if (!box) return;
+  let key = ""; try { key = sessionStorage.getItem("grounded-key") || ""; } catch (_) {}
+  if (!key) { box.innerHTML = `<form id="keyForm" class="find"><span class="cap">key</span><input name="key" type="password" autocomplete="off"><button class="cap">open</button></form>`; return; }
+  try { localStorage.setItem("grounded-nocount", "1"); } catch (_) {} COUNT.off = true; COUNT.q = []; COUNT.mins = {}; // your own visits stay out of the numbers
+  const run = () => window.groundedStats && window.groundedStats(box, { key, esc, word, forget: () => { try { sessionStorage.removeItem("grounded-key"); } catch (_) {} openStats(); } });
+  if (window.groundedStats) return run();
+  const s = document.createElement("script"); s.src = "stats.js"; s.onload = run; s.onerror = () => { box.innerHTML = `<p class="empty">(the numbers couldn't open just now)</p>`; }; document.head.appendChild(s);
+}
+
 /* ---------- start ---------- */
 async function getJSON(u) { const r = await fetch(u); if (!r.ok) throw new Error(u); return r.json(); }
 async function boot() {
@@ -1280,6 +1340,7 @@ async function boot() {
   WEEKS = new Map(); MWEEKS = new Map(); // the week's order depends on the full list of sets
   PEOPLE = buildPeople();
   go(); setInterval(tick, 1000); setInterval(paintLight, 60 * 1000);
+  sayHello(); setTimeout(() => flush(false), 20 * 1000); // the first count goes soon, so today's numbers fill in
 }
 addEventListener("hashchange", () => { if (stepping) { stepping = false; depth = Math.max(0, depth - 1); } else depth++; go(); });
 addEventListener("resize", () => { place(); placeDock(); });
