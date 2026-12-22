@@ -1,1 +1,2 @@
 Last redeploy: 21 Dec 2026, to pick up MIXCLOUD_TOKEN and UPLOADER_KEY.
+Preview of the room's day, tracklists and notebook: 22 Dec 2026.
