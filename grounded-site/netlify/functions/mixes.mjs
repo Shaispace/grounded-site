@@ -41,17 +41,20 @@ async function uploads(store) {
   const token = await mcToken(store);
   LAST = { token: !!token, status: 0, user: "" };
   if (!token) return new Map();
-  const out = new Map();
-  let url = "https://api.mixcloud.com/me/cloudcasts/?limit=100&access_token=" + encodeURIComponent(token);
+  const out = new Map(), tk = "access_token=" + encodeURIComponent(token);
   try {
+    const me = await fetch("https://api.mixcloud.com/me/?" + tk, { signal: AbortSignal.timeout(8000) });
+    const who = await me.json().catch(() => ({}));
+    LAST.status = me.status; LAST.user = who.username || "";
+    if (!me.ok || !who.username) { LAST.error = (who.error && (who.error.message || who.error.type)) || "no username"; return out; }
+    let url = "https://api.mixcloud.com/" + encodeURIComponent(who.username) + "/cloudcasts/?limit=100&" + tk;
     for (let n = 0; url && n < 10; n++) {
       const r = await fetch(url, { signal: AbortSignal.timeout(8000) });
       LAST.status = r.status;
-      if (!r.ok) break;
+      if (!r.ok) { LAST.error = ((await r.json().catch(() => ({}))).error || {}).message || "list failed"; break; }
       const j = await r.json();
-      if (j.data && j.data[0] && j.data[0].user) LAST.user = j.data[0].user.username;
       for (const c of j.data || []) out.set(same(c.name), { key: c.key, secs: c.audio_length || 0, picture: (c.pictures && (c.pictures.large || c.pictures.medium)) || "" });
-      url = j.paging && j.paging.next;
+      url = j.paging && j.paging.next ? j.paging.next + (j.paging.next.includes("access_token") ? "" : "&" + tk) : null;
     }
   } catch (_) {}
   return out;
