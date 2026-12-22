@@ -239,7 +239,18 @@ addEventListener("blur", () => setTimeout(() => {
   if (player && player.pauseVideo && playing) { try { player.pauseVideo(); } catch (_) {} }
   if (MIXNOW && mixWidget) try { mixWidget.pause(); } catch (_) {}
 }, 0));
+/* on phones and tablets a session plays its sound through Mixcloud where it's there, because YouTube stops the moment
+   the phone is locked or you switch apps, and Mixcloud keeps going. The picture comes back on a computer. */
+let AUDIO = {}; // YouTube id -> { key, secs }: each session's sound on Mixcloud
+const pocket = matchMedia("(hover: none) and (pointer: coarse)");
+const viaMixcloud = set => pocket.matches && !!(AUDIO[set.id] && AUDIO[set.id].key);
 function start(set, at, room, crate, mroom) {
+  if (viaMixcloud(set)) {
+    clearTimeout(quietTimer); seen(set.id);
+    if (player && player.pauseVideo) try { player.pauseVideo(); } catch (_) {}
+    playMix({ id: "yt-" + set.id, title: set.artist + ", Grounded (" + set.n + ")", key: AUDIO[set.id].key, secs: AUDIO[set.id].secs || set.secs, set }, at, !!mroom, room ? "room" : crate ? "crate:" + crate : "");
+    return true;
+  }
   clearTimeout(quietTimer); stopMix(); quietBandcamp();
   current = { set, room, crate, mroom }; seen(set.id);
   if (mode === "loading") { pending = () => { if (!start(set, at, room, crate, mroom)) open(yt(set.id, at), "_blank", "noopener"); }; return true; }
@@ -543,7 +554,7 @@ const mixShown = () => { const snd = SOUNDS.find(x => x.slug === mixSound);
 async function loadMixes() { try { const r = await getJSON("/.netlify/functions/mixes"); MIXES = Array.isArray(r.mixes) ? r.mixes : []; MWEEKS = new Map(); } catch (_) {} }
 const mixById = id => MIXES.find(m => m.id === id);
 const mixWho = title => String(title).split("|")[0].replace(/\s+(grounded live|listening session|guest mix).*$/i, "").trim() || String(title); // "Lovie Grounded Live Session" -> "Lovie"
-const ytOn = s => !!(playing && current && current.set === s && player && player.getPlayerState && player.getPlayerState() === 1);
+const ytOn = s => !!((playing && current && current.set === s && player && player.getPlayerState && player.getPlayerState() === 1) || (MIXNOW && MIXNOW.mix.set === s && !MIXNOW.paused));
 const mixRow = m => { if (m.set) { const i = SETS.indexOf(m.set), on = ytOn(m.set), tl = tracksFor(m.set);
     return `<div class="mix${on ? " on" : ""}"><button class="mplay pb" data-play="${i}" aria-label="${on ? "Pause" : "Play"} ${esc(m.set.artist)}'s session">${on ? PAUSEICON : PLAYICON()}</button><span class="mt"><span class="cap">grounded (${esc(m.set.n)})${m.date ? " · " + esc(fmtDate(m.date)) : ""} · ${Math.round(m.secs / 60)} min</span><a class="v" href="#set-${i}">${esc(m.set.artist)}</a><span class="m">${esc(m.set.sounds.toLowerCase())}</span><span class="m mtags">${m.genres.map(g => `<button data-mixtag="${esc(g)}">${esc(g)}</button>`).join("")}${tl ? `<button class="mtl" data-tracklist="${i}">(tracklist)</button>` : ""}</span></span></div>`; }
   const on = MIXNOW && MIXNOW.mix.id === m.id && !MIXNOW.paused;
@@ -652,15 +663,29 @@ function placeDock() {
   phone.addEventListener("change", placeDock);
 }
 const mixcloudApi = () => mixApi || (mixApi = new Promise((ok, no) => { const s = document.createElement("script"); s.src = "https://widget.mixcloud.com/media/js/widgetApi.js"; s.onload = () => ok(window.Mixcloud); s.onerror = no; document.head.appendChild(s); }));
-async function playMix(m, at, room) {
+async function playMix(m, at, room, via) {
   if (!m || !m.key) return;
   clearTimeout(quietTimer);
   if (player && player.pauseVideo) try { player.pauseVideo(); } catch (_) {}
   quietBandcamp();
-  playing = false; current = null; THEATRE = false; stillFrom = null; place();
-  MIXNOW = { mix: m, room, paused: false, pos: at || 0 }; mixWidget = null;
-  $("#mixWhat").textContent = (room ? "the members' room · " : "") + m.title;
-  $("#mpName").textContent = room ? "the members' room" : mixWho(m.title); $("#mixdock").classList.remove("tucked"); let tucked = false;
+  const keepOn = !!(stillFrom && via === "room");
+  playing = false; current = null; THEATRE = false; if (!keepOn) stillFrom = null; place();
+  const label = room ? "the members' room" : via === "room" ? "the room" : mixWho(m.title);
+  $("#mixWhat").textContent = (room || via === "room" ? label + " \u00b7 " : "") + m.title;
+  $("#mpName").textContent = label;
+  if (mixWidget && MIXNOW && $("#mixIframe")) { // a player is already going: load the next one into it, which works with the screen locked
+    MIXNOW = { mix: m, room, via, paused: false, pos: at || 0 };
+    paintBar(); markMix(); if (route === "members") go(true);
+    const w = mixWidget;
+    try {
+      if (at > 5) try { await w.setVolume(0); } catch (_) {}
+      await w.load(m.key, true);
+      if (at > 5) await mixSeek(w, m, at);
+      return;
+    } catch (_) { mixWidget = null; } // if that fails, start a fresh player below
+  }
+  MIXNOW = { mix: m, room, via, paused: false, pos: at || 0 }; mixWidget = null;
+  $("#mixdock").classList.remove("tucked"); let tucked = false;
   $("#mixFrame").innerHTML = `<iframe id="mixIframe" title="${esc(m.title)} on Mixcloud" width="100%" height="60" frameborder="0" allow="autoplay" src="https://player-widget.mixcloud.com/widget/iframe/?hide_cover=1&mini=1&light=1&hide_artwork=1${at > 5 ? "" : "&autoplay=1"}&feed=${encodeURIComponent(m.key)}"></iframe>`;
   $("#mixdock").hidden = false; placeDock();
   paintBar(); if (route === "members") go(true);
@@ -669,31 +694,37 @@ async function playMix(m, at, room) {
     await w.ready;
     if (!MIXNOW || MIXNOW.mix !== m) return;
     mixWidget = w;
-    w.events.ended.on(() => mixEnded(m));
+    w.events.ended.on(() => MIXNOW && mixEnded(MIXNOW.mix)); // the same player plays one thing after another, so these follow whatever is on now
     w.events.pause.on(() => { if (MIXNOW) { MIXNOW.paused = true; paintBar(); markMix(); } });
     // once it's playing on a phone, the player tucks itself away into the pill
-    w.events.play.on(() => { if (MIXNOW) { MIXNOW.paused = false; paintBar(); markMix(); } if (!tucked && phone.matches) { tucked = true; setTimeout(() => { if (MIXNOW && MIXNOW.mix === m) tuck(true); }, 1500); } quietBandcamp(); if (player && player.pauseVideo) try { player.pauseVideo(); } catch (_) {} });
-    w.events.progress.on(pos => { if (MIXNOW && MIXNOW.mix === m) MIXNOW.pos = pos; });
+    w.events.play.on(() => { if (MIXNOW) { MIXNOW.paused = false; paintBar(); markMix(); } if (!tucked && phone.matches) { tucked = true; setTimeout(() => { if (MIXNOW && mixWidget === w) tuck(true); }, 1500); } quietBandcamp(); if (player && player.pauseVideo) try { player.pauseVideo(); } catch (_) {} });
+    w.events.progress.on(pos => { if (MIXNOW && mixWidget === w) MIXNOW.pos = pos; });
     if (at > 5) try { await w.setVolume(0); } catch (_) {} // joining partway: silent until it has jumped, so the start never plays
     await w.play();
-    // Mixcloud ignores a jump made before the sound has started, so keep asking until it lands where the room is
-    if (at > 5) { const t0 = Date.now();
-      for (let k = 0; k < 20 && MIXNOW && MIXNOW.mix === m; k++) {
-        const want = Math.floor(at + (Date.now() - t0) / 1000); try { await w.seek(want); } catch (_) {}
-        await new Promise(ok => setTimeout(ok, 700));
-        let pos = 0; try { pos = await w.getPosition(); } catch (_) {}
-        if (Math.abs(pos - want) < 10) break;
-      }
-      try { await w.setVolume(1); } catch (_) {} }
+    if (at > 5) await mixSeek(w, m, at);
   } catch (_) {}
+}
+async function mixSeek(w, m, at) { // Mixcloud ignores a jump made before the sound has started, so keep asking until it lands where the room is
+  const t0 = Date.now();
+  for (let k = 0; k < 20 && MIXNOW && MIXNOW.mix === m; k++) {
+    const want = Math.floor(at + (Date.now() - t0) / 1000); try { await w.seek(want); } catch (_) {}
+    await new Promise(ok => setTimeout(ok, 700));
+    let pos = 0; try { pos = await w.getPosition(); } catch (_) {}
+    if (Math.abs(pos - want) < 10) break;
+  }
+  try { await w.setVolume(1); } catch (_) {}
 }
 function markMix() { // the mix's own button shows play or pause, without redrawing the page
   paintPill();
-  document.querySelectorAll(".mplay.pb[data-mix]").forEach(b => { const on = !!(MIXNOW && MIXNOW.mix.id === b.dataset.mix && !MIXNOW.paused);
+  document.querySelectorAll(".mplay.pb[data-mix],.mplay.pb[data-play]").forEach(b => { const on = b.dataset.mix ? !!(MIXNOW && MIXNOW.mix.id === b.dataset.mix && !MIXNOW.paused) : ytOn(SETS[+b.dataset.play]);
     b.innerHTML = on ? PAUSEICON : PLAYICON(); b.closest(".mix") && b.closest(".mix").classList.toggle("on", on); });
 }
 function mixEnded(m) {
   if (!MIXNOW || MIXNOW.mix !== m) return;
+  if (MIXNOW.via === "room") { // the room carries on. On a phone there's no two minutes of quiet, because a locked phone won't start the sound again after silence
+    const r = roomAt(Date.now() + 1500); start(r.set, r.quiet ? 0 : r.off, true); return; }
+  if (MIXNOW.via && MIXNOW.via.startsWith("crate:")) { const name = MIXNOW.via.slice(6), c = MINE.crates.find(x => x.name === name), ids = c ? c.ids : [];
+    const next = SETS.find(s => s.id === ids[ids.indexOf(m.set && m.set.id) + 1]); if (next) { start(next, 0, false, name); return; } }
   if (MIXNOW.room) { const r = mixRoomAt(Date.now() + 1500); if (r && (r.mix.set || (mixById(r.mix.id) || {}).key)) { playRoomItem(r.mix, r.off); return; } }
   stopMix();
 }
@@ -1121,6 +1152,7 @@ document.addEventListener("click", e => {
   if (!e.target.closest("#rug")) stillReset();
   if (e.target.closest("[data-room]")) { e.preventDefault(); stillStart(); const r = roomAt(Date.now()); if (r.quiet && mode !== "link") { restInRoom(r); return; } if (!start(r.set, r.off, true)) open(yt(r.set.id, r.off), "_blank", "noopener"); return; }
   const p = e.target.closest("[data-play]");
+  if (p && !p.dataset.at && MIXNOW && mixWidget && MIXNOW.mix.set === SETS[+p.dataset.play] && !MIXNOW.via) { e.preventDefault(); mixWidget.togglePlay(); return; }
   if (p && p.classList.contains("pb") && current && current.set === SETS[+p.dataset.play] && playing && player && player.getPlayerState && !current.room) {
     e.preventDefault(); const was = player.getPlayerState() === 1; togglePause(e);
     p.innerHTML = was ? PLAYICON() : PAUSEICON; p.closest(".mix") && p.closest(".mix").classList.toggle("on", !was); return; }
@@ -1205,8 +1237,9 @@ $("#barBtn").addEventListener("click", e => {
 function paintBar() {
   if (MIXNOW) {
     const nx = MIXNOW.room ? (mixSlotsAfter(Date.now(), 1)[0] || {}).mix : null;
-    $("#barState").innerHTML = '<i class="dot"></i>members'; $("#barNow").textContent = MIXNOW.mix.title;
-    $("#barNext").textContent = nx ? "next, " + nx.title : ""; $("#barBtn").textContent = MIXNOW.paused ? "listen" : "pause";
+    const fromRoom = MIXNOW.via === "room", rn = fromRoom ? (slotsAfter(Date.now(), 1)[0] || {}).set : null;
+    $("#barState").innerHTML = '<i class="dot"></i>' + (MIXNOW.room ? "members" : "listening"); $("#barNow").textContent = MIXNOW.mix.title;
+    $("#barNext").textContent = nx ? "next, " + (nx.who || nx.title) : rn ? "next, " + rn.artist : ""; $("#barBtn").textContent = MIXNOW.paused ? "listen" : "pause";
     document.body.classList.remove("quiet"); return;
   }
   const r = roomAt(Date.now()), own = playing && current && !current.room;
@@ -1278,7 +1311,7 @@ function sayHello() { // once a day: who's new, who's back from an earlier week,
 setInterval(() => { // a minute of listening: what kind, which session or mix, and the hour in the listener's own day
   if (COUNT.off) return;
   let k = "", id = "";
-  if (MIXNOW && !MIXNOW.paused) { k = MIXNOW.room ? "members' room" : "mix"; id = MIXNOW.mix.title; }
+  if (MIXNOW && !MIXNOW.paused) { k = MIXNOW.room ? "members' room" : MIXNOW.via === "room" ? "the room" : MIXNOW.mix.set ? "a session" : "mix"; id = MIXNOW.mix.title; }
   else if (playing && current && !current.quiet && player && player.getPlayerState && player.getPlayerState() === 1) { k = current.room ? "the room" : current.mroom ? "members' room" : "a session"; id = current.set.artist + ", Grounded (" + current.set.n + ")"; }
   if (!k) return;
   const key = [k, id, new Date().getHours()].join("\u0001"); COUNT.mins[key] = (COUNT.mins[key] || 0) + 1;
@@ -1327,6 +1360,7 @@ async function boot() {
   await refreshMember();
   await loadMixes();
   try { TAGS = (await getJSON("data/tags.json")).sets || {}; } catch (_) {}
+  try { AUDIO = (await getJSON("/.netlify/functions/mixes?sessions")).sessions || {}; } catch (_) {}
   try { const ph = (await getJSON("data/photos.json")).photos; if (Array.isArray(ph) && ph.length) PHOTOS = ph; } catch (_) {}
   try { const D = (await getJSON("data/dates.json")).dates || {}; SETS.forEach(s => { if (D[s.id] && !s.date) s.date = D[s.id]; }); } catch (_) {}
   if (stones.status === "fulfilled" && Array.isArray(stones.value.stones)) { STONES = stones.value.stones; STONES_LIVE = true; }
