@@ -20,7 +20,8 @@ export default async () => {
         if (e.status === "draft") continue;
         out.push({
           id: e.id, title: e.name, kind: "at shai", start: startOf(e),
-          end: (e.end && e.end.time) || "",
+          end: (e.end && e.end.time) || "", endAt: (e.end && (e.end.iso || (e.end.date && e.end.date + "T" + (e.end.time || "23:00")))) || "",
+          image: (e.images && (e.images.thumbnail || e.images.header)) || "", // Ticket Tailor's own small picture, for the hover card
           where: (e.venue && e.venue.name) || "Shai Space",
           with: [], about: plain(e.description).slice(0, 400),
           url: e.url || e.checkout_url || "https://www.tickettailor.com/events/shaispace"

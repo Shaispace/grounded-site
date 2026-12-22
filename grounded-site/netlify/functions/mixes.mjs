@@ -62,8 +62,32 @@ async function uploads(store) {
   return out;
 }
 
+// Mixcloud hides private uploads from its lists, but each upload's address is its title made into a slug, so a
+// Patreon post with no link is tried at the address its title would have. Found ones are kept; misses are retried every few hours.
+const slugOf = (t, keep) => { let x = String(t).toLowerCase(); if (!keep) x = x.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  return x.replace(/[^\p{L}\p{N}\s-]/gu, "").trim().replace(/\s+/g, "-").replace(/-+/g, "-"); }; // as Mixcloud does: punctuation dropped, spaces to dashes
+async function probe(store, title, probes, known) {
+  const p = probes[title], now = Date.now();
+  if (p && (p.key || now - p.at < 6 * HOUR)) return p.key || "";
+  const token = await mcToken(store), user = LAST.user || "shaispace";
+  const bases = [...new Set([slugOf(title), slugOf(title, true)])];
+  const tries = bases.flatMap(b => [b, b + "-1"]).map(async sl => {
+    sl = encodeURIComponent(sl);
+    try {
+      const key = "/" + user + "/" + sl + "/";
+      const r = await fetch("https://api.mixcloud.com" + key, { headers: token ? { Authorization: "Bearer " + token } : {}, signal: AbortSignal.timeout(6000) });
+      if (!r.ok) return "";
+      const j = await r.json(); if (!j.audio_length) return "";
+      known[key] = { secs: j.audio_length, picture: "" }; return key;
+    } catch (_) { return ""; }
+  });
+  const found = (await Promise.all(tries)).find(Boolean) || "";
+  probes[title] = { key: found, at: now };
+  return found;
+}
+
 async function build(store) {
-  const cached = await store.get("mixes-v7", { type: "json" });
+  const cached = await store.get("mixes-v8", { type: "json" });
   if (cached && Date.now() - cached.at < HOUR) return cached;
   try {
     const posts = await everyPost(store);
@@ -71,7 +95,7 @@ async function build(store) {
     const known = (await store.get("mixcloud-lengths", { type: "json" })) || {};
     const mine = await uploads(store), typed = new Map(Object.entries((manual && manual.links) || {}).map(([k, v]) => [/^https?:/.test(k) ? k : same(k), v]));
     for (const c of mine.values()) if (c.secs) known[c.key] = { secs: c.secs, picture: c.picture };
-    const mixes = [];
+    const mixes = [], probes = (await store.get("mixcloud-probes", { type: "json" })) || {}, misses = [];
     for (const p of posts) {
       if (!p.title || isEpisode(p.title)) continue; // free and members' posts both: the members' room plays them all
       const kind = kindOf(p.title);
@@ -79,6 +103,7 @@ async function build(store) {
       const key = keyOf(typed.get(same(p.title)) || typed.get(p.url)) || keyOf(linked) || keyOf((p.content.match(/https?:\/\/(?:www\.|player-widget\.)?mixcloud\.com\/[^\s"'<]+/i) || [])[0])
         || ((mine.get(same(p.title)) || {}).key || "");
       if (!kind && !key) continue; // a members' post that isn't a mix
+      if (!key && !/\|\s*tracklist\s*$/i.test(p.title)) misses.push(p.title);
       const sc = SCANNED().get(same(p.title));
       let tracks = tracksIn(p.content);
       if (sc && sc.tracks && sc.tracks.length && !tracks.some(t => t.t != null)) tracks = sc.tracks; // the scan has times; a list typed without them gives way
@@ -89,6 +114,9 @@ async function build(store) {
         artists: [...new Set(tracks.map(t => t.a))].slice(0, 80), tracks,
         about: lines(p.content).filter(l => l && !/^\(?\d{1,2}:\d{2}/.test(l)).slice(0, 3).join(" ").slice(0, 240) });
     }
+    const found = await Promise.all(misses.map(t => probe(store, t, probes, known)));
+    misses.forEach((t, i) => { const k = found[i]; if (!k) return; const m = mixes.find(x => x.title === t); if (m && !m.key) { m.key = k; m.secs = known[k].secs; } });
+    await store.setJSON("mixcloud-probes", probes);
     // a session and its separate "| Tracklist" post become one: the tracks join the session
     const base = t => t.replace(/\s*\|\s*tracklist\s*$/i, "").replace(/\s+/g, " ").trim().toLowerCase();
     for (const tl of mixes.filter(x => /\|\s*tracklist\s*$/i.test(x.title))) {
@@ -104,7 +132,7 @@ async function build(store) {
     mixes.sort((x, y) => String(y.date).localeCompare(String(x.date)));
     await store.setJSON("mixcloud-lengths", known);
     const data = { at: Date.now(), mixes };
-    await store.setJSON("mixes-v7", data);
+    await store.setJSON("mixes-v8", data);
     return data;
   } catch (e) {
     if (cached) return cached;
@@ -143,7 +171,7 @@ export default async (req) => {
       const mine = await uploads(store), { mixes } = await build(store), seen = new Set(mixes.map(m => same(m.title)));
       return Response.json({ ...LAST, uploads: [...mine.keys()].length, matched: [...mine.keys()].filter(k => seen.has(k)), unmatched: [...mine.keys()].filter(k => !seen.has(k)) }, { headers: { "cache-control": "no-store" } });
     }
-    if (q.has("fresh")) { const c = await store.get("mixes-v7", { type: "json" }); if (c && Date.now() - c.at > 120e3) await store.delete("mixes-v7"); } // at most every two minutes
+    if (q.has("fresh")) { const c = await store.get("mixes-v8", { type: "json" }); if (c && Date.now() - c.at > 120e3) await store.delete("mixes-v8"); } // at most every two minutes
     const { mixes } = await build(store);
     if (q.get("q")) {
       const docs = mixes.map(m => ({ id: m.id, words: new Set(norm([m.title, m.kind, ...(m.genres || []), ...m.tracks.map(t => t.a + " " + t.s)].join(" ")).split(" ")) }));
