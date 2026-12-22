@@ -14,11 +14,22 @@ const thumb = id => "thumbs/" + id + ".jpg";
 const yt = (id, t) => "https://www.youtube.com/watch?v=" + id + (t ? "&t=" + Math.floor(t) + "s" : "");
 const PER_PAGE = 12;
 
+/* additions kept out of index.html: their styles, two more pages in the menu, and the members' note */
+document.head.insertAdjacentHTML("beforeend", '<link rel="stylesheet" href="room.css">');
+{ const ppl = document.querySelector('.nav a[href="#people"]'); if (ppl) ppl.insertAdjacentHTML("afterend", '<a href="#notes">the notebook</a><a href="#kept">kept</a>'); }
+document.body.insertAdjacentHTML("beforeend", `<div class="pop" id="pop" hidden role="dialog" aria-modal="true" aria-labelledby="popTitle"><div class="box"><span class="cap" id="popTitle">for members</span><p>The full tracklist, with every timestamp, is for members. It's one of the ways we keep Shai going.</p><div class="links" style="font-size:21px"><a href="https://www.patreon.com/cw/ShaiSpace1" target="_blank" rel="noopener">(become a member)</a><button id="popClose">(close)</button></div></div></div>`);
+
 let SETS = [], EVENTS = [], SHELF = [], POSTS = [], PLAYED = {};
 let PEOPLE = new Map(); // name -> { sets, events, posts }
 let SEEN = new Set();
 try { SEEN = new Set(JSON.parse(localStorage.getItem("grounded-seen") || "[]")); } catch (_) {}
 const seen = id => { SEEN.add(id); try { localStorage.setItem("grounded-seen", JSON.stringify([...SEEN])); } catch (_) {} };
+/* kept sets, crates and where you got to in a set: on this device for now; they move to your
+   membership once members sign in on the site */
+let MINE = { kept: [], crates: [], pos: {} };
+try { MINE = { ...MINE, ...JSON.parse(localStorage.getItem("grounded-mine") || "{}") }; } catch (_) {}
+const saveMine = () => { try { localStorage.setItem("grounded-mine", JSON.stringify(MINE)); } catch (_) {} };
+let TRACKS = { sets: [], sessions: [], artists: {} }; // tracklists from Patreon: the first five tracks of each, and who appears where
 let LIVE = false; // true when the Patreon function answers, so tracklist search can run
 const thread = n => PEOPLE.get(n) || { sets: [], events: [], posts: [], picks: [] };
 
@@ -73,13 +84,68 @@ function buildPeople() {
   return P;
 }
 
-/* ---------- the room: every set in turn, newest first, timed to the clock ---------- */
-const ANCHOR = Date.UTC(2026, 11, 21, 0, 0, 0);
-let TOTAL = 1;
+/* ---------- the room: sets flow with London's day, shuffled afresh each week ----------
+   One shared room, so everyone hears the same thing: the music follows the day in London, where the room is.
+   Each week (from Monday 05:00) is worked out the same way on every visitor's screen:
+   a set leans towards its part of the day (data/dayparts.json), never plays twice within a day,
+   and never comes back at the same time of day twice in one week. Two minutes of quiet sit between sets. */
+const GAP = 120;
+const PARTS = { waking: 7, morning: 11, afternoon: 15, golden: 19, late: 23, night: 3 }; // the middle of each part, London hours
+let DAYPARTS = {};
+const GUESS = [["waking", /ambient|qi gong|kora|piano|harp|meditat|nature|ritual|modern classical|guitar/i],
+  ["late", /house|broken beat|\bdub\b|beats/i], ["night", /experimental|leftfield|electronica|electronic|downtempo|lo-fi|post-rock|rap/i],
+  ["golden", /gospel|afro|highlife|africa|cumbia|ethiop|lovers rock|reggae/i], ["morning", /bossa|brazil|latin|m[uú]sica|desert blues|spiritual jazz/i]];
+const partOf = s => DAYPARTS[s.id] || (GUESS.find(([, re]) => re.test(s.sounds + " " + s.mood + " " + s.tags.join(" "))) || ["afternoon"])[0];
+const LON = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", hourCycle: "h23", weekday: "short", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+const lon = t => { const o = {}; for (const p of LON.formatToParts(new Date(t))) o[p.type] = p.value; return o; };
+const lonOffset = t => { const o = lon(t); return Date.UTC(+o.year, +o.month - 1, +o.day, +o.hour, +o.minute, +o.second) - Math.floor(t / 1000) * 1000; };
+const lonHour = t => { const o = lon(t); return +o.hour + +o.minute / 60; };
+function weekStart(t) { // the Monday 05:00, London time, on or before t
+  const o = lon(t), d = { Mon: 0, Tue: 1, Wed: 2, Thu: 3, Fri: 4, Sat: 5, Sun: 6 }[o.weekday];
+  const back = d === 0 && +o.hour < 5 ? 7 : d;
+  const guess = Date.UTC(+o.year, +o.month - 1, +o.day - back, 5);
+  return guess - lonOffset(guess);
+}
+const nextWeek = ws => weekStart(ws + 8 * 86400e3);
+const circ = (a, b) => { const d = Math.abs(a - b) % 24; return Math.min(d, 24 - d); };
+const rng = seed => () => { seed = seed + 0x6D2B79F5 | 0; let x = Math.imul(seed ^ seed >>> 15, 1 | seed); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; };
+let WEEKS = new Map();
+function week(ws) {
+  if (WEEKS.has(ws)) return WEEKS.get(ws);
+  const end = nextWeek(ws), R = rng(Math.floor(ws / 1000)), plays = new Map(), out = [];
+  let t = ws, last = [];
+  while (t < end) {
+    const h = lonHour(t);
+    let best = null, bs = Infinity;
+    for (const s of SETS) {
+      const p = plays.get(s.id) || [];
+      if (last.includes(s.id) || p.some(x => t - x.t < 20 * 3600e3) || p.some(x => circ(x.h, h) < 3)) continue;
+      const v = circ(PARTS[partOf(s)], h) + p.length * 3 + R() * 2.5;
+      if (v < bs) { bs = v; best = s; }
+    }
+    if (!best) { const free = SETS.filter(s => !last.includes(s.id)); best = free[Math.floor(R() * free.length)] || SETS[0]; }
+    const secs = Math.min(best.secs, (end - t) / 1000); // only the last set of a week can be cut short
+    out.push({ set: best, at: t, secs });
+    if (!plays.has(best.id)) plays.set(best.id, []);
+    plays.get(best.id).push({ t, h });
+    last = [best.id, ...last].slice(0, Math.min(10, SETS.length - 1));
+    t += (secs + GAP) * 1000;
+  }
+  WEEKS.set(ws, out);
+  return out;
+}
+function slotsAfter(t, n) { // the next n sets to start after t
+  const out = []; let ws = weekStart(t);
+  for (let guard = 0; out.length < n && guard < 3; guard++, ws = nextWeek(ws)) for (const s of week(ws)) if (s.at > t && out.length < n) out.push(s);
+  return out;
+}
 function roomAt(t) {
-  let off = (((t - ANCHOR) / 1000) % TOTAL + TOTAL) % TOTAL, i = 0;
-  while (off >= SETS[i].secs) { off -= SETS[i].secs; i++; }
-  return { set: SETS[i], i, off };
+  const w = week(weekStart(t));
+  let k = w.length - 1; while (k > 0 && w[k].at > t) k--;
+  const slot = w[k], off = (t - slot.at) / 1000;
+  if (off >= 0 && off < slot.secs) return { set: slot.set, i: SETS.indexOf(slot.set), off, len: slot.secs, at: slot.at };
+  const nx = slotsAfter(t, 1)[0]; // between sets: the quiet
+  return { quiet: true, left: Math.max(0, (nx.at - t) / 1000), set: nx.set, i: SETS.indexOf(nx.set), off: 0, len: nx.secs, at: nx.at };
 }
 
 /* ---------- player: YouTube's own player, kept visible ---------- */
@@ -96,7 +162,7 @@ function loadYT() {
   document.head.appendChild(s);
 }
 function place() {
-  if (!playing) { screen.classList.add("hide"); return; }
+  if (!playing || (current && current.quiet)) { screen.classList.add("hide"); return; }
   screen.classList.remove("hide");
   const slot = current && document.querySelector(`[data-slot="${current.set.id}"]`);
   if (slot) { // sits on the page itself, so it scrolls with the picture instead of chasing it
@@ -107,8 +173,17 @@ function place() {
     Object.assign(screen.style, { position: "fixed", left: (innerWidth - w - 16) + "px", top: (innerHeight - 56 - 16 - Math.max(200, w * 9 / 16)) + "px", width: w + "px", height: Math.max(200, w * 9 / 16) + "px" });
   }
 }
-function start(set, at, room) {
-  current = { set, room }; seen(set.id);
+let quietTimer = null;
+function restInRoom(r) { // listening to the room during the quiet between sets: wait, then carry on
+  clearTimeout(quietTimer);
+  if (player && player.pauseVideo) try { player.pauseVideo(); } catch (_) {}
+  playing = true; current = { set: r.set, room: true, quiet: true };
+  quietTimer = setTimeout(() => { const n = roomAt(Date.now() + 500); if (n.quiet) restInRoom(n); else start(n.set, n.off, true); }, r.left * 1000 + 300);
+  place(); paintBar();
+}
+function start(set, at, room, crate) {
+  clearTimeout(quietTimer);
+  current = { set, room, crate }; seen(set.id);
   if (mode === "loading") { pending = () => { if (!start(set, at, room)) open(yt(set.id, at), "_blank", "noopener"); }; return true; }
   if (mode !== "yt") return false;
   playing = true;
@@ -119,20 +194,29 @@ function start(set, at, room) {
   place(); paintBar(); return true;
 }
 function advance() {
-  if (current && current.room) { const r = roomAt(Date.now() + 1500); start(r.set, r.off, true); }
-  else { playing = false; place(); paintBar(); }
+  if (current && current.room) { const r = roomAt(Date.now() + 1500); if (r.quiet) restInRoom(r); else start(r.set, r.off, true); return; }
+  if (current && current.crate) { // a crate plays through in order
+    const c = MINE.crates.find(x => x.name === current.crate), ids = c ? c.ids : [], k = ids.indexOf(current.set.id);
+    const next = SETS.find(s => s.id === ids[k + 1]);
+    if (next) { start(next, 0, false, current.crate); return; }
+  }
+  if (current) { delete MINE.pos[current.set.id]; saveMine(); }
+  playing = false; place(); paintBar();
 }
 function listenRoom(e) {
   const r = roomAt(Date.now());
+  if (r.quiet && mode !== "link") { e && e.preventDefault(); restInRoom(r); return; }
   if (start(r.set, r.off, true)) e && e.preventDefault();
 }
 function togglePause(e) {
+  if (current && current.quiet) { e && e.preventDefault(); clearTimeout(quietTimer); playing = false; current = null; stillFrom = null; place(); paintBar(); return; }
   if (!playing && mode === "yt") { listenRoom(e); return; }
   if (!player) return;
   e && e.preventDefault();
   const st = player.getPlayerState && player.getPlayerState();
   if (st === 1) { player.pauseVideo(); stillFrom = null; $("#barBtn").textContent = "listen"; }
-  else { if (current && current.room) { const r = roomAt(Date.now()); player.loadVideoById({ videoId: r.set.id, startSeconds: Math.floor(r.off) }); } else player.playVideo(); $("#barBtn").textContent = "pause"; }
+  else if (current && current.room) listenRoom(e);
+  else { player.playVideo(); $("#barBtn").textContent = "pause"; }
 }
 
 /* ---------- the playbar's uneven ripple ---------- */
@@ -142,6 +226,59 @@ function togglePause(e) {
   for (let x = 4; x <= 2 * L; x += 4) d += " L" + x + " " + y(x % L).toFixed(2);
   $("#w1").setAttribute("d", d); $("#w2").setAttribute("d", d);
 })();
+
+/* ---------- light: the page follows the listener's own day and season, not London's ----------
+   Sunrise and sunset are worked out from the date and a rough latitude read from the browser's
+   time zone (no location is asked for). The cream shifts a little through the day and the year. */
+const TZ = (Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/London");
+const LATS = [[/^Europe\/(Oslo|Stockholm|Helsinki|Reykjavik|Tallinn|Riga|Copenhagen|Vilnius)/, 59], [/^Europe\/(Lisbon|Madrid|Rome|Athens|Istanbul)/, 40], [/^Europe/, 51],
+  [/^America\/(Anchorage|Juneau)/, 61], [/^America\/(Los_Angeles|Phoenix|Tijuana)/, 34], [/^America\/(Toronto|Montreal|Vancouver|New_York|Chicago|Denver|Detroit|Halifax|Winnipeg|Edmonton)/, 43],
+  [/^America\/(Sao_Paulo|Montevideo|Asuncion)/, -24], [/^America\/(Argentina|Buenos_Aires|Santiago)/, -34], [/^America\/(Lima|La_Paz)/, -13], [/^America/, 15],
+  [/^Africa\/(Cairo|Casablanca|Algiers|Tunis|Tripoli)/, 32], [/^Africa\/(Johannesburg|Maseru|Mbabane|Windhoek|Gaborone)/, -26], [/^Africa\/(Harare|Lusaka|Maputo|Blantyre|Lubumbashi)/, -16], [/^Africa/, 6],
+  [/^Asia\/(Tokyo|Seoul|Shanghai|Beijing|Tehran|Tbilisi|Baku|Yerevan)/, 37], [/^Asia\/(Kolkata|Calcutta|Dubai|Karachi|Dhaka|Bangkok|Riyadh)/, 23], [/^Asia\/(Singapore|Jakarta|Kuala_Lumpur|Manila)/, 3], [/^Asia/, 30],
+  [/^Australia\/(Hobart|Melbourne)/, -38], [/^Australia\/(Darwin)/, -12], [/^Australia/, -32], [/^Pacific\/(Auckland|Chatham)/, -40], [/^Pacific/, -15], [/^Indian/, -20]];
+const LAT = (LATS.find(([re]) => re.test(TZ)) || [0, 51])[1];
+const mixHex = (a, b, f) => "#" + [0, 2, 4].map(i => Math.round(parseInt(a.slice(1 + i, 3 + i), 16) * (1 - f) + parseInt(b.slice(1 + i, 3 + i), 16) * f).toString(16).padStart(2, "0")).join("");
+const LIGHT = { night: "#E3DDD2", dawn: "#EEEDE7", morning: "#F3F0E8", afternoon: "#F0ECE3", golden: "#F3E8D6", evening: "#EAE2D4" };
+const SEASON = { winter: "#E8E9E5", spring: "#ECEFE1", summer: "#F5ECDC", autumn: "#F1E5D0" };
+const SAY = { night: "the room late at night", dawn: "the room at first light", morning: "the morning room", afternoon: "the room this afternoon", golden: "the room at golden hour", evening: "the room this evening" };
+function sun(now = new Date()) {
+  const start = new Date(now.getFullYear(), 0, 0), n = Math.floor((now - start) / 864e5);
+  const dec = 23.44 * Math.sin(2 * Math.PI * (284 + n) / 365) * Math.PI / 180, lat = LAT * Math.PI / 180;
+  const c = Math.max(-1, Math.min(1, -Math.tan(lat) * Math.tan(dec)));
+  const half = Math.acos(c) * 12 / Math.PI;                            // half the length of the day, in hours
+  const jan = new Date(now.getFullYear(), 0, 1).getTimezoneOffset(), jul = new Date(now.getFullYear(), 6, 1).getTimezoneOffset();
+  const noon = 12 + (now.getTimezoneOffset() < Math.max(jan, jul) ? 1 : 0) + .1; // clocks moved forward in summer
+  const h = now.getHours() + now.getMinutes() / 60;
+  return { h, rise: noon - half, set: noon + half, noon };
+}
+function lightNow(now = new Date()) {
+  const { h, rise, set, noon } = sun(now);
+  const late = Math.max(set + 3.5, 22.5);
+  const stops = [[0, "night"], [rise - 1.2, "night"], [rise, "dawn"], [rise + 2, "morning"], [noon + .5, "afternoon"], [set - 2, "afternoon"], [set - .4, "golden"], [set + 1.2, "evening"], [late, "night"], [24, "night"]]
+    .map(([t, k]) => [Math.max(0, Math.min(24, t)), k]).sort((a, b) => a[0] - b[0]);
+  let k = 0; while (k < stops.length - 2 && stops[k + 1][0] <= h) k++;
+  const [t0, a] = stops[k], [t1, b] = stops[k + 1], f = t1 > t0 ? (h - t0) / (t1 - t0) : 0;
+  const m = now.getMonth(), south = LAT < 0, sm = south ? (m + 6) % 12 : m;
+  const season = sm === 11 || sm < 2 ? "winter" : sm < 5 ? "spring" : sm < 8 ? "summer" : "autumn";
+  const phase = f < .5 ? a : b;
+  // where the sun sits on the circle: rising on the left, highest at the top, setting on the right, under the floor at night
+  const day = h >= rise && h <= set, frac = day ? (h - rise) / (set - rise) : ((h - set + 24) % 24) / (24 - (set - rise));
+  const deg = day ? 180 + 180 * frac : 180 * frac;
+  return { paper: mixHex(mixHex(LIGHT[a], LIGHT[b], f), SEASON[season], .22), phase, season, day, deg, height: day ? Math.sin(Math.PI * frac) : 0 };
+}
+function paintLight() {
+  const L = lightNow(), root = document.documentElement.style;
+  root.setProperty("--paper", L.paper);
+  root.setProperty("--soft", mixHex(L.paper, "#5F5A52", .1));
+  const rad = L.deg * Math.PI / 180, len = L.day ? 1 + 3 * (1 - L.height) : 0;
+  root.setProperty("--sx", (-Math.cos(rad) * len).toFixed(2) + "px");
+  root.setProperty("--sy", (len * .8).toFixed(2) + "px");
+  root.setProperty("--sa", L.day ? (.10 + .08 * (1 - L.height)).toFixed(2) : "0");
+  const dot = $("#sunDot");
+  if (dot) { dot.setAttribute("cx", (220 + 219 * Math.cos(rad)).toFixed(1)); dot.setAttribute("cy", (220 + 219 * Math.sin(rad)).toFixed(1)); dot.setAttribute("opacity", L.day ? "1" : ".45"); }
+  const say = $("#phaseSay"); if (say) say.textContent = SAY[L.phase];
+}
 
 /* ---------- hover cards ---------- */
 const card = $("#card");
@@ -229,15 +366,42 @@ document.addEventListener("click", e => {
 });
 document.addEventListener("keydown", e => { if (e.target.id === "rug" && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); leaveStone(.1 + Math.random() * .8, .25 + Math.random() * .5); } });
 
+/* ---------- tracklists: the first five for everyone, the rest behind a members' note ---------- */
+// which of our sets a Patreon post means: by number, and by the first word of the artist's name when two share a number
+function setFor(n, who) {
+  const c = SETS.filter(x => x.n === n);
+  return c.length < 2 ? c[0] || null : c.find(x => who && slug(x.artist).startsWith(who)) || null;
+}
+const tracksFor = s => TRACKS.sets.find(x => setFor(x.n, x.who) === s) || null;
+const personNamed = a => [...PEOPLE.keys()].find(p => p.toLowerCase() === String(a).toLowerCase());
+const trackArtist = a => personNamed(a) ? personLink(personNamed(a)) : `<a href="#look-${encodeURIComponent(a)}" title="find this in other sets">${esc(a)}</a>`;
+function tracklistHTML(s, i) {
+  const t = tracksFor(s);
+  if (!t || !t.count) return `<div class="lab"><span class="cap">tracklist</span><span class="v">${LIVE ? "coming soon for this set" : "the first five tracks sit here for everyone;<br>the rest are for members"}</span></div>`;
+  const locked = Math.max(0, t.count - t.first.length);
+  const rows = t.first.map(x => `<li>${x.t != null ? `<button class="ts" data-play="${i}" data-at="${x.t}" title="play from here">${hms(x.t)}</button>` : `<span class="ts"></span>`}<span>${trackArtist(x.a)}, <span class="song">${esc(x.s)}</span></span></li>`);
+  const hidden = locked ? Array.from({ length: Math.min(locked, 4) }, (_, k) => `<li class="locked"><button data-locked aria-label="The rest of this tracklist is for members"><span class="ts">··:··</span><i style="width:${38 + (k * 37 + i * 13) % 45}%"></i></button></li>`)
+    .concat(`<li class="locked more"><button data-locked>(${locked < 60 ? word(locked) : locked} more, for members)</button></li>`) : [];
+  return `<div class="lab"><span class="cap">tracklist · ${t.count} tracks</span><ol class="tl">${rows.concat(hidden).join("")}</ol></div>`;
+}
+function heardIn(name, t) { // sets where someone else played this person's music, from the tracklists
+  const key = Object.keys(TRACKS.artists || {}).find(a => a.toLowerCase() === name.toLowerCase());
+  if (!key) return [];
+  return [...new Set(TRACKS.artists[key].map(ref => setFor(...String(ref).split("|"))))].filter(x => x && !t.sets.includes(x));
+}
+let crateOpen = false; // keeps the crate menu open while you add to it
+function crateMenu(s) {
+  const list = MINE.crates.map(c => `<button data-into="${esc(c.name)}" data-set="${s.id}">${c.ids.includes(s.id) ? '<i class="dot"></i>' : ""}${esc(c.name)}</button>`).join("");
+  return `<details class="crates"${crateOpen ? " open" : ""}><summary>(add to a crate)</summary><div class="crate-list">${list}<form id="newCrate" data-set="${s.id}"><input name="name" placeholder="a new crate" maxlength="40" autocomplete="off"><button class="cap">make</button></form></div></details>`;
+}
+
 /* ---------- pages ---------- */
-const clock = t => new Date(t).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
-function upNext(r, n = 4) { // the next few sets and when they start, London time
-  const out = []; let t = Date.now() + (r.set.secs - r.off) * 1000;
-  for (let k = 1; k <= n; k++) { const i = (r.i + k) % SETS.length; out.push({ i, set: SETS[i], at: clock(t) }); t += SETS[i].secs * 1000; }
-  return out;
+const clock = t => new Date(t).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }); // the listener's own time
+function upNext(r, n = 4) { // the next few sets and when they start, in the listener's own time
+  return slotsAfter(r.at, n).map(x => ({ i: SETS.indexOf(x.set), set: x.set, at: clock(x.at) })); // (in the quiet, r is the set about to start)
 }
 const todayCaps = () => new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }).toUpperCase().replace(/^(\d+) (\w+) (\d+)$/, "$2 $1, $3");
-const ringSVG = () => `<svg viewBox="0 0 440 440" aria-hidden="true"><g class="turn"><circle cx="220" cy="220" r="219" fill="none" stroke="#141210" stroke-width="1.2"/><circle cx="220" cy="1" r="5" fill="#D9581F"/></g><circle id="calmArc" cx="220" cy="220" r="206" fill="none" stroke="#141210" stroke-width=".8" stroke-dasharray="0 1295" transform="rotate(-90 220 220)" opacity=".55"/><circle id="arc" cx="220" cy="220" r="219" fill="none" stroke="#141210" stroke-width="3" stroke-dasharray="0 1376" transform="rotate(-90 220 220)"/></svg>`;
+const ringSVG = () => `<svg viewBox="0 0 440 440" aria-hidden="true"><g class="turn"><circle cx="220" cy="220" r="219" fill="none" stroke="#141210" stroke-width="1.2"/></g><circle id="sunDot" cx="220" cy="1" r="5" fill="#D9581F"/><circle id="calmArc" cx="220" cy="220" r="206" fill="none" stroke="#141210" stroke-width=".8" stroke-dasharray="0 1295" transform="rotate(-90 220 220)" opacity=".55"/><circle id="arc" cx="220" cy="220" r="219" fill="none" stroke="#141210" stroke-width="3" stroke-dasharray="0 1376" transform="rotate(-90 220 220)"/></svg>`;
 const setRow = (s, i, note) => `<a class="set" href="#set-${i}" data-card="set:${i}"><span class="t"><span class="n">(${esc(s.n)})</span><span class="cap">${esc(s.artist)}</span>${SEEN.has(s.id) ? '<i class="dot" title="you have been here"></i>' : ""}</span><span class="s">${note ? esc(note) : esc(s.sounds.toLowerCase())}</span></a>`;
 const fmtDay = iso => new Date(iso).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }).toUpperCase().replace(",", "");
 const fmtTime = iso => new Date(iso).toLocaleTimeString("en-GB", { hour: "numeric", minute: "2-digit" }).replace(":00", "").replace(" ", "");
@@ -249,18 +413,18 @@ const personLink = n => PEOPLE.has(n) ? `<a href="#person-${slug(n)}" data-card=
 
 const views = {
   room() {
-    const r = roomAt(Date.now());
-    return { where: "the room (" + r.set.n + ")", html: `<section class="page room">
-<div class="lab date"><span class="cap"><i class="dot onair"></i>grounded radio · on air</span><span class="v">every set, back to back, all day and all night<br>from Shai Space, Peckham</span></div>
+    const r = roomAt(Date.now()), q = r.quiet;
+    return { where: "the room (" + (q ? "quiet" : r.set.n) + ")", html: `<section class="page room${q ? " is-quiet" : ""}">
+<div class="lab date"><span class="cap"><i class="dot onair"></i>grounded radio · on air</span><span class="v">every set, back to back, all day and all night<br>from Shai Space, Peckham</span><span class="v mute phase" id="phaseSay"></span></div>
 <div class="left">
-<div class="lab"><span class="cap">sounds by</span><span class="v name">${personLink(r.set.artist)}</span></div>
-<div class="lab" style="margin-left:clamp(20px,4vw,60px)"><span class="cap" id="rSounds">${esc(r.set.sounds)}</span><span class="line"><span id="rPos">${hms(r.off)}</span><i></i><span id="rLen">${hms(r.set.secs)}</span></span></div>
-<figure style="margin:0 0 0 clamp(20px,4vw,60px)"><button class="stillbtn" data-room aria-label="Listen in to the room"><img class="still" data-slot="${r.set.id}" src="${thumb(r.set.id)}" alt="${esc(r.set.artist)} at the decks for Grounded"><span class="playring">(play)</span></button><figcaption class="cap-note">(now) <a href="#set-${r.i}">${esc(r.set.artist)}, filmed at Shai</a></figcaption></figure>
+<div class="lab"><span class="cap">${q ? "a moment of quiet, then" : "sounds by"}</span><span class="v name">${personLink(r.set.artist)}</span></div>
+<div class="lab" style="margin-left:clamp(20px,4vw,60px)"><span class="cap" id="rSounds">${esc(r.set.sounds)}</span><span class="line">${q ? `<span>begins in</span><i></i><span id="rPos">${hms(r.left)}</span>` : `<span id="rPos">${hms(r.off)}</span><i></i><span id="rLen">${hms(r.len)}</span>`}</span></div>
+<figure style="margin:0 0 0 clamp(20px,4vw,60px)"><button class="stillbtn" data-room aria-label="Listen in to the room"><img class="still" data-slot="${r.set.id}" src="${thumb(r.set.id)}" alt="${esc(r.set.artist)} at the decks for Grounded"><span class="playring">(${q ? "wait" : "play"})</span></button><figcaption class="cap-note">(${q ? "next" : "now"}) <a href="#set-${r.i}">${esc(r.set.artist)}, filmed at Shai</a></figcaption></figure>
 <div class="lab later"><span class="cap">later on grounded radio</span>${upNext(r).map(u => `<a class="v" href="#set-${u.i}" data-card="set:${u.i}"><span class="t">${u.at}</span>${esc(u.set.artist)}</a>`).join("")}</div>
 </div>
 <div class="right">
-<a class="ring" id="ring" href="${yt(r.set.id, r.off)}" target="_blank" rel="noopener" aria-label="Listen in to the room">${ringSVG()}<span class="say" id="say">(press to listen)</span><span class="calm" id="calm"></span></a>
-<div class="words"><p>Grounded is music filmed in a small room in Peckham, played all the way through, the way it was meant to be heard.</p><p>The room never closes. Whatever's playing now, everyone here is hearing it too.</p><p>Take your shoes off. Stay as long as you like.</p></div>
+<a class="ring${q ? " resting" : ""}" id="ring" href="${yt(r.set.id, r.off)}" target="_blank" rel="noopener" aria-label="Listen in to the room">${ringSVG()}<span class="say" id="say">${q ? "(a moment of quiet)" : "(press to listen)"}</span><span class="calm" id="calm"></span></a>
+<div class="words"><p>Grounded is music filmed in a small room in Peckham, played all the way through, the way it was meant to be heard.</p><p>The room never closes. Whatever's playing now, everyone here is hearing it too. Between sets, it rests for two minutes.</p><p>Take your shoes off. Stay as long as you like.</p></div>
 </div>
 <div class="rug-wrap"><div class="rug-lab"><span class="cap">the rug</span><span id="rugSay" class="mute"></span></div><div class="rug" id="rug" role="button" tabindex="0" aria-label="Leave a stone on the rug">${stonesHTML()}</div></div>
 </section>` };
@@ -299,14 +463,16 @@ ${list.length ? group("listening sessions", sessions) + group("guest mixes", gue
     const i = +arg, s = SETS[i]; if (!s) return views.sets();
     seen(s.id);
     const more = thread(s.artist).sets.filter(x => x !== s);
+    const resume = MINE.pos[s.id] > 60 && MINE.pos[s.id] < s.secs - 60 ? MINE.pos[s.id] : 0, kept = MINE.kept.includes(s.id);
     return { where: "grounded (" + s.n + ")", html: `<section class="page two">
 <figure style="margin:0"><button class="stillbtn" data-play="${i}" aria-label="Play ${esc(s.artist)}'s set here"><img class="still" style="width:min(520px,100%)" data-slot="${s.id}" src="${thumb(s.id)}" alt="${esc(s.artist)} at the decks for Grounded"><span class="playring">(play)</span></button><figcaption class="cap-note">(${esc(s.n)}) filmed at Shai Space</figcaption></figure>
 <div class="list">
 <div class="lab"><span class="cap">sounds by</span><span class="v big">${personLink(s.artist)}</span></div>
 <div class="lab"><span class="cap">${esc(s.sounds)}</span>${s.mood ? `<span class="v">${esc(s.mood.toLowerCase())}</span>` : ""}</div>
 <div class="lab"><span class="cap">length</span><span class="v">${length(s.secs)}</span></div>
-<div class="lab"><span class="cap">tracklist</span><span class="v">the first five tracks sit here for everyone;<br>the rest, the download and the notes are for members</span></div>
-<div class="links" style="margin-left:clamp(28px,5vw,70px)"><a href="${yt(s.id)}" target="_blank" rel="noopener" data-play="${i}">(listen in)</a><a href="https://www.patreon.com/cw/ShaiSpace1">(join as a member)</a></div>
+<div class="links" style="margin-left:clamp(28px,5vw,70px)"><a href="${yt(s.id)}" target="_blank" rel="noopener" data-play="${i}">(listen in)</a>${resume ? `<a href="${yt(s.id, resume)}" data-play="${i}" data-at="${resume}">(carry on from ${hms(resume)})</a>` : ""}<button data-keep="${s.id}">${kept ? "(kept)" : "(keep)"}</button></div>
+${crateMenu(s)}
+${tracklistHTML(s, i)}
 ${more.length ? `<div class="lab"><span class="cap">also from ${esc(s.artist)}</span>${more.map(x => `<a class="v" href="#set-${SETS.indexOf(x)}" data-card="set:${SETS.indexOf(x)}">(${esc(x.n)}) ${esc(x.sounds.toLowerCase())}</a>`).join("")}</div>` : ""}
 </div></section>` };
   },
@@ -356,8 +522,45 @@ ${block("their sets for grounded", t.sets.slice().reverse().map(s => `<a href="#
 ${block("played at shai", past.map(e => `<span>${esc(e.title)} <span class="mute">— ${esc(fmtDate(e.start))}</span></span>`))}
 ${block("for members", t.posts.map(p => `<a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.title)} <span class="mute">— ${p.public ? "open to all" : "members only"}</span></a>`))}
 ${block("on their shelf", t.picks.map(r => `<a href="#shelf-${esc(r.id)}">${esc(r.artist)}, ${esc(r.title)}</a>`))}
+${block("their music in other sets", heardIn(name, t).map(x => `<a href="#set-${SETS.indexOf(x)}" data-card="set:${SETS.indexOf(x)}">(${esc(x.n)}) ${esc(x.artist)}</a>`))}
 ${block("coming up", soon.map(e => `<a href="${esc(e.url)}">${esc(fmtDay(e.start).toLowerCase())}: ${esc(e.title)} <span class="mute">— tickets</span></a>`))}
 </div></section>` };
+  },
+  look(arg) { return views.sets(); }, // a search, filled in after the page is drawn (see go)
+  kept() {
+    const kept = MINE.kept.map(id => SETS.find(s => s.id === id)).filter(Boolean);
+    const going = Object.keys(MINE.pos).map(id => SETS.find(s => s.id === id)).filter(s => s && MINE.pos[s.id] < s.secs - 60);
+    const row = (s, crate) => `<span class="krow">${setRow(s, SETS.indexOf(s))}${crate ? `<button class="mute" data-out="${esc(crate)}|${s.id}" aria-label="Take out of ${esc(crate)}">(take out)</button>` : ""}</span>`;
+    const crates = MINE.crates.map(c => {
+      const list = c.ids.map(id => SETS.find(s => s.id === id)).filter(Boolean);
+      return `<div class="crate"><div class="lab"><span class="cap">${esc(c.name)} · ${list.length} ${list.length === 1 ? "set" : "sets"}</span><span class="v links">${list.length ? `<a href="#set-${SETS.indexOf(list[0])}" data-play="${SETS.indexOf(list[0])}" data-crate="${esc(c.name)}">(play the crate)</a>` : ""}<button data-drop-crate="${esc(c.name)}">(remove crate)</button></span></div><div class="sets">${list.map(s => row(s, c.name)).join("") || `<p class="empty">empty for now — add sets from any set's page</p>`}</div></div>`;
+    }).join("");
+    return { where: "kept", html: `<section class="page">
+<div class="lab" style="margin-bottom:26px"><span class="cap">kept</span><span class="v" style="font-size:26px">the sets you've kept, and your crates</span></div>
+${going.length ? `<div class="lab sub"><span class="cap">carry on</span></div><div class="sets" style="margin-bottom:34px">${going.map(s => `<a class="set" href="#set-${SETS.indexOf(s)}" data-play="${SETS.indexOf(s)}" data-at="${MINE.pos[s.id]}"><span class="t"><span class="n">(${esc(s.n)})</span><span class="cap">${esc(s.artist)}</span></span><span class="s">from ${hms(MINE.pos[s.id])} of ${hms(s.secs)}</span></a>`).join("")}</div>` : ""}
+<div class="lab sub"><span class="cap">kept sets</span></div>
+<div class="sets" style="margin-bottom:40px">${kept.map(s => row(s)).join("") || `<p class="empty">press (keep) on any set to find it here</p>`}</div>
+${crates}
+<form id="newCrate" class="find" style="margin-top:34px"><span class="cap">new crate</span><input name="name" placeholder="sunday mornings, for the drive…" maxlength="40" autocomplete="off"><button class="cap">make</button></form>
+<p class="mute" style="max-width:560px;font-size:18px;margin-top:30px">Kept on this device for now. Once membership moves onto the site, your crates follow you everywhere.</p>
+</section>` };
+  },
+  notes() {
+    return { where: "the notebook", html: `<section class="page two">
+<div class="list">
+<div class="lab"><span class="cap">the notebook</span><span class="v big">notes left in the room</span></div>
+<p style="margin:0;max-width:520px;font-size:22px">A record that found you at the right time. A night on the rugs. Something you heard here and can't shake. Leave a few lines; we read every one before it goes up.</p>
+<form id="noteForm" class="note-form">
+<textarea name="text" rows="6" maxlength="700" placeholder="write here…" required></textarea>
+<div class="note-fields"><input name="about" maxlength="80" placeholder="about — a record, a set, a night"><input name="name" maxlength="40" placeholder="your name — optional"></div>
+<div class="links"><button type="submit">(leave the note)</button><span class="mute" id="noteSay" style="font-size:18px"></span></div>
+</form>
+</div>
+<div class="list notes" id="notesList"><p class="empty">(opening the notebook)</p></div>
+</section>` };
+  },
+  "notes-admin"() {
+    return { where: "the notebook · to read", html: `<section class="page"><div class="lab" style="margin-bottom:24px"><span class="cap">waiting to be read</span><span class="v" style="font-size:26px">approve or remove each note</span></div><div id="adminList"></div></section>` };
   },
   circle() {
     return { where: "the circle", html: `<section class="page two">
@@ -372,24 +575,28 @@ ${block("coming up", soon.map(e => `<a href="${esc(e.url)}">${esc(fmtDay(e.start
 };
 
 let route = "room";
-function go() {
-  const h = location.hash.slice(1) || "room";
+function go(stay) {
+  const h = location.hash.slice(1) || "room", y = scrollY;
+  if (!stay) crateOpen = false;
   const keep = /^shelf/.test(h) && route === "shelf" && $("#strip") ? $("#strip").scrollLeft : null;
-  const m = h.match(/^(sets|set|person|sound|shelf)-(.+)$/);
+  const m = h.match(/^(sets|set|person|sound|shelf|look)-(.+)$/);
   const name = m ? m[1] : h, arg = m ? m[2] : null;
   const v = (views[name] || views.room)(arg);
   route = views[name] ? name : "room";
   $("#view").innerHTML = v.html;
   $("#where").textContent = v.where;
-  document.querySelectorAll(".nav a").forEach(a => a.toggleAttribute("aria-current", a.getAttribute("href") === "#" + (route === "set" || route === "sound" ? "sets" : route === "shelf" ? "shelf" : route === "person" ? "people" : route === "mixes" ? "members" : route)));
+  document.querySelectorAll(".nav a").forEach(a => a.toggleAttribute("aria-current", a.getAttribute("href") === "#" + (route === "set" || route === "sound" || route === "look" ? "sets" : route === "shelf" ? "shelf" : route === "person" ? "people" : route === "mixes" ? "members" : route)));
   document.querySelectorAll(".nav a[aria-current]").forEach(a => a.setAttribute("aria-current", "page"));
   clearTimeout(cardTimer); card.classList.remove("on");
   $("#back").hidden = route === "room";
   if (route === "room") paintRug();
   const find = $("#find"); if (find) find.addEventListener("input", () => findSets(find.value));
-  if (keep !== null) { $("#strip").scrollLeft = keep; } else scrollTo(0, 0);
+  if (keep !== null) { $("#strip").scrollLeft = keep; } else scrollTo(0, stay ? y : 0);
   const strip = $("#strip"); if (strip) dragStrip(strip);
-  tick(); place();
+  if (route === "look" && find) { let q = ""; try { q = decodeURIComponent(arg); } catch (_) { q = arg; } find.value = q; findSets(q); }
+  if (route === "notes") loadNotes();
+  if (route === "notes-admin") adminNotes();
+  paintLight(); tick(); place();
 }
 function dragStrip(el) { // press and drag the row of records sideways
   let x0 = 0, s0 = 0, moved = false, down = false;
@@ -400,26 +607,101 @@ function dragStrip(el) { // press and drag the row of records sideways
   el.addEventListener("click", e => { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } }, true);
 }
 
-/* ---------- look for: filter every set as you type ---------- */
+/* ---------- look for: a forgiving search — close spellings count, so "stevie wander" finds Stevie Wonder ----------
+   (the same matching runs on the server for the full tracklists, in netlify/functions/tracklists.mjs) */
+const norm = s => String(s ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/&/g, " and ").replace(/[^a-z0-9]+/g, " ").trim();
+function lev(a, b, max) { // edit distance, giving up once it's past max
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i]; let low = i;
+    for (let j = 1; j <= b.length; j++) { cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); low = Math.min(low, cur[j]); }
+    if (low > max) return max + 1;
+    prev = cur;
+  }
+  return prev[b.length];
+}
+const slack = w => w.length <= 3 ? 0 : w.length <= 6 ? 1 : 2;
+function near(w, vocab) { // the words in vocab close enough to w: the same, starting with it, or a letter or two out
+  const out = new Map(), m = slack(w);
+  for (const v of vocab) {
+    if (v === w) out.set(v, 0);
+    else if (w.length >= 3 && v.startsWith(w)) out.set(v, .5);
+    else if (m) { const d = lev(w, v, m); if (d <= m) out.set(v, d); }
+  }
+  return out;
+}
+function fuzzy(q, docs) { // docs: [{ words: Set }] -> { hits, fixed }
+  const qs = norm(q).split(" ").filter(Boolean);
+  if (!qs.length) return { hits: [], fixed: null };
+  const vocab = new Set(); docs.forEach(d => d.words.forEach(w => vocab.add(w)));
+  const nears = qs.map(w => near(w, vocab));
+  const hits = docs.filter(d => nears.every(n => [...n.keys()].some(v => d.words.has(v))));
+  const fixed = qs.map((w, k) => { if (vocab.has(w) || !nears[k].size) return w; return [...nears[k]].sort((a, b) => a[1] - b[1])[0][0]; }).join(" ");
+  return { hits, fixed: fixed !== qs.join(" ") && hits.length ? fixed : null };
+}
+let SETDOCS = null;
+function setDocs() { // what each set can be found by: artist, sounds, mood, number, and its public tracks and the artists in it
+  if (SETDOCS) return SETDOCS;
+  const bySet = new Map();
+  Object.entries(TRACKS.artists || {}).forEach(([a, refs]) => refs.forEach(ref => { const s = setFor(...String(ref).split("|")); if (!s) return; if (!bySet.has(s)) bySet.set(s, []); bySet.get(s).push(a); }));
+  SETDOCS = SETS.map(s => {
+    const t = tracksFor(s);
+    const text = [s.artist, s.sounds, s.mood, s.tags.join(" "), s.n, ...(t ? t.first.map(x => x.a + " " + x.s) : []), ...(bySet.get(s) || [])].join(" ");
+    return { s, words: new Set(norm(text).split(" ").filter(Boolean)) };
+  });
+  return SETDOCS;
+}
 let findTimer = null, findSeq = 0;
 function findSets(q) {
-  q = q.trim().toLowerCase();
+  q = q.trim();
   const list = $("#setList"), pager = $("#pager"); if (!list) return;
   if (!q) { go(); const f = $("#find"); f && f.focus(); return; }
-  const local = SETS.filter(s => (s.artist + " " + s.sounds + " " + s.mood + " " + s.tags.join(" ") + " " + s.n).toLowerCase().includes(q));
-  const paint = (eps = [], posts = 0) => {
-    const extra = SETS.filter(s => eps.includes(s.n) && !local.includes(s));
-    const rows = local.map(s => setRow(s, SETS.indexOf(s))).concat(extra.map(s => setRow(s, SETS.indexOf(s), "in the tracklist")));
+  const { hits, fixed } = fuzzy(q, setDocs());
+  const local = hits.map(d => d.s);
+  const paint = (more = [], posts = 0, fixedThere = null) => {
+    const extra = [];
+    more.forEach(m => { const s = setFor(m.n, m.who); if (s && !local.includes(s) && !extra.some(e => e.s === s)) extra.push({ s, note: m.a ? "plays " + m.a + (m.s ? ", " + m.s : "") : "in the tracklist" }); });
+    const rows = local.map(s => setRow(s, SETS.indexOf(s))).concat(extra.map(e => setRow(e.s, SETS.indexOf(e.s), e.note)));
+    const meant = fixed || fixedThere;
     list.innerHTML = rows.length ? rows.join("") : `<p class="empty">nothing for “${esc(q)}” yet</p>`;
-    pager.innerHTML = `<span>${rows.length} found</span>${posts ? `<a href="#members">and ${posts} in the members' mixes</a>` : ""}`;
+    pager.innerHTML = `<span>${rows.length} found${meant ? ` · showing “${esc(meant)}”` : ""}</span>${posts ? `<a href="#members">and ${posts} in the members' mixes</a>` : ""}`;
   };
   paint();
   if (!LIVE) return;
   clearTimeout(findTimer);
   const mine = ++findSeq;
   findTimer = setTimeout(async () => {
-    try { const r = await getJSON("/.netlify/functions/patreon?q=" + encodeURIComponent(q)); if (mine === findSeq) paint(r.episodes || [], (r.posts || []).length); } catch (_) {}
+    try { const r = await getJSON("/.netlify/functions/tracklists?q=" + encodeURIComponent(q)); if (mine === findSeq) paint(r.tracks || [], (r.posts || []).length, r.fixed); } catch (_) {}
   }, 350);
+}
+
+/* ---------- the notebook: notes from listeners, read by us before they go up ---------- */
+const noteHTML = n => `<article class="note"><p>${esc(n.text).replace(/\n+/g, "<br>")}</p><span class="mute">${[n.name || "someone", n.place].filter(Boolean).map(esc).join(", ")}${n.about ? " · on " + esc(n.about) : ""}${n.at ? " · " + esc(fmtDate(n.at)) : ""}</span></article>`;
+async function loadNotes() {
+  const box = $("#notesList"); if (!box) return;
+  try { const r = await getJSON("/.netlify/functions/notes"); if (!$("#notesList")) return; box.innerHTML = (r.notes || []).map(noteHTML).join("") || `<p class="empty">no notes yet. Be the first.</p>`; }
+  catch (_) { box.innerHTML = `<p class="empty">the notebook opens once the site is live</p>`; }
+}
+async function sendNote(f) {
+  const say = $("#noteSay"), body = { text: f.text.value.trim(), about: f.about.value.trim(), name: f.name.value.trim() };
+  if (body.text.length < 10) { say.textContent = "a few more words, please"; return; }
+  say.textContent = "sending…";
+  try {
+    const r = await fetch("/.netlify/functions/notes", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    const j = await r.json().catch(() => ({}));
+    if (r.ok) { f.reset(); say.textContent = "thank you. We'll read it soon."; } else say.textContent = j.error || "that didn't send. Try again in a moment.";
+  } catch (_) { say.textContent = "that didn't send. Try again in a moment."; }
+}
+async function adminNotes() { // #notes-admin: for Reuben and Sami, with the UPLOADER_KEY
+  const box = $("#adminList"); if (!box) return;
+  let key = ""; try { key = sessionStorage.getItem("grounded-key") || ""; } catch (_) {}
+  if (!key) { box.innerHTML = `<form id="keyForm" class="find"><span class="cap">key</span><input name="key" type="password" autocomplete="off"><button class="cap">open</button></form>`; return; }
+  const call = (q, method = "GET") => fetch("/.netlify/functions/notes?" + q, { method, headers: { "x-key": key } }).then(r => r.ok ? r.json() : Promise.reject(r.status));
+  let r; try { r = await call("pending=1"); } catch (e) { try { sessionStorage.removeItem("grounded-key"); } catch (_) {} box.innerHTML = `<p class="empty">that key didn't open it</p>`; setTimeout(adminNotes, 1500); return; }
+  const row = (n, live) => `<div class="admin-note">${noteHTML(n)}<span class="links">${live ? "" : `<button data-ok="${n.id}">(approve)</button>`}<button data-rm="${n.id}">(remove)</button></span></div>`;
+  box.innerHTML = `<div class="lab sub"><span class="cap">waiting (${r.pending.length})</span></div>${r.pending.map(n => row(n)).join("") || `<p class="empty">nothing waiting</p>`}<div class="lab sub" style="margin-top:40px"><span class="cap">up in the notebook (${r.notes.length})</span></div>${r.notes.map(n => row(n, true)).join("")}`;
+  box.onclick = async e => { const b = e.target.closest("[data-ok],[data-rm]"); if (!b) return; b.textContent = "…"; try { await call(b.dataset.ok ? "approve=" + b.dataset.ok : "remove=" + b.dataset.rm, "POST"); } catch (_) {} adminNotes(); };
 }
 
 /* ---------- back: one step back through the pages, or up a level if arriving fresh ---------- */
@@ -437,10 +719,40 @@ document.addEventListener("click", e => {
 document.addEventListener("click", e => {
   if (e.target.closest("#ring")) { stillStart(); listenRoom(e); return; }
   if (!e.target.closest("#rug")) stillReset();
-  if (e.target.closest("[data-room]")) { e.preventDefault(); stillStart(); const r = roomAt(Date.now()); if (!start(r.set, r.off, true)) open(yt(r.set.id, r.off), "_blank", "noopener"); return; }
+  if (e.target.closest("[data-room]")) { e.preventDefault(); stillStart(); const r = roomAt(Date.now()); if (r.quiet && mode !== "link") { restInRoom(r); return; } if (!start(r.set, r.off, true)) open(yt(r.set.id, r.off), "_blank", "noopener"); return; }
   const p = e.target.closest("[data-play]");
-  if (p) { const s = SETS[+p.dataset.play]; e.preventDefault(); if (!start(s, 0, false)) open(yt(s.id), "_blank", "noopener"); }
+  if (p) { const s = SETS[+p.dataset.play], at = +p.dataset.at || 0; e.preventDefault(); if (!start(s, at, false, p.dataset.crate || null)) open(yt(s.id, at), "_blank", "noopener"); return; }
+  if (e.target.closest("[data-locked]")) { e.preventDefault(); openPop(); return; }
+  if (e.target.closest("#popClose") || e.target.id === "pop") { e.preventDefault(); closePop(); return; }
+  const keep = e.target.closest("[data-keep]");
+  if (keep) { e.preventDefault(); const id = keep.dataset.keep; MINE.kept = MINE.kept.includes(id) ? MINE.kept.filter(x => x !== id) : [id, ...MINE.kept]; saveMine(); go(true); return; }
+  const into = e.target.closest("[data-into]");
+  if (into) { e.preventDefault(); const c = MINE.crates.find(x => x.name === into.dataset.into), id = into.dataset.set; if (c) { c.ids = c.ids.includes(id) ? c.ids.filter(x => x !== id) : [...c.ids, id]; saveMine(); crateOpen = true; go(true); } return; }
+  const drop = e.target.closest("[data-drop-crate]");
+  if (drop) { e.preventDefault(); if (confirmDrop(drop)) { MINE.crates = MINE.crates.filter(x => x.name !== drop.dataset.dropCrate); saveMine(); go(true); } return; }
+  const out = e.target.closest("[data-out]");
+  if (out) { e.preventDefault(); const [name, id] = out.dataset.out.split("|"); const c = MINE.crates.find(x => x.name === name); if (c) { c.ids = c.ids.filter(x => x !== id); saveMine(); go(true); } return; }
 });
+// removing a crate asks once, in place: the first press turns the word into "(sure? press again)"
+function confirmDrop(el) { if (el.dataset.sure) return true; el.dataset.sure = "1"; el.textContent = "(sure? press again)"; setTimeout(() => { if (el.isConnected) { delete el.dataset.sure; el.textContent = "(remove crate)"; } }, 4000); return false; }
+document.addEventListener("submit", e => {
+  const f = e.target;
+  if (f.id === "newCrate") {
+    e.preventDefault();
+    const name = f.name.value.trim().slice(0, 40), id = f.dataset.set;
+    if (!name) return;
+    let c = MINE.crates.find(x => x.name.toLowerCase() === name.toLowerCase());
+    if (!c) { c = { name, ids: [] }; MINE.crates.push(c); }
+    if (id && !c.ids.includes(id)) c.ids.push(id);
+    saveMine(); crateOpen = !!id; go(true);
+  }
+  if (f.id === "noteForm") { e.preventDefault(); sendNote(f); }
+  if (f.id === "keyForm") { e.preventDefault(); try { sessionStorage.setItem("grounded-key", f.key.value.trim()); } catch (_) {} adminNotes(); }
+});
+/* the members' note: a small card over the page */
+function openPop() { $("#pop").hidden = false; $("#popClose").focus(); }
+function closePop() { $("#pop").hidden = true; }
+addEventListener("keydown", e => { if (e.key === "Escape" && !$("#pop").hidden) closePop(); });
 $("#barBtn").addEventListener("click", e => {
   if (mode === "loading") { e.preventDefault(); stillStart(); listenRoom(e); return; }
   if (mode !== "yt") { const r = roomAt(Date.now()); const a = document.createElement("a"); a.href = yt(r.set.id, r.off); a.target = "_blank"; a.rel = "noopener"; a.click(); return; }
@@ -449,26 +761,35 @@ $("#barBtn").addEventListener("click", e => {
 
 /* ---------- every second: move the room on ---------- */
 function paintBar() {
-  const r = roomAt(Date.now());
-  const s = playing && current && !current.room ? current.set : r.set;
+  const r = roomAt(Date.now()), own = playing && current && !current.room;
+  const s = own ? current.set : r.set;
+  const quietNow = !own && r.quiet;
   $("#barState").innerHTML = playing ? '<i class="dot"></i>listening' : '<i class="dot onair"></i>on air';
-  $("#barNow").textContent = s.artist + ", Grounded (" + s.n + ")";
-  const next = SETS[(r.i + 1) % SETS.length];
-  $("#barNext").textContent = "next, " + next.artist;
-  $("#barBtn").textContent = playing && player && player.getPlayerState && player.getPlayerState() === 1 ? "pause" : "listen";
+  $("#barNow").textContent = quietNow ? "a moment of quiet" : s.artist + ", Grounded (" + s.n + ")";
+  const next = quietNow ? r.set : (slotsAfter(r.at, 1)[0] || {}).set;
+  $("#barNext").textContent = next ? "next, " + next.artist + (quietNow ? " in " + hms(r.left) : "") : "";
+  $("#barBtn").textContent = playing && ((current && current.quiet) || (player && player.getPlayerState && player.getPlayerState() === 1)) ? "pause" : "listen";
+  document.body.classList.toggle("quiet", quietNow);
 }
+let roomKey = "";
 function tick() {
   if (!SETS.length) return;
   if (playing) place();
-  const r = roomAt(Date.now()), frac = r.off / r.set.secs;
-  $("#done").style.width = (frac * 100).toFixed(2) + "%";
+  const r = roomAt(Date.now()), frac = r.quiet ? 0 : r.off / r.len;
+  if (!(playing && current && !current.room)) $("#done").style.width = (frac * 100).toFixed(2) + "%";
+  else if (player && player.getCurrentTime) {
+    const t = player.getCurrentTime() || 0; $("#done").style.width = (t / current.set.secs * 100).toFixed(2) + "%";
+    if (t > 60 && Math.floor(t) % 10 === 0) { MINE.pos[current.set.id] = Math.floor(t); saveMine(); } // so you can carry on later
+  }
   paintBar();
   if (route === "room") {
     const arc = $("#arc"); if (arc) arc.setAttribute("stroke-dasharray", (1376 * frac).toFixed(1) + " 1376");
-    const pos = $("#rPos"); if (pos) pos.textContent = hms(r.off);
+    const pos = $("#rPos"); if (pos) pos.textContent = hms(r.quiet ? r.left : r.off);
     const ring = $("#ring"); if (ring) ring.href = yt(r.set.id, r.off);
-    if ($("#rLen") && $("#rLen").textContent !== hms(r.set.secs)) go(); // a new set has started
-    const say = $("#say"); if (say) say.textContent = stillFrom ? "(listening)" : "(press to listen)";
+    const key = (r.quiet ? "quiet-" : "") + r.at;
+    if (roomKey && key !== roomKey) { roomKey = key; go(true); return; } // a set has ended or begun
+    roomKey = key;
+    const say = $("#say"); if (say) say.textContent = r.quiet ? "(a moment of quiet)" : stillFrom ? "(listening)" : "(press to listen)";
     paintStill();
   }
 }
@@ -476,9 +797,12 @@ function tick() {
 /* ---------- start ---------- */
 async function getJSON(u) { const r = await fetch(u); if (!r.ok) throw new Error(u); return r.json(); }
 async function boot() {
-  [SETS, EVENTS, SHELF, PLAYED] = await Promise.all(["data/sets.json", "data/events.json", "data/shelf.json", "data/played.json"].map(getJSON));
+  let parts;
+  [SETS, EVENTS, SHELF, PLAYED, parts] = await Promise.all(["data/sets.json", "data/events.json", "data/shelf.json", "data/played.json", "data/dayparts.json"].map(getJSON));
+  Object.entries(parts.parts || {}).forEach(([id, p]) => { if (PARTS[p.part] !== undefined) DAYPARTS[id] = p.part; });
   // live additions, where the site's functions are running
-  const [latest, posts, tickets, stones] = await Promise.allSettled(["/.netlify/functions/latest", "/.netlify/functions/patreon", "/.netlify/functions/tickets", "/.netlify/functions/stones"].map(getJSON));
+  const [latest, posts, tickets, stones, tracks] = await Promise.allSettled(["/.netlify/functions/latest", "/.netlify/functions/patreon", "/.netlify/functions/tickets", "/.netlify/functions/stones", "/.netlify/functions/tracklists"].map(getJSON));
+  if (tracks.status === "fulfilled" && Array.isArray(tracks.value.sets)) TRACKS = tracks.value;
   if (stones.status === "fulfilled" && Array.isArray(stones.value.stones)) { STONES = stones.value.stones; STONES_LIVE = true; }
   if (latest.status === "fulfilled" && Array.isArray(latest.value)) { const known = new Set(SETS.map(s => s.id)); SETS = [...latest.value.filter(s => !known.has(s.id)), ...SETS]; }
   if (posts.status === "fulfilled" && Array.isArray(posts.value)) { POSTS = posts.value; LIVE = true; }
@@ -487,12 +811,13 @@ async function boot() {
     const mine = new Map(EVENTS.map(e => [String(e.url).split("/").pop(), e]));
     EVENTS = tickets.value.map(e => { const k = mine.get(String(e.url).split("/").pop()) || mine.get(String(e.id).replace(/^ev_/, "")); return k ? { ...e, ...k, start: e.start, about: e.about } : e; });
   }
-  TOTAL = SETS.reduce((a, s) => a + s.secs, 0);
+  WEEKS = new Map(); // the week's order depends on the full list of sets
   PEOPLE = buildPeople();
-  go(); setInterval(tick, 1000);
+  go(); setInterval(tick, 1000); setInterval(paintLight, 60 * 1000);
 }
 addEventListener("hashchange", () => { if (stepping) { stepping = false; depth = Math.max(0, depth - 1); } else depth++; go(); });
 addEventListener("resize", place);
+paintLight();
 loadYT();
 boot().catch(() => { $("#view").innerHTML = '<p class="empty">(the room could not open just now — try again in a moment)</p>'; });
 }
