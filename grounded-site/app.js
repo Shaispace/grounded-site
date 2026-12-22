@@ -413,6 +413,34 @@ document.addEventListener("click", e => {
 });
 document.addEventListener("keydown", e => { if (e.target.id === "rug" && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); leaveStone(.1 + Math.random() * .8, .25 + Math.random() * .5); } });
 
+/* ---------- who's here: one small dot beside "on air" for each person in the room right now, yours in orange.
+   Each open page makes up its own id and checks in once a minute; no cookies, nothing about the person. */
+const MEID = Math.random().toString(36).slice(2, 12), MEDOT = MEID.slice(0, 6);
+let HERE = { room: [], members: [] }, hereRoom = "";
+const hsh = s => [...s].reduce((a, c) => (Math.imul(a, 31) + c.charCodeAt(0)) >>> 0, 2166136261);
+async function checkIn(room, leave) {
+  try {
+    const r = await fetch("/.netlify/functions/here", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: MEID, room, leave: !!leave }), keepalive: true });
+    if (r.ok && !leave) { HERE[room] = (await r.json()).dots || []; paintHere(); }
+  } catch (_) {}
+}
+function paintHere() {
+  const box = $("#here"); if (!box) return;
+  const room = route === "members" ? "members" : "room";
+  const ids = [...(HERE[room] || []).filter(k => k !== MEDOT).slice(-47), MEDOT];
+  box.style.width = Math.min(96, 16 + ids.length * 4) + "px";
+  box.innerHTML = ids.map(k => { const h = hsh(k); return `<i${k === MEDOT ? ' class="me"' : ""} style="left:${(h % 997 / 9.97).toFixed(1)}%;top:${((h >>> 10) % 991 / 9.91).toFixed(1)}%;animation-delay:-${h % 11}s"></i>`; }).join("");
+  box.setAttribute("aria-label", ids.length === 1 ? "just you here" : ids.length + " people here");
+}
+function hereFollow() { // walking between the room and the members' room moves your dot with you
+  const room = route === "members" ? "members" : "room";
+  if (room !== hereRoom) { if (hereRoom) checkIn(hereRoom, true); hereRoom = room; checkIn(room); }
+  paintHere();
+}
+setInterval(() => { if (hereRoom && !document.hidden) checkIn(hereRoom); }, 60 * 1000);
+addEventListener("pagehide", () => { if (hereRoom) checkIn(hereRoom, true); });
+const hereBox = '<span class="here" id="here" role="img" aria-label="people here"></span>';
+
 /* ---------- tracklists: one word on each set page; members see the tracks, everyone else a note about membership ---------- */
 // which of our sets a Patreon post means: by number, and by the first word of the artist's name when two share a number
 function setFor(n, who) {
@@ -458,7 +486,11 @@ async function loadMixes() { try { const r = await getJSON("/.netlify/functions/
 const mixById = id => MIXES.find(m => m.id === id);
 const mixWho = title => String(title).split("|")[0].replace(/\s+(grounded live|listening session|guest mix).*$/i, "").trim() || String(title); // "Lovie Grounded Live Session" -> "Lovie"
 const mixRow = m => { const on = MIXNOW && MIXNOW.mix.id === m.id;
-  return `<div class="mix${on ? " on" : ""}"><button class="mplay" data-mix="${esc(m.id)}" aria-label="Play ${esc(m.title)}">${on ? "(playing)" : m.here ? "(play)" : "(on patreon)"}</button><span class="mt"><span class="cap">${esc(m.kind)}${m.date ? " · " + esc(fmtDate(m.date)) : ""}${m.secs ? " · " + Math.round(m.secs / 60) + " min" : ""}</span><span class="v">${esc(m.title)}</span>${m.about ? `<span class="m">${esc(m.about)}</span>` : ""}</span></div>`; };
+  return `<div class="mix${on ? " on" : ""}"><button class="mplay" data-mix="${esc(m.id)}" aria-label="Play ${esc(m.title)}">${on ? "(playing)" : m.here ? "(play)" : "(on patreon)"}</button><span class="mt"><span class="cap">${esc(m.kind)}${m.date ? " · " + esc(fmtDate(m.date)) : ""}${m.secs ? " · " + Math.round(m.secs / 60) + " min" : ""}</span><span class="v">${esc(m.title)}</span>${m.about ? `<span class="m">${esc(m.about)}</span>` : ""}${(m.genres || []).length || m.count ? `<span class="m mtags">${(m.genres || []).map(g => `<button data-mixtag="${esc(g)}">${esc(g)}</button>`).join("")}${m.count ? `<button class="mtl" data-mixtl="${esc(m.id)}">(tracklist)</button>` : ""}</span>` : ""}</span></div>`; };
+function showMixTracklist(m) { // members see every track, and pressing a time plays the mix from there
+  if (!m.tracks) { openPop("for members", `<p>The tracklist for ${esc(mixWho(m.title))}'s session${m.count ? ", all " + (m.count < 60 ? word(m.count) : m.count) + " tracks," : ""} is for members. Sign in with Patreon if you're one already.</p>`, true); return; }
+  openPop("tracklist", `<p>${esc(m.title)}</p><ol class="tl">${m.tracks.map(x => `<li>${x.t != null && m.key ? `<button class="ts" data-mixat="${x.t}" data-mixid="${esc(m.id)}">${hms(x.t)}</button>` : x.t != null ? `<span class="ts">${hms(x.t)}</span>` : `<span class="ts"></span>`}<span>${esc(x.a)}, <span class="song">${esc(x.s)}</span></span></li>`).join("")}</ol>`, false);
+}
 /* everything the members' room can play: the mixes that play here, and every Grounded set from YouTube */
 const roomPool = () => [...MIXES.filter(m => m.here && m.secs > 60),
   ...SETS.map(s => ({ id: "yt-" + s.id, title: s.artist + ", Grounded (" + s.n + ")", who: s.artist, kind: "grounded set", secs: s.secs, date: s.date, set: s, here: true }))];
@@ -492,7 +524,27 @@ function mixSlotsAfter(t, n) {
 }
 /* the Mixcloud player sits small above the playbar; the room's YouTube player stops while a mix plays */
 let MIXNOW = null, mixWidget = null, mixApi = null;
-document.body.insertAdjacentHTML("beforeend", '<div class="mixdock" id="mixdock" hidden><div class="mixdock-top"><span class="cap" id="mixWhat"></span><button id="mixClose">(close)</button></div><div id="mixFrame"></div></div>');
+document.body.insertAdjacentHTML("beforeend", '<div class="mixdock" id="mixdock" hidden><div class="grip" title="drag to move"><i></i></div><div class="mixdock-top"><span class="cap" id="mixWhat"></span><button id="mixClose">(close)</button></div><div id="mixFrame"></div></div>');
+/* the Mixcloud player can be dragged anywhere by its handle, like the small video, and stays where you leave it */
+let MDOCK = null; try { MDOCK = JSON.parse(localStorage.getItem("grounded-mixdock") || "null"); } catch (_) {}
+function placeDock() {
+  const d = $("#mixdock"); if (!d || d.hidden || !MDOCK) return;
+  const maxX = innerWidth - d.offsetWidth - 8, maxY = innerHeight - 56 - d.offsetHeight - 8;
+  Object.assign(d.style, { left: Math.min(maxX, Math.max(8, MDOCK.x * maxX)) + "px", top: Math.min(maxY, Math.max(24, MDOCK.y * maxY)) + "px", bottom: "auto" });
+}
+{
+  const d = $("#mixdock"), grip = d.querySelector(".grip"); let from = null;
+  grip.addEventListener("pointerdown", e => { e.preventDefault(); grip.setPointerCapture(e.pointerId); d.classList.add("dragging"); const r = d.getBoundingClientRect(); from = { x: e.clientX - r.left, y: e.clientY - r.top }; Object.assign(d.style, { left: r.left + "px", top: r.top + "px", bottom: "auto" }); });
+  grip.addEventListener("pointermove", e => { if (!from) return; d.style.left = (e.clientX - from.x) + "px"; d.style.top = (e.clientY - from.y) + "px"; });
+  const done = () => {
+    if (!from) return; from = null; d.classList.remove("dragging");
+    const r = d.getBoundingClientRect(), maxX = innerWidth - d.offsetWidth - 8, maxY = innerHeight - 56 - d.offsetHeight - 8;
+    MDOCK = { x: Math.min(1, Math.max(0, r.left / maxX)), y: Math.min(1, Math.max(0, r.top / maxY)) };
+    try { localStorage.setItem("grounded-mixdock", JSON.stringify(MDOCK)); } catch (_) {}
+    placeDock();
+  };
+  grip.addEventListener("pointerup", done); grip.addEventListener("pointercancel", done);
+}
 const mixcloudApi = () => mixApi || (mixApi = new Promise((ok, no) => { const s = document.createElement("script"); s.src = "https://widget.mixcloud.com/media/js/widgetApi.js"; s.onload = () => ok(window.Mixcloud); s.onerror = no; document.head.appendChild(s); }));
 async function playMix(m, at, room) {
   if (!m || !m.key) return;
@@ -502,7 +554,7 @@ async function playMix(m, at, room) {
   MIXNOW = { mix: m, room, paused: false, pos: at || 0 }; mixWidget = null;
   $("#mixWhat").textContent = (room ? "the members' room · " : "") + m.title;
   $("#mixFrame").innerHTML = `<iframe id="mixIframe" title="${esc(m.title)} on Mixcloud" width="100%" height="60" frameborder="0" allow="autoplay" src="https://player-widget.mixcloud.com/widget/iframe/?hide_cover=1&mini=1&light=1&hide_artwork=1&autoplay=1&feed=${encodeURIComponent(m.key)}"></iframe>`;
-  $("#mixdock").hidden = false;
+  $("#mixdock").hidden = false; placeDock();
   paintBar(); if (route === "members") go(true);
   try {
     const MC = await mixcloudApi(), w = MC.PlayerWidget($("#mixIframe"));
@@ -545,7 +597,7 @@ function findMixes(q) {
   const list = $("#mixList"), say = $("#mixSay"); if (!list) return;
   const shown = MIXES.filter(m => mixKind === "all" || m.kind === mixKind);
   if (!q) { list.innerHTML = shown.map(mixRow).join(""); say.textContent = MIXES.filter(m => m.here).length + " of " + MIXES.length + " play here · the rest are still on Patreon"; return; }
-  const { hits, fixed } = fuzzy(q, shown.map(m => ({ m, words: new Set(norm([m.title, m.kind, ...(m.artists || [])].join(" ")).split(" ").filter(Boolean)) })));
+  const { hits, fixed } = fuzzy(q, shown.map(m => ({ m, words: new Set(norm([m.title, m.kind, ...(m.genres || []), ...(m.artists || [])].join(" ")).split(" ").filter(Boolean)) })));
   const local = hits.map(d => d.m);
   const paint = (ids = [], fixedThere = null) => {
     const rows = local.concat(shown.filter(m => ids.includes(m.id) && !local.includes(m)));
@@ -581,7 +633,7 @@ const views = {
   room() {
     const r = roomAt(Date.now()), q = r.quiet;
     return { where: "the room (" + (q ? "quiet" : r.set.n) + ")", html: `<section class="page room${q ? " is-quiet" : ""}">
-<div class="lab date"><span class="cap"><i class="dot onair"></i>grounded radio · on air</span><span class="v">every set, back to back, all day and all night<br>from Shai Space, Peckham</span><span class="v mute phase" id="phaseSay"></span></div>
+<div class="lab date"><span class="cap"><i class="dot onair"></i>grounded radio · on air${hereBox}</span><span class="v">every set, back to back, all day and all night<br>from Shai Space, Peckham</span><span class="v mute phase" id="phaseSay"></span></div>
 <div class="left">
 <div class="lab"><span class="cap">${q ? "a moment of quiet, then" : "listening with"}</span><span class="v name">${personLink(r.set.artist)}</span></div>
 <div class="lab" style="margin-left:clamp(20px,4vw,60px)"><span class="cap" id="rSounds">${esc(r.set.sounds)}</span><span class="line">${q ? `<span>begins in</span><i></i><span id="rPos">${hms(r.left)}</span>` : `<span id="rPos">${hms(r.off)}</span><i></i><span id="rLen">${hms(r.len)}</span>`}</span></div>
@@ -620,7 +672,7 @@ const views = {
     const first = ME.member && ME.name ? esc(String(ME.name).trim().split(/\s+/)[0]) : "";
     const join = `<button data-signin>(sign in with patreon)</button> <a href="https://www.patreon.com/cw/ShaiSpace1" data-window>(become a member)</a>`;
     return { where: "members", html: `<section class="page room members-room">
-<div class="lab date"><span class="cap"><i class="dot onair"></i>${first ? "welcome back, " + first : "for members"} · the members' room</span><span class="v">every grounded set, session and guest mix, back to back, all day and all night<br>recorded in the room at Shai</span><span class="v mute phase" id="phaseSay"></span></div>
+<div class="lab date"><span class="cap"><i class="dot onair"></i>${first ? "welcome back, " + first : "for members"} · the members' room${hereBox}</span><span class="v">every grounded set, session and guest mix, back to back, all day and all night<br>recorded in the room at Shai</span><span class="v mute phase" id="phaseSay"></span></div>
 ${now ? `<div class="left">
 <div class="lab"><span class="cap">listening with</span><span class="v name">${esc(roomName(now))}</span></div>
 <div class="lab" style="margin-left:clamp(20px,4vw,60px)"><span class="cap">${esc(now.kind)}${now.date ? " · " + esc(fmtDate(now.date)) : ""}</span><span class="line"><span id="mPos">${hms(off)}</span><i></i><span>${hms(now.secs)}</span></span></div>
@@ -790,7 +842,7 @@ function go(stay) {
   if ((route === "members") !== document.documentElement.classList.contains("in-members")) { // walking into or out of the members' room: the light changes over a second, not a minute
     const h = document.documentElement; h.classList.add("swap"); h.classList.toggle("in-members", route === "members"); setTimeout(() => h.classList.remove("swap"), 1600);
   }
-  paintLight(); tick(); place();
+  paintLight(); tick(); place(); hereFollow();
 }
 function dragStrip(el) { // press and drag the row of records sideways
   let x0 = 0, s0 = 0, moved = false, down = false;
@@ -930,6 +982,13 @@ document.addEventListener("click", e => {
     if (MIXNOW && MIXNOW.mix === m && mixWidget) { mixWidget.togglePlay(); return; }
     playMix(m, 0, false); return; }
   if (e.target.closest("[data-mixroom]")) { e.preventDefault(); listenMixRoom(); return; }
+  const mtl = e.target.closest("[data-mixtl]");
+  if (mtl) { e.preventDefault(); const m = mixById(mtl.dataset.mixtl); if (m) showMixTracklist(m); return; }
+  const mat = e.target.closest("[data-mixat]");
+  if (mat) { e.preventDefault(); const m = mixById(mat.dataset.mixid), at = +mat.dataset.mixat; closePop();
+    if (MIXNOW && MIXNOW.mix === m && mixWidget) mixWidget.seek(at); else playMix(m, at, false); return; }
+  const mtag = e.target.closest("[data-mixtag]");
+  if (mtag) { e.preventDefault(); const f = $("#mfind"); if (f) { f.value = mtag.dataset.mixtag; findMixes(f.value); f.scrollIntoView({ block: "center", behavior: "smooth" }); } return; }
   const mk = e.target.closest("[data-mixkind]");
   if (mk) { e.preventDefault(); mixKind = mk.dataset.mixkind; go(true); return; }
   if (e.target.closest("#mixClose")) { e.preventDefault(); stopMix(); return; }
@@ -1057,7 +1116,7 @@ async function boot() {
   go(); setInterval(tick, 1000); setInterval(paintLight, 60 * 1000);
 }
 addEventListener("hashchange", () => { if (stepping) { stepping = false; depth = Math.max(0, depth - 1); } else depth++; go(); });
-addEventListener("resize", place);
+addEventListener("resize", () => { place(); placeDock(); });
 paintLight();
 loadYT();
 boot().catch(() => { $("#view").innerHTML = '<p class="empty">(the room could not open just now — try again in a moment)</p>'; });
