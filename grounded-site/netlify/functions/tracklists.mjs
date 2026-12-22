@@ -1,8 +1,8 @@
 // Tracklists for every Grounded set and listening session, read from Shai Space's Patreon posts.
 //
-// GET /.netlify/functions/tracklists            -> for the site: each set's first five tracks, how many there are,
-//                                                  and which artists turn up in which sets (names only)
-// GET /.netlify/functions/tracklists?q=words     -> sets whose full tracklists match, forgiving of spelling
+// GET /.netlify/functions/tracklists            -> for the site: how many tracks each set has, and which artists
+//                                                  turn up in which sets (names only); the tracks stay private
+// GET /.netlify/functions/tracklists?q=words     -> which sets' tracklists match, forgiving of spelling
 //                                                  ("stevie wander" finds Stevie Wonder)
 // GET /.netlify/functions/tracklists?export=csv  -> every tracklist in full as a spreadsheet; needs the
 //                                                  UPLOADER_KEY (as ?key= or an x-key header)
@@ -98,14 +98,14 @@ export default async (req) => {
       data.sessions.forEach(s => s.tracks.forEach(t => docs.push({ post: s.url, words: new Set(norm(t.a + " " + t.s).split(" ")) })));
       const { hits, fixed } = search(q.get("q"), docs);
       const seen = new Set(), tracks = [];
-      for (const h of hits) if (h.n && !seen.has(h.n + h.who) && tracks.length < 60) { seen.add(h.n + h.who); tracks.push({ n: h.n, who: h.who, a: h.a, s: h.s }); }
+      for (const h of hits) if (h.n && !seen.has(h.n + h.who) && tracks.length < 60) { seen.add(h.n + h.who); tracks.push({ n: h.n, who: h.who }); }
       return Response.json({ tracks, posts: [...new Set(hits.filter(h => h.post).map(h => h.post))], fixed });
     }
 
-    // the public view: five tracks each, a count, and who turns up where
+    // the public view: a count for each set, and who turns up where
     const artists = {};
     data.sets.forEach(s => s.tracks.forEach(t => { (artists[t.a] = artists[t.a] || []).includes(s.n + "|" + s.who) || artists[t.a].push(s.n + "|" + s.who); }));
-    const pub = s => ({ n: s.n, who: s.who, title: s.title, url: s.url, count: s.tracks.length, first: s.tracks.slice(0, 5) });
+    const pub = s => ({ n: s.n, who: s.who, title: s.title, url: s.url, count: s.tracks.length });
     return new Response(JSON.stringify({
       sets: data.sets.map(pub),
       sessions: data.sessions.map(s => ({ title: s.title, url: s.url, count: s.tracks.length })),
