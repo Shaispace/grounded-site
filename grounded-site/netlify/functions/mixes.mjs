@@ -33,7 +33,7 @@ async function lengthOf(store, key, known) {
 }
 
 async function build(store) {
-  const cached = await store.get("mixes-v2", { type: "json" });
+  const cached = await store.get("mixes-v3", { type: "json" });
   if (cached && Date.now() - cached.at < HOUR) return cached;
   try {
     const posts = await everyPost(store);
@@ -66,7 +66,7 @@ async function build(store) {
     mixes.sort((x, y) => String(y.date).localeCompare(String(x.date)));
     await store.setJSON("mixcloud-lengths", known);
     const data = { at: Date.now(), mixes };
-    await store.setJSON("mixes-v2", data);
+    await store.setJSON("mixes-v3", data);
     return data;
   } catch (e) {
     if (cached) return cached;
@@ -109,7 +109,7 @@ export default async (req) => {
     }
     const m = memberFrom(req), member = !!m;
     return Response.json({
-      member,
+      v: 3, member,
       mixes: mixes.map(x => ({ id: x.id, title: x.title, date: x.date, kind: x.kind, url: x.url, secs: x.secs, count: x.count,
         here: !!x.key, ...(member ? { key: x.key, picture: x.picture, artists: x.artists, about: x.about } : {}) }))
     }, { headers: { "cache-control": "private, no-store" } });
