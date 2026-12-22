@@ -429,7 +429,6 @@ function paintHere() {
   const box = $("#here"); if (!box) return;
   const room = route === "members" ? "members" : "room";
   const ids = [...(HERE[room] || []).filter(k => k !== MEDOT).slice(-47), MEDOT];
-  box.style.width = Math.min(96, 16 + ids.length * 4) + "px";
   box.innerHTML = ids.map(k => { const h = hsh(k); return `<i${k === MEDOT ? ' class="me"' : ""} style="left:${(h % 997 / 9.97).toFixed(1)}%;top:${((h >>> 10) % 991 / 9.91).toFixed(1)}%;animation-delay:-${h % 11}s"></i>`; }).join("");
   box.setAttribute("aria-label", ids.length === 1 ? "just you here" : ids.length + " people here");
 }
@@ -440,7 +439,7 @@ function hereFollow() { // walking between the room and the members' room moves 
 }
 setInterval(() => { if (hereRoom && !document.hidden) checkIn(hereRoom); }, 60 * 1000);
 addEventListener("pagehide", () => { if (hereRoom) checkIn(hereRoom, true); });
-const hereBox = '<span class="here" id="here" role="img" aria-label="people here"></span>';
+{ const top = document.querySelector(".top"); if (top) top.insertAdjacentHTML("beforeend", '<span class="here in-bar" id="here" role="img" aria-label="people here"></span>'); } // under the page's name, in the top bar
 
 /* ---------- tracklists: one word on each set page; members see the tracks, everyone else a note about membership ---------- */
 // which of our sets a Patreon post means: by number, and by the first word of the artist's name when two share a number
@@ -482,7 +481,9 @@ function crateMenu(s) {
 }
 
 /* ---------- the members' mixes: sessions and guest mixes from Patreon, played here through Mixcloud ---------- */
-let MIXES = [], mixKind = "all";
+let MIXES = [], mixKind = "all", mixSound = "", mixQ = "";
+const inMixSound = (m, snd) => !snd || (snd.newest ? MIXES.indexOf(m) < snd.newest : snd.re.test((m.genres || []).join(" ") + " " + m.title + " " + (m.about || "")));
+const mixShown = () => MIXES.filter(m => (mixKind === "all" || m.kind === mixKind) && inMixSound(m, SOUNDS.find(x => x.slug === mixSound)));
 async function loadMixes() { try { const r = await getJSON("/.netlify/functions/mixes"); MIXES = Array.isArray(r.mixes) ? r.mixes : []; MWEEKS = new Map(); } catch (_) {} }
 const mixById = id => MIXES.find(m => m.id === id);
 const mixWho = title => String(title).split("|")[0].replace(/\s+(grounded live|listening session|guest mix).*$/i, "").trim() || String(title); // "Lovie Grounded Live Session" -> "Lovie"
@@ -554,7 +555,7 @@ async function playMix(m, at, room) {
   playing = false; current = null; THEATRE = false; stillFrom = null; place();
   MIXNOW = { mix: m, room, paused: false, pos: at || 0 }; mixWidget = null;
   $("#mixWhat").textContent = (room ? "the members' room · " : "") + m.title;
-  $("#mixFrame").innerHTML = `<iframe id="mixIframe" title="${esc(m.title)} on Mixcloud" width="100%" height="60" frameborder="0" allow="autoplay" src="https://player-widget.mixcloud.com/widget/iframe/?hide_cover=1&mini=1&light=1&hide_artwork=1&autoplay=1&feed=${encodeURIComponent(m.key)}"></iframe>`;
+  $("#mixFrame").innerHTML = `<iframe id="mixIframe" title="${esc(m.title)} on Mixcloud" width="100%" height="60" frameborder="0" allow="autoplay" src="https://player-widget.mixcloud.com/widget/iframe/?hide_cover=1&mini=1&light=1&hide_artwork=1${at > 5 ? "" : "&autoplay=1"}&feed=${encodeURIComponent(m.key)}"></iframe>`;
   $("#mixdock").hidden = false; placeDock();
   paintBar(); if (route === "members") go(true);
   try {
@@ -566,6 +567,7 @@ async function playMix(m, at, room) {
     w.events.pause.on(() => { if (MIXNOW) { MIXNOW.paused = true; paintBar(); } });
     w.events.play.on(() => { if (MIXNOW) { MIXNOW.paused = false; paintBar(); } });
     w.events.progress.on(pos => { if (MIXNOW && MIXNOW.mix === m) MIXNOW.pos = pos; });
+    if (at > 5) try { await w.setVolume(0); } catch (_) {} // joining partway: silent until it has jumped, so the start never plays
     await w.play();
     // Mixcloud ignores a jump made before the sound has started, so keep asking until it lands where the room is
     if (at > 5) { const t0 = Date.now();
@@ -574,7 +576,8 @@ async function playMix(m, at, room) {
         await new Promise(ok => setTimeout(ok, 700));
         let pos = 0; try { pos = await w.getPosition(); } catch (_) {}
         if (Math.abs(pos - want) < 10) break;
-      } }
+      }
+      try { await w.setVolume(1); } catch (_) {} }
   } catch (_) {}
 }
 function mixEnded(m) {
@@ -617,9 +620,9 @@ let mfindTimer = null, mfindSeq = 0;
 function findMixes(q) {
   q = q.trim();
   const list = $("#mixList"), say = $("#mixSay"); if (!list) return;
-  const shown = MIXES.filter(m => mixKind === "all" || m.kind === mixKind);
+  const shown = mixShown(); mixQ = q;
   if (!q) { list.innerHTML = shown.map(mixRow).join(""); say.textContent = MIXES.filter(m => m.here).length + " of " + MIXES.length + " play here · the rest are still on Patreon"; return; }
-  const { hits, fixed } = fuzzy(q, shown.map(m => ({ m, words: new Set(norm([m.title, m.kind, ...(m.genres || []), ...(m.artists || [])].join(" ")).split(" ").filter(Boolean)) })));
+  const { hits, fixed } = fuzzy(q, shown.map(m => ({ m, words: new Set(norm([m.title, m.kind, m.about, ...(m.genres || []), ...(m.artists || []), ...(m.tracks || []).map(t => t.a + " " + t.s)].join(" ")).split(" ").filter(Boolean)) })));
   const local = hits.map(d => d.m);
   const paint = (ids = [], fixedThere = null) => {
     const rows = local.concat(shown.filter(m => ids.includes(m.id) && !local.includes(m)));
@@ -655,8 +658,9 @@ const views = {
   room() {
     const r = roomAt(Date.now()), q = r.quiet;
     return { where: "the room (" + (q ? "quiet" : r.set.n) + ")", html: `<section class="page room${q ? " is-quiet" : ""}">
-<div class="lab date"><span class="cap"><i class="dot onair"></i>grounded radio · on air${hereBox}</span><span class="v">every set, back to back, all day and all night<br>from Shai Space, Peckham</span><span class="v mute phase" id="phaseSay"></span></div>
+<div class="onair-head"><span class="cap"><i class="dot onair"></i>grounded radio · on air</span></div>
 <div class="left">
+<div class="lab blurb"><span class="v">every set, back to back, all day and all night<br>from Shai Space, Peckham</span><span class="v mute phase" id="phaseSay"></span></div>
 <div class="lab"><span class="cap">${q ? "a moment of quiet, then" : "listening with"}</span><span class="v name">${personLink(r.set.artist)}</span></div>
 <div class="lab" style="margin-left:clamp(20px,4vw,60px)"><span class="cap" id="rSounds">${esc(r.set.sounds)}</span><span class="line">${q ? `<span>begins in</span><i></i><span id="rPos">${hms(r.left)}</span>` : `<span id="rPos">${hms(r.off)}</span><i></i><span id="rLen">${hms(r.len)}</span>`}</span></div>
 <figure style="margin:0 0 0 clamp(20px,4vw,60px)"><button class="stillbtn" data-room aria-label="Listen in to the room"><img class="still" data-slot="${r.set.id}" src="${thumb(r.set.id)}" alt="${esc(r.set.artist)} at the decks for Grounded"><span class="playring">(${q ? "wait" : "play"})</span></button><figcaption class="cap-note">(${q ? "next" : "now"}) <a href="#set-${r.i}">${esc(r.set.artist)}, filmed at Shai</a>${q ? "" : ' <button class="wide-only" data-theatre="room">(watch bigger)</button>'}</figcaption></figure>
@@ -687,15 +691,16 @@ const views = {
   sound(arg) { return views.sets(arg, true); },
   mixes() { return views.members(); },
   members() { // the members' room: the home page's twin, in a rose light, with the member's own name
-    const r = mixRoomAt(Date.now()), inRoom = inMroom(), all = MIXES.filter(m => mixKind === "all" || m.kind === mixKind);
+    const r = mixRoomAt(Date.now()), inRoom = inMroom(), all = mixShown();
     const kinds = ["all", ...new Set(MIXES.map(m => m.kind))];
     const now = MIXNOW && MIXNOW.room ? MIXNOW.mix : r && r.mix, full = now && (mixById(now.id) || now), off = mroomPos(r);
     const pic = now && (now.set ? thumb(now.set.id) : full.picture); // a set's own still, or the picture in the Patreon post; never Mixcloud's
     const first = ME.member && ME.name ? esc(String(ME.name).trim().split(/\s+/)[0]) : "";
     const join = `<button data-signin>(sign in with patreon)</button> <a href="https://www.patreon.com/cw/ShaiSpace1" data-window>(become a member)</a>`;
     return { where: "members", html: `<section class="page room members-room">
-<div class="lab date"><span class="cap"><i class="dot onair"></i>${first ? "welcome back, " + first : "for members"} · the members' room${hereBox}</span><span class="v">every grounded set, session and guest mix, back to back, all day and all night<br>recorded in the room at Shai</span><span class="v mute phase" id="phaseSay"></span></div>
+<div class="onair-head"><span class="cap"><i class="dot onair"></i>${first ? "welcome back, " + first : "for members"} · the members' room</span></div>
 ${now ? `<div class="left">
+<div class="lab blurb"><span class="v">every grounded set, session and guest mix<br>back to back, all day and all night</span><span class="v mute phase" id="phaseSay"></span></div>
 <div class="lab"><span class="cap">listening with</span><span class="v name">${esc(roomName(now))}</span></div>
 <div class="lab" style="margin-left:clamp(20px,4vw,60px)"><span class="cap">${esc(now.kind)}${now.date ? " · " + esc(fmtDate(now.date)) : ""}</span><span class="line"><span id="mPos">${hms(off)}</span><i></i><span>${hms(now.secs)}</span></span><span class="v mtrack" id="mTrack">${esc(nowTrack(now, off))}</span></div>
 ${pic ? `<figure style="margin:0 0 0 clamp(20px,4vw,60px)"><button class="stillbtn" data-mixroom aria-label="Listen in to the members' room"><img class="still"${now.set ? ` data-slot="${now.set.id}"` : ""} src="${esc(pic)}" alt="${esc(now.title)}"><span class="playring">(${inRoom ? "listening" : "play"})</span></button><figcaption class="cap-note">(now) ${esc(now.title)}</figcaption></figure>` : `<p class="cap-note" style="margin:0 0 0 clamp(20px,4vw,60px)">(now) ${esc(now.title)}</p>`}
@@ -708,6 +713,7 @@ ${pic ? `<figure style="margin:0 0 0 clamp(20px,4vw,60px)"><button class="stillb
 <div class="rug-wrap mlist">
 <label class="find big"><span class="cap">look for</span><input id="mfind" type="search" placeholder="an artist, a track, a session…" autocomplete="off"></label>
 <div class="sounds">${kinds.map(k => `<button data-mixkind="${esc(k)}"${k === mixKind ? " aria-current=page" : ""}>${esc(k === "all" ? "everything" : k.replace(/mix$/, "mixe") + "s")}</button>`).join("")}</div>
+<div class="sounds"><span class="mute">or by sound</span>${SOUNDS.map(x => `<button data-mixsound="${x.slug}"${x.slug === mixSound ? " aria-current=page" : ""}>${esc(x.name)}</button>`).join("")}</div>
 <div class="mixes" id="mixList">${all.map(mixRow).join("") || `<p class="empty">(no members' mixes yet)</p>`}</div>
 <p class="mute foot-note" id="mixSay">${MIXES.filter(m => m.here).length} of ${MIXES.length} play here · the rest are still on Patreon${ME.member ? ` · <button data-signout>(sign out)</button>` : ""}</p>
 </div>
@@ -855,7 +861,7 @@ function go(stay) {
   $("#back").hidden = route === "room";
   if (route === "room") paintRug();
   const find = $("#find"); if (find) find.addEventListener("input", () => findSets(find.value));
-  const mfind = $("#mfind"); if (mfind) mfind.addEventListener("input", () => findMixes(mfind.value));
+  const mfind = $("#mfind"); if (mfind) { mfind.addEventListener("input", () => findMixes(mfind.value)); if (mixQ) { mfind.value = mixQ; findMixes(mixQ); } } // a search survives the page redrawing
   if (keep !== null) { $("#strip").scrollLeft = keep; } else scrollTo(0, stay ? y : 0);
   const strip = $("#strip"); if (strip) dragStrip(strip);
   if (route === "look" && find) { let q = ""; try { q = decodeURIComponent(arg); } catch (_) { q = arg; } find.value = q; findSets(q); }
@@ -1013,6 +1019,8 @@ document.addEventListener("click", e => {
   if (mtag) { e.preventDefault(); const f = $("#mfind"); if (f) { f.value = mtag.dataset.mixtag; findMixes(f.value); f.scrollIntoView({ block: "center", behavior: "smooth" }); } return; }
   const mk = e.target.closest("[data-mixkind]");
   if (mk) { e.preventDefault(); mixKind = mk.dataset.mixkind; go(true); return; }
+  const ms = e.target.closest("[data-mixsound]");
+  if (ms) { e.preventDefault(); mixSound = mixSound === ms.dataset.mixsound ? "" : ms.dataset.mixsound; go(true); return; }
   if (e.target.closest("#mixClose")) { e.preventDefault(); stopMix(); return; }
   if (e.target.closest("#veilClose")) { e.preventDefault(); theatre(false); return; }
   if (e.target.closest("[data-signin]")) { e.preventDefault(); patreonWindow("/.netlify/functions/member?login"); return; }
