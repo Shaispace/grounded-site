@@ -36,16 +36,20 @@ async function lengthOf(store, key, known) {
 
 // Every upload on the connected Mixcloud account, private ones included, so mixes match by title without any links typed in.
 const same = t => String(t || "").toLowerCase().replace(/\s*\|\s*tracklist\s*$/i, "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+let LAST = { token: false, status: 0, user: "" }; // what the last look at Mixcloud found, for ?status
 async function uploads(store) {
   const token = await mcToken(store);
+  LAST = { token: !!token, status: 0, user: "" };
   if (!token) return new Map();
   const out = new Map();
   let url = "https://api.mixcloud.com/me/cloudcasts/?limit=100&access_token=" + encodeURIComponent(token);
   try {
     for (let n = 0; url && n < 10; n++) {
       const r = await fetch(url, { signal: AbortSignal.timeout(8000) });
+      LAST.status = r.status;
       if (!r.ok) break;
       const j = await r.json();
+      if (j.data && j.data[0] && j.data[0].user) LAST.user = j.data[0].user.username;
       for (const c of j.data || []) out.set(same(c.name), { key: c.key, secs: c.audio_length || 0, picture: (c.pictures && (c.pictures.large || c.pictures.medium)) || "" });
       url = j.paging && j.paging.next;
     }
@@ -125,6 +129,11 @@ function search(q, docs) {
 export default async (req) => {
   const store = getStore("patreon"), q = new URL(req.url).searchParams;
   try {
+    if (q.has("status")) { // which Mixcloud uploads the site can see, and which Patreon posts they matched (titles only)
+      const mine = await uploads(store), { mixes } = await build(store), seen = new Set(mixes.map(m => same(m.title)));
+      return Response.json({ ...LAST, uploads: [...mine.keys()].length, matched: [...mine.keys()].filter(k => seen.has(k)), unmatched: [...mine.keys()].filter(k => !seen.has(k)) }, { headers: { "cache-control": "no-store" } });
+    }
+    if (q.has("fresh")) { const c = await store.get("mixes-v4", { type: "json" }); if (c && Date.now() - c.at > 120e3) await store.delete("mixes-v4"); } // at most every two minutes
     const { mixes } = await build(store);
     if (q.get("q")) {
       const docs = mixes.map(m => ({ id: m.id, words: new Set(norm([m.title, m.kind, ...m.tracks.map(t => t.a + " " + t.s)].join(" ")).split(" ")) }));
