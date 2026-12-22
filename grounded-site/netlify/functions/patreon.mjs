@@ -86,7 +86,7 @@ export default async (req) => {
         posts: hits.filter(p => p.kind !== "grounded").map(p => p.url)
       });
     }
-    return Response.json(posts.filter(p => p.kind !== "grounded").map(({ text, episode, ...p }) => p));
+    return Response.json(posts.filter(p => p.kind !== "grounded").map(({ text, episode, ...p }) => p.public ? p : { ...p, embed: null })); // members' audio links stay private
   } catch (e) {
     return new Response(JSON.stringify({ error: String(e.message || e) }), { status: 502, headers: { "content-type": "application/json" } });
   }
