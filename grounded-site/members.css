@@ -50,3 +50,9 @@
   .sp-acts{flex-direction:row;flex-wrap:wrap;gap:8px 24px}
 }
 .sp-acts .crates{margin:0!important;padding:0}
+
+/* the members' room: the home page's twin in a rose light */
+html.swap,html.swap body{transition:background-color 1.4s ease!important}
+.members-room .mlist{margin-top:56px;padding-top:34px;border-top:1px solid var(--ink)}
+.members-room .mlist .sounds{margin-bottom:18px}
+.members-room .words button,.members-room .foot-note button{font:inherit;font-style:italic;color:var(--ink);background:none;border:0;padding:0;cursor:pointer}
