@@ -13,6 +13,9 @@ const length = s => { const h = Math.floor(s / 3600), m = Math.round(s % 3600 / 
 const thumb = id => "thumbs/" + id + ".jpg";
 const yt = (id, t) => "https://www.youtube.com/watch?v=" + id + (t ? "&t=" + Math.floor(t) + "s" : "");
 const PER_PAGE = 12;
+/* the play button (option B): a soft triangle inside a thin ring, like the room's circle; two soft bars while it plays */
+const PLAYICON = (fill = "currentColor") => `<svg width="15" height="17" viewBox="0 0 16 18" aria-hidden="true" style="margin-left:3px"><path d="M2 2.6c0-1.2 1.3-1.9 2.3-1.3l10 6.4c.9.6.9 2 0 2.6l-10 6.4C3.3 17.3 2 16.6 2 15.4z" fill="${fill}"/></svg>`;
+const PAUSEICON = `<svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><rect x="1" y="1" width="4" height="14" rx="1.6" fill="currentColor"/><rect x="9" y="1" width="4" height="14" rx="1.6" fill="currentColor"/></svg>`;
 
 /* additions kept out of index.html: their styles, two more pages in the menu, and the members' note.
    The menu sits in the top bar, between "grounded" and the page's name, where the line was. */
@@ -512,10 +515,11 @@ const mixShown = () => { const snd = SOUNDS.find(x => x.slug === mixSound);
 async function loadMixes() { try { const r = await getJSON("/.netlify/functions/mixes"); MIXES = Array.isArray(r.mixes) ? r.mixes : []; MWEEKS = new Map(); } catch (_) {} }
 const mixById = id => MIXES.find(m => m.id === id);
 const mixWho = title => String(title).split("|")[0].replace(/\s+(grounded live|listening session|guest mix).*$/i, "").trim() || String(title); // "Lovie Grounded Live Session" -> "Lovie"
-const mixRow = m => { if (m.set) { const i = SETS.indexOf(m.set), on = playing && current && current.set === m.set, tl = tracksFor(m.set);
-    return `<div class="mix${on ? " on" : ""}"><button class="mplay" data-play="${i}" aria-label="Play ${esc(m.set.artist)}'s session">${on ? "(playing)" : "(play)"}</button><span class="mt"><span class="cap">grounded (${esc(m.set.n)})${m.date ? " · " + esc(fmtDate(m.date)) : ""} · ${Math.round(m.secs / 60)} min</span><a class="v" href="#set-${i}">${esc(m.set.artist)}</a><span class="m">${esc(m.set.sounds.toLowerCase())}</span><span class="m mtags">${m.genres.map(g => `<button data-mixtag="${esc(g)}">${esc(g)}</button>`).join("")}${tl ? `<button class="mtl" data-tracklist="${i}">(tracklist)</button>` : ""}</span></span></div>`; }
-  const on = MIXNOW && MIXNOW.mix.id === m.id;
-  return `<div class="mix${on ? " on" : ""}"><button class="mplay" data-mix="${esc(m.id)}" aria-label="Play ${esc(m.title)}">${on ? "(playing)" : m.here ? "(play)" : "(on patreon)"}</button><span class="mt"><span class="cap">${esc(m.kind)}${m.date ? " · " + esc(fmtDate(m.date)) : ""}${m.secs ? " · " + Math.round(m.secs / 60) + " min" : ""}</span><span class="v">${esc(m.title)}</span>${m.about ? `<span class="m">${esc(m.about)}</span>` : ""}${(m.genres || []).length || m.count ? `<span class="m mtags">${(m.genres || []).map(g => `<button data-mixtag="${esc(g)}">${esc(g)}</button>`).join("")}${m.count ? `<button class="mtl" data-mixtl="${esc(m.id)}">(tracklist)</button>` : ""}</span>` : ""}</span></div>`; };
+const ytOn = s => !!(playing && current && current.set === s && player && player.getPlayerState && player.getPlayerState() === 1);
+const mixRow = m => { if (m.set) { const i = SETS.indexOf(m.set), on = ytOn(m.set), tl = tracksFor(m.set);
+    return `<div class="mix${on ? " on" : ""}"><button class="mplay pb" data-play="${i}" aria-label="${on ? "Pause" : "Play"} ${esc(m.set.artist)}'s session">${on ? PAUSEICON : PLAYICON()}</button><span class="mt"><span class="cap">grounded (${esc(m.set.n)})${m.date ? " · " + esc(fmtDate(m.date)) : ""} · ${Math.round(m.secs / 60)} min</span><a class="v" href="#set-${i}">${esc(m.set.artist)}</a><span class="m">${esc(m.set.sounds.toLowerCase())}</span><span class="m mtags">${m.genres.map(g => `<button data-mixtag="${esc(g)}">${esc(g)}</button>`).join("")}${tl ? `<button class="mtl" data-tracklist="${i}">(tracklist)</button>` : ""}</span></span></div>`; }
+  const on = MIXNOW && MIXNOW.mix.id === m.id && !MIXNOW.paused;
+  return `<div class="mix${on ? " on" : ""}"><button class="mplay${m.here ? " pb" : ""}" data-mix="${esc(m.id)}" aria-label="${on ? "Pause" : "Play"} ${esc(m.title)}">${on ? PAUSEICON : m.here ? PLAYICON() : "(on patreon)"}</button><span class="mt"><span class="cap">${esc(m.kind)}${m.date ? " · " + esc(fmtDate(m.date)) : ""}${m.secs ? " · " + Math.round(m.secs / 60) + " min" : ""}</span><span class="v">${esc(m.title)}</span>${m.about ? `<span class="m">${esc(m.about)}</span>` : ""}${(m.genres || []).length || m.count ? `<span class="m mtags">${(m.genres || []).map(g => `<button data-mixtag="${esc(g)}">${esc(g)}</button>`).join("")}${m.count ? `<button class="mtl" data-mixtl="${esc(m.id)}">(tracklist)</button>` : ""}</span>` : ""}</span></div>`; };
 function showMixTracklist(m) { // members see every track, and pressing a time plays the mix from there
   if (!m.tracks) { openPop("for members", `<p>The tracklist for ${esc(mixWho(m.title))}'s session${m.count ? ", all " + (m.count < 60 ? word(m.count) : m.count) + " tracks," : ""} is for members. Sign in with Patreon if you're one already.</p>`, true); return; }
   openPop("tracklist", `<p>${esc(m.title)}</p><ol class="tl">${m.tracks.map(x => `<li>${x.t != null && m.key ? `<button class="ts" data-mixat="${x.t}" data-mixid="${esc(m.id)}">${hms(x.t)}</button>` : x.t != null ? `<span class="ts">${hms(x.t)}</span>` : `<span class="ts"></span>`}<span>${esc(x.a)}, <span class="song">${esc(x.s)}</span></span></li>`).join("")}</ol>`, false);
@@ -592,8 +596,8 @@ async function playMix(m, at, room) {
     if (!MIXNOW || MIXNOW.mix !== m) return;
     mixWidget = w;
     w.events.ended.on(() => mixEnded(m));
-    w.events.pause.on(() => { if (MIXNOW) { MIXNOW.paused = true; paintBar(); } });
-    w.events.play.on(() => { if (MIXNOW) { MIXNOW.paused = false; paintBar(); } quietBandcamp(); if (player && player.pauseVideo) try { player.pauseVideo(); } catch (_) {} });
+    w.events.pause.on(() => { if (MIXNOW) { MIXNOW.paused = true; paintBar(); markMix(); } });
+    w.events.play.on(() => { if (MIXNOW) { MIXNOW.paused = false; paintBar(); markMix(); } quietBandcamp(); if (player && player.pauseVideo) try { player.pauseVideo(); } catch (_) {} });
     w.events.progress.on(pos => { if (MIXNOW && MIXNOW.mix === m) MIXNOW.pos = pos; });
     if (at > 5) try { await w.setVolume(0); } catch (_) {} // joining partway: silent until it has jumped, so the start never plays
     await w.play();
@@ -607,6 +611,10 @@ async function playMix(m, at, room) {
       }
       try { await w.setVolume(1); } catch (_) {} }
   } catch (_) {}
+}
+function markMix() { // the mix's own button shows play or pause, without redrawing the page
+  document.querySelectorAll(".mplay.pb[data-mix]").forEach(b => { const on = !!(MIXNOW && MIXNOW.mix.id === b.dataset.mix && !MIXNOW.paused);
+    b.innerHTML = on ? PAUSEICON : PLAYICON(); b.closest(".mix") && b.closest(".mix").classList.toggle("on", on); });
 }
 function mixEnded(m) {
   if (!MIXNOW || MIXNOW.mix !== m) return;
@@ -696,7 +704,7 @@ const views = {
 <div class="lab blurb"><span class="v">every session, back to back, all day and all night<br>from Shai Space, Peckham</span><span class="v mute phase" id="phaseSay"></span></div>
 <div class="lab"><span class="cap">${q ? "a moment of quiet, then" : "listening with"}</span><span class="v name">${personLink(r.set.artist)}</span></div>
 <div class="lab" style="margin-left:clamp(20px,4vw,60px)"><span class="cap" id="rSounds">${esc(r.set.sounds)}</span><span class="line">${q ? `<span>begins in</span><i></i><span id="rPos">${hms(r.left)}</span>` : `<span id="rPos">${hms(r.off)}</span><i></i><span id="rLen">${hms(r.len)}</span>`}</span>${q ? "" : `<span class="v mtrack" id="rTrack">${roomTrackHTML(r)}</span>`}</div>
-<figure style="margin:0 0 0 clamp(20px,4vw,60px)"><button class="stillbtn" data-room aria-label="Listen in to the room"><img class="still" data-slot="${r.set.id}" src="${thumb(r.set.id)}" alt="${esc(r.set.artist)} at the decks for Grounded"><span class="playring">(${q ? "wait" : "play"})</span></button><figcaption class="cap-note">(${q ? "next" : "now"}) <a href="#set-${r.i}">${esc(r.set.artist)}, filmed at Shai</a>${q ? "" : ' <button class="wide-only" data-theatre="room">(watch bigger)</button>'}</figcaption></figure>
+<figure style="margin:0 0 0 clamp(20px,4vw,60px)"><button class="stillbtn" data-room aria-label="Listen in to the room"><img class="still" data-slot="${r.set.id}" src="${thumb(r.set.id)}" alt="${esc(r.set.artist)} at the decks for Grounded"><span class="playring">${q ? "(wait)" : PLAYICON()}</span></button><figcaption class="cap-note">(${q ? "next" : "now"}) <a href="#set-${r.i}">${esc(r.set.artist)}, filmed at Shai</a>${q ? "" : ' <button class="wide-only" data-theatre="room">(watch bigger)</button>'}</figcaption></figure>
 <div class="lab later"><span class="cap">later on grounded radio</span>${upNext(r).map(u => `<a class="v" href="#set-${u.i}" data-card="set:${u.i}"><span class="t">${u.at}</span>${esc(u.set.artist)}</a>`).join("")}</div>
 </div>
 <div class="right">
@@ -736,7 +744,7 @@ ${now ? `<div class="left">
 <div class="lab blurb"><span class="v">every grounded session and guest mix<br>back to back, all day and all night</span><span class="v mute phase" id="phaseSay"></span></div>
 <div class="lab"><span class="cap">listening with</span><span class="v name">${esc(roomName(now))}</span></div>
 <div class="lab" style="margin-left:clamp(20px,4vw,60px)"><span class="cap">${esc(now.kind)}${now.date ? " · " + esc(fmtDate(now.date)) : ""}</span><span class="line"><span id="mPos">${hms(off)}</span><i></i><span>${hms(now.secs)}</span></span><span class="v mtrack" id="mTrack">${esc(nowTrack(now, off))}</span></div>
-${pic ? `<figure style="margin:0 0 0 clamp(20px,4vw,60px)"><button class="stillbtn" data-mixroom aria-label="Listen in to the members' room"><img class="still"${now.set ? ` data-slot="${now.set.id}"` : ""} src="${esc(pic)}" alt="${esc(now.title)}"><span class="playring">(${inRoom ? "listening" : "play"})</span></button><figcaption class="cap-note">(now) ${esc(now.title)}</figcaption></figure>` : `<p class="cap-note" style="margin:0 0 0 clamp(20px,4vw,60px)">(now) ${esc(now.title)}</p>`}
+${pic ? `<figure style="margin:0 0 0 clamp(20px,4vw,60px)"><button class="stillbtn" data-mixroom aria-label="Listen in to the members' room"><img class="still"${now.set ? ` data-slot="${now.set.id}"` : ""} src="${esc(pic)}" alt="${esc(now.title)}"><span class="playring">${inRoom ? "(listening)" : PLAYICON()}</span></button><figcaption class="cap-note">(now) ${esc(now.title)}</figcaption></figure>` : `<p class="cap-note" style="margin:0 0 0 clamp(20px,4vw,60px)">(now) ${esc(now.title)}</p>`}
 <div class="lab later"><span class="cap">later in the members' room</span>${mixSlotsAfter(r ? r.at : Date.now(), 4).map(x => `<span class="v"><span class="t">${clock(x.at)}</span>${esc(roomName(x.mix))}</span>`).join("")}</div>
 </div>
 <div class="right">
@@ -760,7 +768,7 @@ ${pic ? `<figure style="margin:0 0 0 clamp(20px,4vw,60px)"><button class="stillb
     const genres = (TAGS[s.id] && TAGS[s.id].genres) || [], tl = tracksFor(s);
     return { where: "grounded (" + s.n + ")", html: `<section class="page setp">
 <header class="sp-top"><div class="lab"><span class="cap">grounded (${esc(s.n)}) · listening with</span><span class="v big">${personLink(s.artist)}</span></div></header>
-<figure class="sp-pic"><button class="stillbtn" data-play="${i}" aria-label="Play ${esc(s.artist)}'s session here"><img class="still" data-slot="${s.id}" src="${thumb(s.id)}" alt="${esc(s.artist)} at the decks for Grounded"><span class="playring">(play)</span></button><figcaption class="cap-note">(${esc(s.n)}) filmed at Shai Space <button class="wide-only" data-theatre="${i}">(watch bigger)</button></figcaption></figure>
+<figure class="sp-pic"><button class="stillbtn" data-play="${i}" aria-label="Play ${esc(s.artist)}'s session here"><img class="still" data-slot="${s.id}" src="${thumb(s.id)}" alt="${esc(s.artist)} at the decks for Grounded"><span class="playring">${PLAYICON()}</span></button><figcaption class="cap-note">(${esc(s.n)}) filmed at Shai Space <button class="wide-only" data-theatre="${i}">(watch bigger)</button></figcaption></figure>
 <dl class="sp-facts">
 <dt class="cap">sounds</dt><dd>${esc(s.sounds.toLowerCase())}${s.mood ? `<span class="mute">, ${esc(s.mood.toLowerCase())}</span>` : ""}</dd>
 ${genres.length ? `<dt class="cap">tags</dt><dd class="tags">${genres.map(g => `<a href="#look-${encodeURIComponent(g)}">${esc(g)}</a>`).join("")}</dd>` : ""}
@@ -819,7 +827,7 @@ ${player}
     const heard = heardIn(name, t);
     return { where: "people", html: `<section class="page person">
 <div class="pp-top">
-<figure class="pp-pic">${latest ? `<button class="stillbtn" data-play="${SETS.indexOf(latest)}" aria-label="Play ${esc(name)}'s latest session"><img class="still" data-slot="${latest.id}" src="${thumb(latest.id)}" alt="${esc(name)} at the decks for Grounded"><span class="playring">(play)</span></button><figcaption class="cap-note">(${esc(latest.n)}) their latest session</figcaption>` : ""}</figure>
+<figure class="pp-pic">${latest ? `<button class="stillbtn" data-play="${SETS.indexOf(latest)}" aria-label="Play ${esc(name)}'s latest session"><img class="still" data-slot="${latest.id}" src="${thumb(latest.id)}" alt="${esc(name)} at the decks for Grounded"><span class="playring">${PLAYICON()}</span></button><figcaption class="cap-note">(${esc(latest.n)}) their latest session</figcaption>` : ""}</figure>
 <div class="lab"><span class="cap">people in the room</span><span class="v big">${esc(name)}</span><span class="v mute pp-count">${[t.sets.length && word(Math.min(t.sets.length, 19)) + (t.sets.length === 1 ? " grounded session" : " grounded sessions"), mixes.length && word(Math.min(mixes.length, 19)) + (mixes.length === 1 ? " mix" : " mixes"), t.events.length && word(Math.min(t.events.length, 19)) + (t.events.length === 1 ? " night at shai" : " nights at shai")].filter(Boolean).join(" · ")}</span></div>
 </div>
 ${rows.length ? `<div class="pp-thread"><div class="lab"><span class="cap">their thread through shai</span></div><ol class="th">${rows.map(row).join("")}</ol></div>` : ""}
@@ -1028,6 +1036,9 @@ document.addEventListener("click", e => {
   if (!e.target.closest("#rug")) stillReset();
   if (e.target.closest("[data-room]")) { e.preventDefault(); stillStart(); const r = roomAt(Date.now()); if (r.quiet && mode !== "link") { restInRoom(r); return; } if (!start(r.set, r.off, true)) open(yt(r.set.id, r.off), "_blank", "noopener"); return; }
   const p = e.target.closest("[data-play]");
+  if (p && p.classList.contains("pb") && current && current.set === SETS[+p.dataset.play] && playing && player && player.getPlayerState && !current.room) {
+    e.preventDefault(); const was = player.getPlayerState() === 1; togglePause(e);
+    p.innerHTML = was ? PLAYICON() : PAUSEICON; p.closest(".mix") && p.closest(".mix").classList.toggle("on", !was); return; }
   if (p) { const s = SETS[+p.dataset.play], at = +p.dataset.at || 0; e.preventDefault(); if (p.closest("#pop")) closePop(); if (!start(s, at, false, p.dataset.crate || null)) open(yt(s.id, at), "_blank", "noopener"); return; }
   const big = e.target.closest("[data-theatre]");
   if (big) { // start it if it isn't already playing, then make it big
