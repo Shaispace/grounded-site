@@ -16,8 +16,9 @@ const PER_PAGE = 12;
 
 /* additions kept out of index.html: their styles, two more pages in the menu, and the members' note */
 document.head.insertAdjacentHTML("beforeend", '<link rel="stylesheet" href="room.css">');
-{ const ppl = document.querySelector('.nav a[href="#people"]'); if (ppl) ppl.insertAdjacentHTML("afterend", '<a href="#notes">the notebook</a><a href="#kept">kept</a>'); }
-document.body.insertAdjacentHTML("beforeend", `<div class="pop" id="pop" hidden role="dialog" aria-modal="true" aria-labelledby="popTitle"><div class="box"><span class="cap" id="popTitle">for members</span><div id="popBody"></div><div class="links" style="font-size:21px"><a id="popJoin" href="https://www.patreon.com/cw/ShaiSpace1" target="_blank" rel="noopener">(become a member)</a><button id="popClose">(close)</button></div></div></div>`);
+{ const nav = document.querySelector(".nav"); if (nav) nav.innerHTML = '<div class="nav-main"><a href="#room">the room</a><a href="#sets">every set</a><a href="#on">what\'s on</a><a href="#people">people</a></div>'
+  + '<div class="nav-more"><a href="#shelf">the shelf</a><a href="#notes">the notebook</a><a href="#kept">kept</a><a href="#circle">the circle</a><a href="#members">members</a></div>'; }
+document.body.insertAdjacentHTML("beforeend", `<div class="pop" id="pop" hidden role="dialog" aria-modal="true" aria-labelledby="popTitle"><div class="box"><span class="cap" id="popTitle">for members</span><div id="popBody"></div><div class="links" style="font-size:21px"><button data-signin id="popSign">(sign in with patreon)</button><a id="popJoin" href="https://www.patreon.com/cw/ShaiSpace1" data-window>(become a member)</a><button id="popClose">(close)</button></div></div></div>`);
 
 let SETS = [], EVENTS = [], SHELF = [], POSTS = [], PLAYED = {};
 let PEOPLE = new Map(); // name -> { sets, events, posts }
@@ -30,6 +31,7 @@ let MINE = { kept: [], crates: [], pos: {} };
 try { MINE = { ...MINE, ...JSON.parse(localStorage.getItem("grounded-mine") || "{}") }; } catch (_) {}
 const saveMine = () => { try { localStorage.setItem("grounded-mine", JSON.stringify(MINE)); } catch (_) {} };
 let TRACKS = { sets: [], sessions: [], artists: {} }; // tracklists from Patreon: how many tracks each set has, and who appears where (the tracks themselves are for members)
+let TAGS = {}; // set id -> { genres, artists }: data/tags.json, drawn from the tracklists and edited by hand
 let LIVE = false; // true when the Patreon function answers, so tracklist search can run
 const thread = n => PEOPLE.get(n) || { sets: [], events: [], posts: [], picks: [] };
 
@@ -416,15 +418,26 @@ function setFor(n, who) {
   return c.length < 2 ? c[0] || null : c.find(x => who && slug(x.artist).startsWith(who)) || null;
 }
 const tracksFor = s => TRACKS.sets.find(x => setFor(x.n, x.who) === s) || null;
-let MEMBER = false; // true once someone signs in as a member (Patreon sign-in, still to come)
+/* members: signed in with Patreon in a small window, so they never leave the site */
+let ME = { member: false };
+async function refreshMember() { try { ME = await getJSON("/.netlify/functions/member?me"); } catch (_) { ME = { member: false }; } }
+const patreonWindow = url => open(url, "patreon", "width=520,height=760,menubar=no,toolbar=no");
+addEventListener("message", async e => { if (e.origin === location.origin && e.data && e.data.grounded === "member") { await refreshMember(); closePop(); go(true); } });
 function tracklistHTML(s, i) {
   return `<div class="links" style="margin-left:clamp(28px,5vw,70px)"><button data-tracklist="${i}">(tracklist)</button></div>`;
 }
-function showTracklist(i) { // members see the tracks; everyone else, a note about membership
+async function showTracklist(i) { // members on the Listener tier see the tracks; everyone else, a note about membership
   const s = SETS[i], t = s && tracksFor(s);
-  if (MEMBER && t && t.tracks) {
-    openPop("tracklist", `<p>${esc(s.artist)}, Grounded (${esc(s.n)})</p><ol class="tl">${t.tracks.map(x => `<li>${x.t != null ? `<button class="ts" data-play="${i}" data-at="${x.t}">${hms(x.t)}</button>` : `<span class="ts"></span>`}<span>${esc(x.a)}, <span class="song">${esc(x.s)}</span></span></li>`).join("")}</ol>`, false);
-  } else openPop("for members", `<p>The tracklist for this set${t && t.count ? ", all " + (t.count < 60 ? word(t.count) : t.count) + " tracks with their timestamps," : ""} is for members. It's one of the ways we keep Shai going.</p>`, true);
+  const count = t && t.count ? ", all " + (t.count < 60 ? word(t.count) : t.count) + " tracks with their timestamps," : "";
+  if (ME.member && ME.tracklists && t) {
+    openPop("tracklist", `<p class="mute">opening the tracklist…</p>`, false);
+    try {
+      const r = await getJSON("/.netlify/functions/tracklists?set=" + encodeURIComponent(t.n) + "&who=" + encodeURIComponent(t.who || ""));
+      openPop("tracklist", `<p>${esc(s.artist)}, Grounded (${esc(s.n)})</p><ol class="tl">${r.tracks.map(x => `<li>${x.t != null ? `<button class="ts" data-play="${i}" data-at="${x.t}">${hms(x.t)}</button>` : `<span class="ts"></span>`}<span>${esc(x.a)}, <span class="song">${esc(x.s)}</span></span></li>`).join("")}</ol>`, false);
+    } catch (_) { openPop("tracklist", `<p>The tracklist couldn't open just now. Try again in a moment.</p>`, false); }
+  } else if (ME.member && t) openPop("for listener members", `<p>Thanks for being a member${ME.name ? ", " + esc(ME.name) : ""}. Full tracklists come with the Listener tier and up.</p>`, true);
+  else if (t) openPop("for members", `<p>The tracklist for this set${count} is for members. It's one of the ways we keep Shai going.</p>`, true);
+  else openPop("tracklist", `<p>The tracklist for this set isn't up yet.</p>`, false);
 }
 function heardIn(name, t) { // sets where someone else played this person's music, from the tracklists
   const key = Object.keys(TRACKS.artists || {}).find(a => a.toLowerCase() === name.toLowerCase());
@@ -496,7 +509,7 @@ const views = {
 <div class="list">
 <div class="lab"><span class="cap">for members</span><span class="v big">the rest of the room</span></div>
 <p style="margin:0;max-width:520px;font-size:22px">Listening sessions, guest mixes, full tracklists and downloads, kept for the people who keep Shai going.</p>
-<div class="links"><a href="https://www.patreon.com/cw/ShaiSpace1" target="_blank" rel="noopener">(become a member)</a></div>
+<div class="links">${ME.member ? `<span>signed in${ME.name ? " as " + esc(ME.name) : ""}</span><button data-signout>(sign out)</button>` : `<button data-signin>(sign in with patreon)</button><a href="https://www.patreon.com/cw/ShaiSpace1" data-window>(become a member)</a>`}</div>
 ${list.length ? group("listening sessions", sessions) + group("guest mixes", guests) + group("more from patreon", rest) : `<p class="empty">(the members' mixes appear here once the site is connected to Patreon)</p>`}
 </div>
 <figure style="margin:0"><img class="photo" src="img/red-room.jpg" alt="The listening room at Shai in warm red light"><figcaption class="cap-note">sessions recorded in the room</figcaption></figure>
@@ -511,7 +524,7 @@ ${list.length ? group("listening sessions", sessions) + group("guest mixes", gue
 <figure style="margin:0"><button class="stillbtn" data-play="${i}" aria-label="Play ${esc(s.artist)}'s set here"><img class="still" style="width:min(520px,100%)" data-slot="${s.id}" src="${thumb(s.id)}" alt="${esc(s.artist)} at the decks for Grounded"><span class="playring">(play)</span></button><figcaption class="cap-note">(${esc(s.n)}) filmed at Shai Space <button class="wide-only" data-theatre="${i}">(watch bigger)</button></figcaption></figure>
 <div class="list">
 <div class="lab"><span class="cap">sounds by</span><span class="v big">${personLink(s.artist)}</span></div>
-<div class="lab"><span class="cap">${esc(s.sounds)}</span>${s.mood ? `<span class="v">${esc(s.mood.toLowerCase())}</span>` : ""}</div>
+<div class="lab"><span class="cap">${esc(s.sounds)}</span>${s.mood ? `<span class="v">${esc(s.mood.toLowerCase())}</span>` : ""}${(TAGS[s.id] && TAGS[s.id].genres || []).length ? `<span class="v tags">${TAGS[s.id].genres.map(g => `<a href="#look-${encodeURIComponent(g)}">${esc(g)}</a>`).join("")}</span>` : ""}</div>
 <div class="lab"><span class="cap">length</span><span class="v">${length(s.secs)}</span></div>
 <div class="links" style="margin-left:clamp(28px,5vw,70px)"><a href="${yt(s.id)}" target="_blank" rel="noopener" data-play="${i}">(listen in)</a>${resume ? `<a href="${yt(s.id, resume)}" data-play="${i}" data-at="${resume}">(carry on from ${hms(resume)})</a>` : ""}<button data-keep="${s.id}">${kept ? "(kept)" : "(keep)"}</button></div>
 ${crateMenu(s)}
@@ -689,7 +702,8 @@ function setDocs() { // what each set can be found by: artist, sounds, mood, num
   const bySet = new Map();
   Object.entries(TRACKS.artists || {}).forEach(([a, refs]) => refs.forEach(ref => { const s = setFor(...String(ref).split("|")); if (!s) return; if (!bySet.has(s)) bySet.set(s, []); bySet.get(s).push(a); }));
   SETDOCS = SETS.map(s => {
-    const text = [s.artist, s.sounds, s.mood, s.tags.join(" "), s.n, ...(bySet.get(s) || [])].join(" ");
+    const tg = TAGS[s.id] || {};
+    const text = [s.artist, s.sounds, s.mood, s.tags.join(" "), s.n, ...(tg.genres || []), ...(tg.artists || []), ...(bySet.get(s) || [])].join(" ");
     return { s, words: new Set(norm(text).split(" ").filter(Boolean)) };
   });
   return SETDOCS;
@@ -772,6 +786,10 @@ document.addEventListener("click", e => {
     theatre(true); return;
   }
   if (e.target.closest("#veilClose")) { e.preventDefault(); theatre(false); return; }
+  if (e.target.closest("[data-signin]")) { e.preventDefault(); patreonWindow("/.netlify/functions/member?login"); return; }
+  const win = e.target.closest("a[data-window]");
+  if (win) { e.preventDefault(); patreonWindow(win.href); return; }
+  if (e.target.closest("[data-signout]")) { e.preventDefault(); fetch("/.netlify/functions/member?logout").finally(async () => { await refreshMember(); go(true); }); return; }
   const tl = e.target.closest("[data-tracklist]");
   if (tl) { e.preventDefault(); showTracklist(+tl.dataset.tracklist); return; }
   if (e.target.closest("#popClose") || e.target.id === "pop") { e.preventDefault(); closePop(); return; }
@@ -801,7 +819,7 @@ document.addEventListener("submit", e => {
   if (f.id === "keyForm") { e.preventDefault(); try { sessionStorage.setItem("grounded-key", f.key.value.trim()); } catch (_) {} adminNotes(); }
 });
 /* the members' note: a small card over the page */
-function openPop(title, body, join) { $("#popTitle").textContent = title; $("#popBody").innerHTML = body; $("#popJoin").hidden = !join; $("#pop").hidden = false; $("#popClose").focus(); }
+function openPop(title, body, join) { $("#popTitle").textContent = title; $("#popBody").innerHTML = body; $("#popJoin").hidden = !join; $("#popSign").hidden = !join || ME.member; $("#pop").hidden = false; $("#popClose").focus(); }
 function closePop() { $("#pop").hidden = true; }
 addEventListener("keydown", e => { if (e.key !== "Escape") return; if (!$("#pop").hidden) closePop(); else if (THEATRE) theatre(false); });
 $("#barBtn").addEventListener("click", e => {
@@ -854,6 +872,8 @@ async function boot() {
   // live additions, where the site's functions are running
   const [latest, posts, tickets, stones, tracks] = await Promise.allSettled(["/.netlify/functions/latest", "/.netlify/functions/patreon", "/.netlify/functions/tickets", "/.netlify/functions/stones", "/.netlify/functions/tracklists"].map(getJSON));
   if (tracks.status === "fulfilled" && Array.isArray(tracks.value.sets)) TRACKS = tracks.value;
+  await refreshMember();
+  try { TAGS = (await getJSON("data/tags.json")).sets || {}; } catch (_) {}
   if (stones.status === "fulfilled" && Array.isArray(stones.value.stones)) { STONES = stones.value.stones; STONES_LIVE = true; }
   if (latest.status === "fulfilled" && Array.isArray(latest.value)) { const known = new Set(SETS.map(s => s.id)); SETS = [...latest.value.filter(s => !known.has(s.id)), ...SETS]; }
   if (posts.status === "fulfilled" && Array.isArray(posts.value)) { POSTS = posts.value; LIVE = true; }
