@@ -20,7 +20,7 @@ const episode = title => (String(title).match(/grounded\s*(?:no\.?\s*|#\s*)?(\d{
 const isEpisode = title => !!episode(title) && !/\blive\b/i.test(title);
 
 async function build(store) {
-  const cached = await store.get("tracklists-v3", { type: "json" });
+  const cached = await store.get("tracklists-v4", { type: "json" });
   if (cached && Date.now() - cached.at < HOUR) return cached;
   try {
     const posts = await everyPost(store);
@@ -36,7 +36,7 @@ async function build(store) {
     }
     const data = { at: Date.now(), sets: [...sets.values()], sessions };
     turnRound([...data.sets, ...data.sessions]);
-    await store.setJSON("tracklists-v3", data);
+    await store.setJSON("tracklists-v4", data);
     return data;
   } catch (e) {
     if (cached) return cached;
@@ -46,8 +46,8 @@ async function build(store) {
 
 // Some tracklists were written "Song - Artist" rather than "Artist - Song". A list is turned round when its right-hand
 // names turn up as artists in other lists more often than its left-hand names do.
-// Lists we know are written "Song - Artist" but that the count above can't catch (their artists appear nowhere else).
-const TURN = new Set(["021|dr", "054|moses"]);
+// Lists to leave as written: their artists appear nowhere else and a few song titles happen to match other artists' names.
+const KEEP = new Set(["021|dr", "054|moses"]);
 function turnRound(lists) {
   const key = x => String(x).toLowerCase().replace(/\s*\(?(feat\.?|ft\.?)\s.*$/i, "").trim();
   const seenIn = new Map(); // artist name -> the lists it is on the left of
@@ -55,7 +55,7 @@ function turnRound(lists) {
   const elsewhere = (name, i) => { const s = seenIn.get(key(name)); return !!s && [...s].some(j => j !== i); };
   lists.forEach((l, i) => {
     const left = l.tracks.filter(t => elsewhere(t.a, i)).length, right = l.tracks.filter(t => elsewhere(t.s, i)).length;
-    if ((right >= 2 && right > left) || TURN.has(l.n + "|" + l.who)) { l.tracks = l.tracks.map(t => ({ ...t, a: t.s, s: t.a })); l.turned = true; }
+    if (right >= 2 && right > left && !KEEP.has(l.n + "|" + l.who)) { l.tracks = l.tracks.map(t => ({ ...t, a: t.s, s: t.a })); l.turned = true; }
   });
 }
 
