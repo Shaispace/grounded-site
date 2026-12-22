@@ -56,3 +56,32 @@ html.swap,html.swap body{transition:background-color 1.4s ease!important}
 .members-room .mlist{margin-top:56px;padding-top:34px;border-top:1px solid var(--ink)}
 .members-room .mlist .sounds{margin-bottom:18px}
 .members-room .words button,.members-room .foot-note button{font:inherit;font-style:italic;color:var(--ink);background:none;border:0;padding:0;cursor:pointer}
+
+/* the nav sits at the top, under the bar with the page's name */
+.nav.at-top{padding:20px 20px 8px}
+
+/* a person's page: their thread through Shai, then everything of theirs to play */
+.person{display:flex;flex-direction:column;gap:56px}
+.pp-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:40px;align-items:end}
+.pp-pic{margin:0}
+.pp-pic .still{width:100%}
+.pp-top .lab>.v{margin-left:0}
+.pp-count{font-size:20px}
+.pp-thread .lab{margin-bottom:18px}
+.th{list-style:none;margin:0;padding:0;max-width:860px}
+.th-row{display:grid;grid-template-columns:96px 24px minmax(0,1fr);column-gap:18px;align-items:start}
+.th-when{color:var(--mute);font-style:italic;font-size:18px;padding-top:18px;text-align:right}
+.th-dot{position:relative;display:block;align-self:stretch}
+.th-dot::before{content:"";position:absolute;left:11px;top:0;bottom:0;width:1px;background:var(--soft)}
+.th-row:first-child .th-dot::before{top:26px}
+.th-row:last-child .th-dot::before{bottom:calc(100% - 26px)}
+.th-dot::after{content:"";position:absolute;left:6px;top:21px;width:11px;height:11px;border-radius:50%;box-sizing:border-box;border:1px solid var(--ink);background:var(--paper)}
+.th-play .th-dot::after{background:var(--ink)}
+.th-shelf .th-dot::after{border-radius:2px}
+.th-soon .th-dot::after{border-style:dashed}
+.th-what{display:flex;flex-direction:column;gap:3px;padding:14px 0}
+.th-text{font:inherit;font-style:italic;font-size:21px;color:var(--ink);background:none;border:0;padding:0;text-align:left;cursor:pointer}
+span.th-text{cursor:default}
+.pp-play{display:flex;flex-direction:column;gap:20px}
+.pp-heard{display:flex;flex-wrap:wrap;gap:8px 26px;align-items:baseline;font-style:italic;font-size:19px;border-top:1px solid var(--soft);padding-top:18px}
+@media (max-width:760px){.pp-top{grid-template-columns:1fr;gap:20px}.th-row{grid-template-columns:72px 24px minmax(0,1fr);column-gap:10px}.th-when{font-size:16px}}

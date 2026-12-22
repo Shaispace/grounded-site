@@ -61,7 +61,7 @@ async function uploads(store) {
 }
 
 async function build(store) {
-  const cached = await store.get("mixes-v5", { type: "json" });
+  const cached = await store.get("mixes-v6", { type: "json" });
   if (cached && Date.now() - cached.at < HOUR) return cached;
   try {
     const posts = await everyPost(store);
@@ -71,7 +71,7 @@ async function build(store) {
     for (const c of mine.values()) if (c.secs) known[c.key] = { secs: c.secs, picture: c.picture };
     const mixes = [];
     for (const p of posts) {
-      if (!p.title || p.public || isEpisode(p.title)) continue;
+      if (!p.title || isEpisode(p.title)) continue; // free and members' posts both: the members' room plays them all
       const kind = kindOf(p.title);
       const linked = links[p.url] && links[p.url].mixcloud;
       const key = keyOf(typed.get(same(p.title)) || typed.get(p.url)) || keyOf(linked) || keyOf((p.content.match(/https?:\/\/(?:www\.|player-widget\.)?mixcloud\.com\/[^\s"'<]+/i) || [])[0])
@@ -79,8 +79,9 @@ async function build(store) {
       if (!kind && !key) continue; // a members' post that isn't a mix
       const tracks = tracksIn(p.content);
       const info = key ? await lengthOf(store, key, known) : 0;
-      mixes.push({ id: p.id, title: p.title, date: p.date, kind: kind || "members' mix", url: p.url, key,
-        secs: info ? info.secs : 0, picture: info ? info.picture : "", count: tracks.length,
+      const img = (p.content.match(/<img[^>]+src="([^"]+)"/i) || [])[1] || ""; // the post's own picture; never Mixcloud's
+      mixes.push({ id: p.id, title: p.title, date: p.date, kind: kind || "members' mix", url: p.url, key, free: !!p.public,
+        secs: info ? info.secs : 0, picture: img.replace(/&amp;/g, "&"), count: tracks.length,
         artists: [...new Set(tracks.map(t => t.a))].slice(0, 80), tracks,
         about: lines(p.content).filter(l => l && !/^\(?\d{1,2}:\d{2}/.test(l)).slice(0, 3).join(" ").slice(0, 240) });
     }
@@ -90,14 +91,15 @@ async function build(store) {
       const main = mixes.find(x => x !== tl && base(x.title) === base(tl.title));
       if (!main) { tl.title = tl.title.replace(/\s*\|\s*tracklist\s*$/i, ""); continue; }
       if (!main.tracks.length) { main.tracks = tl.tracks; main.artists = tl.artists; main.count = tl.count; }
-      if (!main.key && tl.key) { main.key = tl.key; main.secs = tl.secs; main.picture = tl.picture; }
+      if (!main.key && tl.key) { main.key = tl.key; main.secs = tl.secs; }
+      if (!main.picture && tl.picture) main.picture = tl.picture;
       tl.merged = true;
     }
     for (let i = mixes.length - 1; i >= 0; i--) if (mixes[i].merged) mixes.splice(i, 1);
     mixes.sort((x, y) => String(y.date).localeCompare(String(x.date)));
     await store.setJSON("mixcloud-lengths", known);
     const data = { at: Date.now(), mixes };
-    await store.setJSON("mixes-v5", data);
+    await store.setJSON("mixes-v6", data);
     return data;
   } catch (e) {
     if (cached) return cached;
@@ -136,7 +138,7 @@ export default async (req) => {
       const mine = await uploads(store), { mixes } = await build(store), seen = new Set(mixes.map(m => same(m.title)));
       return Response.json({ ...LAST, uploads: [...mine.keys()].length, matched: [...mine.keys()].filter(k => seen.has(k)), unmatched: [...mine.keys()].filter(k => !seen.has(k)) }, { headers: { "cache-control": "no-store" } });
     }
-    if (q.has("fresh")) { const c = await store.get("mixes-v5", { type: "json" }); if (c && Date.now() - c.at > 120e3) await store.delete("mixes-v5"); } // at most every two minutes
+    if (q.has("fresh")) { const c = await store.get("mixes-v6", { type: "json" }); if (c && Date.now() - c.at > 120e3) await store.delete("mixes-v6"); } // at most every two minutes
     const { mixes } = await build(store);
     if (q.get("q")) {
       const docs = mixes.map(m => ({ id: m.id, words: new Set(norm([m.title, m.kind, ...m.tracks.map(t => t.a + " " + t.s)].join(" ")).split(" ")) }));
@@ -146,8 +148,8 @@ export default async (req) => {
     const m = memberFrom(req), member = !!m;
     return Response.json({
       v: 3, member,
-      mixes: mixes.map(x => ({ id: x.id, title: x.title, date: x.date, kind: x.kind, url: x.url, secs: x.secs, count: x.count,
-        here: !!x.key, ...(member ? { key: x.key, picture: x.picture, artists: x.artists, about: x.about } : {}) }))
+      mixes: mixes.map(x => ({ id: x.id, title: x.title, date: x.date, kind: x.kind, url: x.url, secs: x.secs, count: x.count, free: x.free,
+        here: !!x.key, ...(member || x.free ? { key: x.key, picture: x.picture, artists: x.artists, about: x.about } : {}) }))
     }, { headers: { "cache-control": "private, no-store" } });
   } catch (e) {
     return Response.json({ error: String(e.message || e) }, { status: 502 });
