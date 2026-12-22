@@ -3,6 +3,8 @@
 // GET /.netlify/functions/mixes          -> every members' mix: title, date, kind, length, and whether it can be played here.
 //                                           Signed-in members also get each mix's Mixcloud address and the artists in it.
 // GET /.netlify/functions/mixes?q=words  -> which mixes match (title and tracklist), forgiving of spelling; ids only
+// GET /.netlify/functions/mixes?sessions -> the sound of each Grounded session on Mixcloud, so phones can play the room
+//                                           with the screen locked (YouTube stops when a phone is locked; Mixcloud doesn't)
 //
 // Where the Mixcloud address comes from, first match wins: data/mixcloud.json (typed by hand), the uploader's record
 // ("mixcloud-links"), a Mixcloud link written in the Patreon post, or an upload on the connected Mixcloud account
@@ -12,6 +14,7 @@ import { getStore } from "@netlify/blobs";
 import { everyPost, tracksIn, lines } from "../../lib/patreon.mjs";
 import { memberFrom } from "../../lib/member.mjs";
 import manual from "../../data/mixcloud.json";
+import SETS from "../../data/sets.json";
 import scanned from "../../data/mix-tracklists.json"; // tracklists made from the recordings (the tracklist builder), and genres
 
 const HOUR = 3600 * 1000;
@@ -84,6 +87,31 @@ async function probe(store, title, probes, known) {
   const found = (await Promise.all(tries)).find(Boolean) || "";
   probes[title] = { key: found, at: now };
   return found;
+}
+
+/* each Grounded session's sound on Mixcloud: typed in data/mixcloud.json ("sessions"), or found at the address an upload
+   called "Moses Day | Grounded 054" would have. A few are looked for on each visit, so no single visit waits long. */
+async function sessions(store) {
+  const cached = await store.get("sessions-v1", { type: "json" });
+  if (cached && !cached.partial && Date.now() - cached.at < HOUR) return cached;
+  const known = (await store.get("mixcloud-lengths", { type: "json" })) || {};
+  const probes = (await store.get("mixcloud-probes", { type: "json" })) || {};
+  const typed = (manual && manual.sessions) || {}, out = {}, todo = [];
+  for (const s of SETS) {
+    const title = s.artist + " | Grounded " + s.n;
+    const k = keyOf(typed[s.id] || typed[title]);
+    if (k) { const info = await lengthOf(store, k, known); out[s.id] = { key: k, secs: info ? info.secs : s.secs }; continue; }
+    const p = probes[title];
+    if (p && p.key) { out[s.id] = { key: p.key, secs: (known[p.key] || {}).secs || s.secs }; continue; }
+    if (!p || Date.now() - p.at >= 6 * HOUR) todo.push([s, title]);
+  }
+  const now = todo.slice(0, 14);
+  const found = await Promise.all(now.map(([, t]) => probe(store, t, probes, known)));
+  now.forEach(([s], i) => { if (found[i]) out[s.id] = { key: found[i], secs: (known[found[i]] || {}).secs || s.secs }; });
+  await store.setJSON("mixcloud-probes", probes); await store.setJSON("mixcloud-lengths", known);
+  const data = { at: Date.now(), partial: todo.length > now.length, sessions: out };
+  await store.setJSON("sessions-v1", data);
+  return data;
 }
 
 async function build(store) {
@@ -167,6 +195,7 @@ function search(q, docs) {
 export default async (req) => {
   const store = getStore("patreon"), q = new URL(req.url).searchParams;
   try {
+    if (q.has("sessions")) { const { sessions: list, partial } = await sessions(store); return Response.json({ sessions: list, partial }, { headers: { "cache-control": "public, max-age=300" } }); }
     if (q.has("status")) { // which Mixcloud uploads the site can see, and which Patreon posts they matched (titles only)
       const mine = await uploads(store), { mixes } = await build(store), seen = new Set(mixes.map(m => same(m.title)));
       return Response.json({ ...LAST, uploads: [...mine.keys()].length, matched: [...mine.keys()].filter(k => seen.has(k)), unmatched: [...mine.keys()].filter(k => !seen.has(k)) }, { headers: { "cache-control": "no-store" } });
