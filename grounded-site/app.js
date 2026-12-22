@@ -424,7 +424,7 @@ async function refreshMember() { try { ME = await getJSON("/.netlify/functions/m
 const patreonWindow = url => open(url, "patreon", "width=520,height=760,menubar=no,toolbar=no");
 addEventListener("message", async e => { if (e.origin === location.origin && e.data && e.data.grounded === "member") { await refreshMember(); await loadMixes(); closePop(); go(true); } });
 function tracklistHTML(s, i) {
-  return `<div class="links" style="margin-left:clamp(28px,5vw,70px)"><button data-tracklist="${i}">(tracklist)</button></div>`;
+  return `<button data-tracklist="${i}">(tracklist)</button>`;
 }
 async function showTracklist(i) { // members on the Listener tier see the tracks; everyone else, a note about membership
   const s = SETS[i], t = s && tracksFor(s);
@@ -614,27 +614,30 @@ ${r ? `<div class="mroom"><div class="lab"><span class="cap"><i class="dot onair
 <div class="links"><button data-mixroom>${MIXNOW && MIXNOW.room ? "(listening)" : "(listen in)"}</button></div>
 <div class="lab later"><span class="cap">later in the members' room</span>${mixSlotsAfter(r.at, 3).map(x => `<span class="v"><span class="t">${clock(x.at)}</span>${esc(x.mix.title)}</span>`).join("")}</div></div>` : ""}
 <label class="find big"><span class="cap">look for</span><input id="mfind" type="search" placeholder="an artist, a track, a session…" autocomplete="off"></label>
-<div class="sounds">${kinds.map(k => `<button data-mixkind="${esc(k)}"${k === mixKind ? " aria-current=page" : ""}>${esc(k === "all" ? "everything" : k + "s")}</button>`).join("")}</div>
+<div class="sounds">${kinds.map(k => `<button data-mixkind="${esc(k)}"${k === mixKind ? " aria-current=page" : ""}>${esc(k === "all" ? "everything" : k.replace(/mix$/, "mixe") + "s")}</button>`).join("")}</div>
 <div class="mixes" id="mixList">${all.length ? all.map(mixRow).join("") : `<p class="empty">${LIVE ? "(no members' mixes yet)" : "(the members' mixes appear here once the site is connected to Patreon)"}</p>`}</div>
 <p class="mute foot-note" id="mixSay">${MIXES.filter(m => m.here).length} of ${MIXES.length} play here · the rest are still on Patreon</p>
 </section>` };
   },
-  set(arg) {
+  set(arg) { // liner notes on a laptop: the name across the top, then picture, details and what you can do; one column on a phone
     const i = +arg, s = SETS[i]; if (!s) return views.sets();
     seen(s.id);
     const more = thread(s.artist).sets.filter(x => x !== s);
     const resume = MINE.pos[s.id] > 60 && MINE.pos[s.id] < s.secs - 60 ? MINE.pos[s.id] : 0, kept = MINE.kept.includes(s.id);
-    return { where: "grounded (" + s.n + ")", html: `<section class="page two">
-<figure style="margin:0"><button class="stillbtn" data-play="${i}" aria-label="Play ${esc(s.artist)}'s set here"><img class="still" style="width:min(520px,100%)" data-slot="${s.id}" src="${thumb(s.id)}" alt="${esc(s.artist)} at the decks for Grounded"><span class="playring">(play)</span></button><figcaption class="cap-note">(${esc(s.n)}) filmed at Shai Space <button class="wide-only" data-theatre="${i}">(watch bigger)</button></figcaption></figure>
-<div class="list">
-<div class="lab"><span class="cap">sounds by</span><span class="v big">${personLink(s.artist)}</span></div>
-<div class="lab"><span class="cap">${esc(s.sounds)}</span>${s.mood ? `<span class="v">${esc(s.mood.toLowerCase())}</span>` : ""}${(TAGS[s.id] && TAGS[s.id].genres || []).length ? `<span class="v tags">${TAGS[s.id].genres.map(g => `<a href="#look-${encodeURIComponent(g)}">${esc(g)}</a>`).join("")}</span>` : ""}</div>
-<div class="lab"><span class="cap">length</span><span class="v">${length(s.secs)}</span></div>
-<div class="links" style="margin-left:clamp(28px,5vw,70px)"><a href="${yt(s.id)}" target="_blank" rel="noopener" data-play="${i}">(listen in)</a>${resume ? `<a href="${yt(s.id, resume)}" data-play="${i}" data-at="${resume}">(carry on from ${hms(resume)})</a>` : ""}<button data-keep="${s.id}">${kept ? "(kept)" : "(keep)"}</button></div>
-${crateMenu(s)}
-${tracklistHTML(s, i)}
-${more.length ? `<div class="lab"><span class="cap">also from ${esc(s.artist)}</span>${more.map(x => `<a class="v" href="#set-${SETS.indexOf(x)}" data-card="set:${SETS.indexOf(x)}">(${esc(x.n)}) ${esc(x.sounds.toLowerCase())}</a>`).join("")}</div>` : ""}
-</div></section>` };
+    const genres = (TAGS[s.id] && TAGS[s.id].genres) || [], tl = tracksFor(s);
+    return { where: "grounded (" + s.n + ")", html: `<section class="page setp">
+<header class="sp-top"><div class="lab"><span class="cap">grounded (${esc(s.n)}) · listening with</span><span class="v big">${personLink(s.artist)}</span></div></header>
+<figure class="sp-pic"><button class="stillbtn" data-play="${i}" aria-label="Play ${esc(s.artist)}'s set here"><img class="still" data-slot="${s.id}" src="${thumb(s.id)}" alt="${esc(s.artist)} at the decks for Grounded"><span class="playring">(play)</span></button><figcaption class="cap-note">(${esc(s.n)}) filmed at Shai Space <button class="wide-only" data-theatre="${i}">(watch bigger)</button></figcaption></figure>
+<dl class="sp-facts">
+<dt class="cap">sounds</dt><dd>${esc(s.sounds.toLowerCase())}${s.mood ? `<span class="mute">, ${esc(s.mood.toLowerCase())}</span>` : ""}</dd>
+${genres.length ? `<dt class="cap">tags</dt><dd class="tags">${genres.map(g => `<a href="#look-${encodeURIComponent(g)}">${esc(g)}</a>`).join("")}</dd>` : ""}
+<dt class="cap">length</dt><dd>${length(s.secs)}</dd>
+${tl && tl.count ? `<dt class="cap">tracks</dt><dd>${tl.count < 60 ? word(tl.count) : tl.count}</dd>` : ""}
+<dt class="cap">filmed</dt><dd>Shai Space, Peckham</dd>
+</dl>
+<div class="sp-acts"><a href="${yt(s.id)}" target="_blank" rel="noopener" data-play="${i}">(listen in)</a>${resume ? `<a href="${yt(s.id, resume)}" data-play="${i}" data-at="${resume}">(carry on from ${hms(resume)})</a>` : ""}<button data-keep="${s.id}">${kept ? "(kept)" : "(keep)"}</button>${crateMenu(s)}${tracklistHTML(s, i)}</div>
+${more.length ? `<div class="sp-more"><span class="cap">also from ${esc(s.artist)}</span>${more.map(x => `<a href="#set-${SETS.indexOf(x)}" data-card="set:${SETS.indexOf(x)}">(${esc(x.n)}) ${esc(x.sounds.toLowerCase())}</a>`).join("")}</div>` : ""}
+</section>` };
   },
   on() {
     const list = upcoming();
