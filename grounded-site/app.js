@@ -565,7 +565,12 @@ function mixWeek(ws) {
     const R = rng(Math.floor(ws / 1000) + 17), end = nextWeek(ws);
     let t = ws, bag = [], last = null;
     while (t < end) {
-      if (!bag.length) { bag = list.slice(); for (let i = bag.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; } if (bag.length > 1 && bag[0] === last) bag.push(bag.shift()); }
+      if (!bag.length) { // each round: every members-only mix, and about two thirds of what's free elsewhere (the YouTube sessions and free mixes),
+        // with the members-only ones drawn a little nearer the front, so the room leans towards what you can't hear anywhere else
+        const only = x => !x.set && !x.free;
+        bag = list.filter(x => only(x) || R() < .68).map(x => ({ x, k: Math.pow(R(), 1 / (only(x) ? 1.5 : 1)) })).sort((a, b) => b.k - a.k).map(o => o.x);
+        if (!bag.length) bag = list.slice();
+        if (bag.length > 1 && bag[0] === last) bag.push(bag.shift()); }
       const m = bag.shift(), secs = Math.min(m.secs, (end - t) / 1000);
       out.push({ mix: m, at: t, secs }); last = m; t += secs * 1000;
     }
@@ -585,11 +590,35 @@ function mixSlotsAfter(t, n) {
 }
 /* the Mixcloud player sits small above the playbar; the room's YouTube player stops while a mix plays */
 let MIXNOW = null, mixWidget = null, mixApi = null;
-document.body.insertAdjacentHTML("beforeend", '<div class="mixdock" id="mixdock" hidden><div class="grip" title="drag to move"><i></i></div><div class="mixdock-top"><span class="cap" id="mixWhat"></span><button id="mixClose">(close)</button></div><div id="mixFrame"></div></div>');
+document.body.insertAdjacentHTML("beforeend", '<div class="mixdock" id="mixdock" hidden><div class="grip" title="drag to move"><i></i></div><div class="mixdock-body"><div class="mixdock-top"><span class="cap" id="mixWhat"></span><button id="mixClose">(close)</button></div><div id="mixFrame"></div></div>'
+  + '<button class="mixpill" id="mixPill" aria-label="Show or hide the player"><span class="disc"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20" fill="none" stroke="currentColor" stroke-width="1"/><circle id="mpArc" cx="22" cy="22" r="20" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="0 126" transform="rotate(-90 22 22)"/><circle id="mpSun" cx="22" cy="2" r="2.6" fill="#D9581F"/></svg><span class="pp" id="mpIcon"></span></span><span class="txt"><span id="mpName"></span><span class="mute" id="mpTime"></span></span></button></div>');
+/* on a phone the player tucks away into a small pill (option C): a ring with the sun dot moving round it as the mix plays.
+   Tap the pill to open the player above it, drag it anywhere; it stays where you leave it */
+const phone = matchMedia("(max-width: 760px)");
+let MPILL = null; try { MPILL = JSON.parse(localStorage.getItem("grounded-mixpill") || "null"); } catch (_) {}
+function paintPill() {
+  if (!MIXNOW) return;
+  const pos = MIXNOW.pos || 0, len = MIXNOW.mix.secs || 1, f = Math.min(1, pos / len), a = 2 * Math.PI * f - Math.PI / 2;
+  const arc = $("#mpArc"); if (arc) arc.setAttribute("stroke-dasharray", (125.7 * f).toFixed(1) + " 126");
+  const sun = $("#mpSun"); if (sun) { sun.setAttribute("cx", (22 + 20 * Math.cos(a)).toFixed(1)); sun.setAttribute("cy", (22 + 20 * Math.sin(a)).toFixed(1)); }
+  const t = $("#mpTime"); if (t) t.textContent = hms(pos) + (MIXNOW.mix.secs ? " of " + hms(MIXNOW.mix.secs) : "");
+  const ic = $("#mpIcon"), want = MIXNOW.paused ? "play" : "pause"; if (ic && ic.dataset.s !== want) { ic.dataset.s = want; ic.innerHTML = MIXNOW.paused ? PLAYICON() : PAUSEICON; }
+}
+function tuck(on) { const d = $("#mixdock"); d.classList.toggle("tucked", on); placeDock(); }
 /* the Mixcloud player can be dragged anywhere by its handle, like the small video, and stays where you leave it */
 let MDOCK = null; try { MDOCK = JSON.parse(localStorage.getItem("grounded-mixdock") || "null"); } catch (_) {}
 function placeDock() {
-  const d = $("#mixdock"); if (!d || d.hidden || !MDOCK) return;
+  const d = $("#mixdock"); if (!d || d.hidden) return;
+  if (phone.matches) { // the pill sits where it was left (bottom right at first); the player opens above or below it, across the screen
+    const w = d.offsetWidth, h = d.offsetHeight, maxX = innerWidth - w - 8, maxY = innerHeight - 56 - h - 8;
+    if (!MPILL) Object.assign(d.style, { left: "auto", top: "auto", right: "12px", bottom: "68px" }); // bottom right, above the playbar
+    else Object.assign(d.style, { right: "auto", left: Math.min(maxX, Math.max(8, MPILL.x * maxX)) + "px", top: Math.min(maxY, Math.max(8, MPILL.y * maxY)) + "px", bottom: "auto" });
+    const body = d.querySelector(".mixdock-body"), r = d.getBoundingClientRect(), above = r.top > innerHeight / 2;
+    Object.assign(body.style, above ? { top: "auto", bottom: (innerHeight - r.top + 10) + "px" } : { bottom: "auto", top: (r.bottom + 10) + "px" });
+    return;
+  }
+  d.querySelector(".mixdock-body").removeAttribute("style"); d.style.right = "";
+  if (!MDOCK) return;
   const maxX = innerWidth - d.offsetWidth - 8, maxY = innerHeight - 56 - d.offsetHeight - 8;
   Object.assign(d.style, { left: Math.min(maxX, Math.max(8, MDOCK.x * maxX)) + "px", top: Math.min(maxY, Math.max(24, MDOCK.y * maxY)) + "px", bottom: "auto" });
 }
@@ -605,6 +634,22 @@ function placeDock() {
     placeDock();
   };
   grip.addEventListener("pointerup", done); grip.addEventListener("pointercancel", done);
+  // the pill: a short press opens or closes the player, a longer move drags it
+  const pill = $("#mixPill"); let pf = null;
+  pill.addEventListener("pointerdown", e => { const r = d.getBoundingClientRect(); pf = { sx: e.clientX, sy: e.clientY, x: e.clientX - r.left, y: e.clientY - r.top, moved: false }; pill.setPointerCapture(e.pointerId); });
+  pill.addEventListener("pointermove", e => { if (!pf) return; if (!pf.moved && Math.hypot(e.clientX - pf.sx, e.clientY - pf.sy) < 6) return;
+    pf.moved = true; d.classList.add("dragging"); d.style.right = "auto"; d.style.bottom = "auto"; d.style.left = (e.clientX - pf.x) + "px"; d.style.top = (e.clientY - pf.y) + "px"; });
+  const pdone = e => {
+    if (!pf) return; const moved = pf.moved; pf = null; d.classList.remove("dragging");
+    if (!moved) { if (e.type === "pointerup") tuck(!d.classList.contains("tucked")); return; }
+    const r = d.getBoundingClientRect(), maxX = innerWidth - d.offsetWidth - 8, maxY = innerHeight - 56 - d.offsetHeight - 8;
+    MPILL = { x: Math.min(1, Math.max(0, r.left / maxX)), y: Math.min(1, Math.max(0, r.top / maxY)) };
+    try { localStorage.setItem("grounded-mixpill", JSON.stringify(MPILL)); } catch (_) {}
+    placeDock();
+  };
+  pill.addEventListener("pointerup", pdone); pill.addEventListener("pointercancel", pdone);
+  pill.addEventListener("click", e => e.preventDefault());
+  phone.addEventListener("change", placeDock);
 }
 const mixcloudApi = () => mixApi || (mixApi = new Promise((ok, no) => { const s = document.createElement("script"); s.src = "https://widget.mixcloud.com/media/js/widgetApi.js"; s.onload = () => ok(window.Mixcloud); s.onerror = no; document.head.appendChild(s); }));
 async function playMix(m, at, room) {
@@ -615,6 +660,7 @@ async function playMix(m, at, room) {
   playing = false; current = null; THEATRE = false; stillFrom = null; place();
   MIXNOW = { mix: m, room, paused: false, pos: at || 0 }; mixWidget = null;
   $("#mixWhat").textContent = (room ? "the members' room · " : "") + m.title;
+  $("#mpName").textContent = room ? "the members' room" : mixWho(m.title); $("#mixdock").classList.remove("tucked"); let tucked = false;
   $("#mixFrame").innerHTML = `<iframe id="mixIframe" title="${esc(m.title)} on Mixcloud" width="100%" height="60" frameborder="0" allow="autoplay" src="https://player-widget.mixcloud.com/widget/iframe/?hide_cover=1&mini=1&light=1&hide_artwork=1${at > 5 ? "" : "&autoplay=1"}&feed=${encodeURIComponent(m.key)}"></iframe>`;
   $("#mixdock").hidden = false; placeDock();
   paintBar(); if (route === "members") go(true);
@@ -625,7 +671,8 @@ async function playMix(m, at, room) {
     mixWidget = w;
     w.events.ended.on(() => mixEnded(m));
     w.events.pause.on(() => { if (MIXNOW) { MIXNOW.paused = true; paintBar(); markMix(); } });
-    w.events.play.on(() => { if (MIXNOW) { MIXNOW.paused = false; paintBar(); markMix(); } quietBandcamp(); if (player && player.pauseVideo) try { player.pauseVideo(); } catch (_) {} });
+    // once it's playing on a phone, the player tucks itself away into the pill
+    w.events.play.on(() => { if (MIXNOW) { MIXNOW.paused = false; paintBar(); markMix(); } if (!tucked && phone.matches) { tucked = true; setTimeout(() => { if (MIXNOW && MIXNOW.mix === m) tuck(true); }, 1500); } quietBandcamp(); if (player && player.pauseVideo) try { player.pauseVideo(); } catch (_) {} });
     w.events.progress.on(pos => { if (MIXNOW && MIXNOW.mix === m) MIXNOW.pos = pos; });
     if (at > 5) try { await w.setVolume(0); } catch (_) {} // joining partway: silent until it has jumped, so the start never plays
     await w.play();
@@ -641,6 +688,7 @@ async function playMix(m, at, room) {
   } catch (_) {}
 }
 function markMix() { // the mix's own button shows play or pause, without redrawing the page
+  paintPill();
   document.querySelectorAll(".mplay.pb[data-mix]").forEach(b => { const on = !!(MIXNOW && MIXNOW.mix.id === b.dataset.mix && !MIXNOW.paused);
     b.innerHTML = on ? PAUSEICON : PLAYICON(); b.closest(".mix") && b.closest(".mix").classList.toggle("on", on); });
 }
@@ -1174,7 +1222,7 @@ function tick() {
   if (!SETS.length) return;
   if (playing) place();
   const r = roomAt(Date.now()), frac = r.quiet ? 0 : r.off / r.len;
-  if (MIXNOW) { $("#done").style.width = (Math.min(1, MIXNOW.pos / (MIXNOW.mix.secs || 1)) * 100).toFixed(2) + "%"; }
+  if (MIXNOW) { $("#done").style.width = (Math.min(1, MIXNOW.pos / (MIXNOW.mix.secs || 1)) * 100).toFixed(2) + "%"; paintPill(); }
   else if (!(playing && current && !current.room)) $("#done").style.width = (frac * 100).toFixed(2) + "%";
   else if (player && player.getCurrentTime) {
     const t = player.getCurrentTime() || 0; $("#done").style.width = (t / current.set.secs * 100).toFixed(2) + "%";

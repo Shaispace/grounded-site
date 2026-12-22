@@ -176,3 +176,21 @@ span.th-text{cursor:default}
 .shai-strip figure{position:relative;margin:0;aspect-ratio:4/5;overflow:hidden;background:var(--soft)}
 .shai-strip img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:opacity 1.6s ease}
 @media (max-width:700px){.shai-strip{grid-template-columns:repeat(2,minmax(0,1fr))}.shai-strip figure:nth-child(n+3){display:none}}
+
+/* the mix player on a phone (option C): a small pill that holds the player, tucked away until you tap it; drag it anywhere */
+.mixpill{display:none}
+@media (max-width:760px){
+  .mixdock{width:auto;background:none;box-shadow:none;padding:0;left:auto;right:12px;bottom:68px}
+  .mixdock .grip{display:none}
+  .mixdock-body{position:fixed;left:12px;right:12px;background:var(--paper);border-radius:16px;box-shadow:0 8px 28px rgba(20,18,16,.14);padding:8px 10px 6px;transition:opacity .35s ease,transform .35s ease}
+  .mixdock-top .cap{font-size:12px}
+  .mixdock.tucked .mixdock-body{opacity:0;transform:translateY(6px);pointer-events:none}
+  .mixpill{display:flex;align-items:center;gap:10px;font:inherit;color:var(--ink);background:var(--paper);border:0;border-radius:999px;box-shadow:0 6px 20px rgba(20,18,16,.13);padding:5px 14px 5px 5px;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;max-width:62vw}
+  .mixpill .disc{position:relative;width:40px;height:40px;flex:none;display:grid;place-items:center}
+  .mixpill .disc>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+  .mixpill .pp{display:grid;place-items:center}.mixpill .pp svg{width:11px;height:12px}
+  .mixpill .txt{display:flex;flex-direction:column;align-items:flex-start;min-width:0;font-style:italic;font-size:15px;line-height:1.15}
+  .mixpill .txt span{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mixpill .txt .mute{font-size:12px}
+  .mixdock.dragging .mixpill{box-shadow:0 10px 28px rgba(20,18,16,.2)}
+}
