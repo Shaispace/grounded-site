@@ -57,8 +57,15 @@ html.swap,html.swap body{transition:background-color 1.4s ease!important}
 .members-room .mlist .sounds{margin-bottom:18px}
 .members-room .words button,.members-room .foot-note button{font:inherit;font-style:italic;color:var(--ink);background:none;border:0;padding:0;cursor:pointer}
 
-/* the nav sits at the top, under the bar with the page's name */
-.nav.at-top{padding:20px 20px 8px}
+/* the menu sits in the top bar, between "grounded" and the page's name, where the line was */
+.top .nav.in-top{flex:1;padding:0;font-size:22px}
+.top .nav.in-top .nav-main{font-size:22px;gap:4px 30px}
+.top .nav.in-top .nav-more{font-size:17px;gap:2px 22px}
+@media (max-width:860px){.top{flex-wrap:wrap;row-gap:14px}.top .nav.in-top{order:3;flex-basis:100%}}
+
+/* the song playing now in the members' room */
+.members-room .lab>.mtrack{margin-left:0;font-size:19px;color:var(--mute)}
+.members-room .mtrack:empty{display:none}
 
 /* a person's page: their thread through Shai, then everything of theirs to play */
 .person{display:flex;flex-direction:column;gap:56px}
