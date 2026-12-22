@@ -61,20 +61,20 @@ async function uploads(store) {
 }
 
 async function build(store) {
-  const cached = await store.get("mixes-v4", { type: "json" });
+  const cached = await store.get("mixes-v5", { type: "json" });
   if (cached && Date.now() - cached.at < HOUR) return cached;
   try {
     const posts = await everyPost(store);
     const links = (await store.get("mixcloud-links", { type: "json" })) || {};
     const known = (await store.get("mixcloud-lengths", { type: "json" })) || {};
-    const mine = await uploads(store), typed = (manual && manual.links) || {};
+    const mine = await uploads(store), typed = new Map(Object.entries((manual && manual.links) || {}).map(([k, v]) => [/^https?:/.test(k) ? k : same(k), v]));
     for (const c of mine.values()) if (c.secs) known[c.key] = { secs: c.secs, picture: c.picture };
     const mixes = [];
     for (const p of posts) {
       if (!p.title || p.public || isEpisode(p.title)) continue;
       const kind = kindOf(p.title);
       const linked = links[p.url] && links[p.url].mixcloud;
-      const key = keyOf(typed[p.title] || typed[p.url]) || keyOf(linked) || keyOf((p.content.match(/https?:\/\/(?:www\.|player-widget\.)?mixcloud\.com\/[^\s"'<]+/i) || [])[0])
+      const key = keyOf(typed.get(same(p.title)) || typed.get(p.url)) || keyOf(linked) || keyOf((p.content.match(/https?:\/\/(?:www\.|player-widget\.)?mixcloud\.com\/[^\s"'<]+/i) || [])[0])
         || ((mine.get(same(p.title)) || {}).key || "");
       if (!kind && !key) continue; // a members' post that isn't a mix
       const tracks = tracksIn(p.content);
@@ -97,7 +97,7 @@ async function build(store) {
     mixes.sort((x, y) => String(y.date).localeCompare(String(x.date)));
     await store.setJSON("mixcloud-lengths", known);
     const data = { at: Date.now(), mixes };
-    await store.setJSON("mixes-v4", data);
+    await store.setJSON("mixes-v5", data);
     return data;
   } catch (e) {
     if (cached) return cached;
@@ -136,7 +136,7 @@ export default async (req) => {
       const mine = await uploads(store), { mixes } = await build(store), seen = new Set(mixes.map(m => same(m.title)));
       return Response.json({ ...LAST, uploads: [...mine.keys()].length, matched: [...mine.keys()].filter(k => seen.has(k)), unmatched: [...mine.keys()].filter(k => !seen.has(k)) }, { headers: { "cache-control": "no-store" } });
     }
-    if (q.has("fresh")) { const c = await store.get("mixes-v4", { type: "json" }); if (c && Date.now() - c.at > 120e3) await store.delete("mixes-v4"); } // at most every two minutes
+    if (q.has("fresh")) { const c = await store.get("mixes-v5", { type: "json" }); if (c && Date.now() - c.at > 120e3) await store.delete("mixes-v5"); } // at most every two minutes
     const { mixes } = await build(store);
     if (q.get("q")) {
       const docs = mixes.map(m => ({ id: m.id, words: new Set(norm([m.title, m.kind, ...m.tracks.map(t => t.a + " " + t.s)].join(" ")).split(" ")) }));
