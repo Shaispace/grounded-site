@@ -1,0 +1,109 @@
+// The members' mixes: listening sessions and guest mixes from Patreon, played on the site through Mixcloud.
+//
+// GET /.netlify/functions/mixes          -> every members' mix: title, date, kind, length, and whether it can be played here.
+//                                           Signed-in members also get each mix's Mixcloud address and the artists in it.
+// GET /.netlify/functions/mixes?q=words  -> which mixes match (title and tracklist), forgiving of spelling; ids only
+//
+// Where the Mixcloud address comes from: the uploader's record ("mixcloud-links", saved by the mixcloud function),
+// or a Mixcloud link written in the Patreon post itself. Lengths come from Mixcloud's API, using the same
+// connection as the uploader (MIXCLOUD_TOKEN, or the token saved when Mixcloud was connected).
+import { getStore } from "@netlify/blobs";
+import { everyPost, tracksIn, lines } from "../../lib/patreon.mjs";
+import { memberFrom } from "../../lib/member.mjs";
+
+const HOUR = 3600 * 1000;
+const isEpisode = t => /\bgrounded\s*\d{2,3}\b/i.test(t) && !/\blive\b/i.test(t);
+const kindOf = t => /guest mix|\bmix\b/i.test(t) ? "guest mix" : /grounded live|session|shai by day|live at|live from|recorded at|live vocal|worldwide fm/i.test(t) ? "listening session" : "";
+const keyOf = url => { const m = String(url || "").match(/mixcloud\.com(\/[^?#\s"'<]+)/i); if (!m) return ""; let k = m[1].replace(/^\/widget\/iframe/i, ""); if (!k.endsWith("/")) k += "/"; return k.split("/").length >= 4 ? k : ""; };
+
+async function mcToken(store) {
+  const t = await store.get("mixcloud-token", { type: "json" });
+  return (t && t.token) || process.env.MIXCLOUD_TOKEN || "";
+}
+async function lengthOf(store, key, known) {
+  if (known[key]) return known[key];
+  try {
+    const token = await mcToken(store);
+    const r = await fetch("https://api.mixcloud.com" + key + (token ? "?access_token=" + encodeURIComponent(token) : ""), { signal: AbortSignal.timeout(6000) });
+    if (!r.ok) return 0;
+    const j = await r.json();
+    if (j.audio_length) known[key] = { secs: j.audio_length, picture: (j.pictures && (j.pictures.large || j.pictures.medium)) || "" };
+    return known[key] || 0;
+  } catch (_) { return 0; }
+}
+
+async function build(store) {
+  const cached = await store.get("mixes-v1", { type: "json" });
+  if (cached && Date.now() - cached.at < HOUR) return cached;
+  try {
+    const posts = await everyPost(store);
+    const links = (await store.get("mixcloud-links", { type: "json" })) || {};
+    const known = (await store.get("mixcloud-lengths", { type: "json" })) || {};
+    const mixes = [];
+    for (const p of posts) {
+      if (!p.title || p.public || isEpisode(p.title)) continue;
+      const kind = kindOf(p.title);
+      const linked = links[p.url] && links[p.url].mixcloud;
+      const key = keyOf(linked) || keyOf((p.content.match(/https?:\/\/(?:www\.|player-widget\.)?mixcloud\.com\/[^\s"'<]+/i) || [])[0]);
+      if (!kind && !key) continue; // a members' post that isn't a mix
+      const tracks = tracksIn(p.content);
+      const info = key ? await lengthOf(store, key, known) : 0;
+      mixes.push({ id: p.id, title: p.title, date: p.date, kind: kind || "members' mix", url: p.url, key,
+        secs: info ? info.secs : 0, picture: info ? info.picture : "", count: tracks.length,
+        artists: [...new Set(tracks.map(t => t.a))].slice(0, 80), tracks,
+        about: lines(p.content).filter(l => l && !/^\(?\d{1,2}:\d{2}/.test(l)).slice(0, 3).join(" ").slice(0, 240) });
+    }
+    mixes.sort((x, y) => String(y.date).localeCompare(String(x.date)));
+    await store.setJSON("mixcloud-lengths", known);
+    const data = { at: Date.now(), mixes };
+    await store.setJSON("mixes-v1", data);
+    return data;
+  } catch (e) {
+    if (cached) return cached;
+    throw e;
+  }
+}
+
+// ---- forgiving search, the same as the tracklists function ----
+const norm = s => String(s ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/&/g, " and ").replace(/[^a-z0-9]+/g, " ").trim();
+function lev(a, b, max) {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i]; let low = i;
+    for (let j = 1; j <= b.length; j++) { cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); low = Math.min(low, cur[j]); }
+    if (low > max) return max + 1;
+    prev = cur;
+  }
+  return prev[b.length];
+}
+const slack = w => w.length <= 3 ? 0 : w.length <= 6 ? 1 : 2;
+function search(q, docs) {
+  const qs = norm(q).split(" ").filter(Boolean).slice(0, 6);
+  if (!qs.length) return { hits: [], fixed: null };
+  const vocab = new Set(); docs.forEach(d => d.words.forEach(w => vocab.add(w)));
+  const nears = qs.map(w => { const out = new Map(), m = slack(w); for (const v of vocab) { if (v === w) out.set(v, 0); else if (w.length >= 3 && v.startsWith(w)) out.set(v, .5); else if (m) { const d = lev(w, v, m); if (d <= m) out.set(v, d); } } return out; });
+  const hits = docs.filter(d => nears.every(n => [...n.keys()].some(v => d.words.has(v))));
+  const fixed = qs.map((w, k) => vocab.has(w) || !nears[k].size ? w : [...nears[k]].sort((a, b) => a[1] - b[1])[0][0]).join(" ");
+  return { hits, fixed: fixed !== qs.join(" ") && hits.length ? fixed : null };
+}
+
+export default async (req) => {
+  const store = getStore("patreon"), q = new URL(req.url).searchParams;
+  try {
+    const { mixes } = await build(store);
+    if (q.get("q")) {
+      const docs = mixes.map(m => ({ id: m.id, words: new Set(norm([m.title, m.kind, ...m.tracks.map(t => t.a + " " + t.s)].join(" ")).split(" ")) }));
+      const { hits, fixed } = search(q.get("q"), docs);
+      return Response.json({ ids: hits.map(h => h.id), fixed });
+    }
+    const m = memberFrom(req), member = !!m;
+    return Response.json({
+      member,
+      mixes: mixes.map(x => ({ id: x.id, title: x.title, date: x.date, kind: x.kind, url: x.url, secs: x.secs, count: x.count,
+        here: !!x.key, ...(member ? { key: x.key, picture: x.picture, artists: x.artists, about: x.about } : {}) }))
+    }, { headers: { "cache-control": "private, no-store" } });
+  } catch (e) {
+    return Response.json({ error: String(e.message || e) }, { status: 502 });
+  }
+};

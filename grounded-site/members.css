@@ -1,0 +1,26 @@
+/* members: the members' room, search and the mixes (loaded by app.js) */
+.members-head{display:flex;flex-direction:column;gap:18px;margin-bottom:46px;max-width:640px}
+.members-head .m-say{margin:0;font-size:22px}
+.mroom{display:grid;grid-template-columns:minmax(0,1.2fr) auto minmax(0,1fr);gap:20px 48px;align-items:start;padding:28px 0;border-top:1px solid var(--ink);border-bottom:1px solid var(--soft);margin-bottom:44px}
+.mroom .v{font-size:24px}
+.mroom .later .v{font-size:18px}
+.mroom .later .t{display:inline-block;min-width:58px;color:var(--mute)}
+.sounds button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;font-style:italic}
+.sounds button[aria-current]{color:var(--ink)}
+.sounds button[aria-current]::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);margin-right:8px;vertical-align:.15em}
+.mixes{display:flex;flex-direction:column;max-width:860px}
+.mix{display:grid;grid-template-columns:118px minmax(0,1fr);gap:20px;padding:22px 0;border-top:1px solid var(--soft)}
+.mix:last-child{border-bottom:1px solid var(--soft)}
+.mix .mplay{font:inherit;font-style:italic;font-size:20px;color:var(--ink);background:none;border:0;padding:0;text-align:left;cursor:pointer;align-self:start;margin-top:14px}
+.mix .mt{display:flex;flex-direction:column;gap:6px}
+.mix .mt .v{font-size:23px}
+.mix .mt .m{color:var(--mute);font-size:17px}
+.mix.on .mplay::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);margin-right:8px;vertical-align:.15em}
+.mixdock{position:fixed;left:16px;bottom:68px;z-index:19;width:min(440px,calc(100vw - 32px));background:var(--paper);box-shadow:0 10px 40px rgba(20,18,16,.18);padding:10px 12px 8px}
+.mixdock-top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:6px}
+.mixdock-top .cap{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mixdock-top button{font:inherit;font-style:italic;background:none;border:0;padding:0;cursor:pointer;color:var(--ink)}
+@media (max-width:760px){.mroom{grid-template-columns:1fr}.mix{grid-template-columns:1fr;gap:6px}.mix .mplay{margin-top:0}}
+.members-head .lab>.v,.mroom .lab>.v{margin-left:0}
+.mroom .later .v{display:grid;grid-template-columns:58px 1fr}
+.mroom .later .t{min-width:0}
