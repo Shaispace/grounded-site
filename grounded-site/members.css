@@ -85,3 +85,21 @@ span.th-text{cursor:default}
 .pp-play{display:flex;flex-direction:column;gap:20px}
 .pp-heard{display:flex;flex-wrap:wrap;gap:8px 26px;align-items:baseline;font-style:italic;font-size:19px;border-top:1px solid var(--soft);padding-top:18px}
 @media (max-width:760px){.pp-top{grid-template-columns:1fr;gap:20px}.th-row{grid-template-columns:72px 24px minmax(0,1fr);column-gap:10px}.th-when{font-size:16px}}
+
+/* the Mixcloud player's handle, the same as the small video's */
+.mixdock .grip{display:flex;justify-content:center;align-items:center;position:absolute;left:0;right:0;top:-18px;height:18px;background:var(--ink);cursor:grab;touch-action:none}
+.mixdock .grip i{width:28px;height:2px;border-radius:1px;background:#8E8578;box-shadow:0 -4px 0 #8E8578}
+.mixdock.dragging .grip{cursor:grabbing}
+
+/* who's here: a loose cluster of small dots beside "on air", yours in orange */
+.here{display:inline-block;position:relative;height:14px;margin-left:14px;vertical-align:-3px;transition:width 1s ease}
+.here i{position:absolute;width:5px;height:5px;margin:-2.5px 0 0 -2.5px;border-radius:50%;background:var(--ink);opacity:.85;animation:here-drift 11s ease-in-out infinite alternate}
+.here i.me{background:var(--accent);opacity:1}
+@keyframes here-drift{from{transform:translate(-1px,.5px)}to{transform:translate(1.5px,-1px)}}
+@media (prefers-reduced-motion:reduce){.here i{animation:none}}
+
+/* a mix's genres and its tracklist, under its title */
+.mix .mtags{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:17px}
+.mix .mtags button{font:inherit;font-style:italic;color:var(--mute);background:none;border:0;padding:0;cursor:pointer}
+.mix .mtags button:hover{color:var(--ink)}
+.mix .mtags .mtl{color:var(--ink)}
