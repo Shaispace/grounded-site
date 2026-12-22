@@ -1,2 +1,2 @@
 Last redeploy: 21 Dec 2026, to pick up MIXCLOUD_TOKEN and UPLOADER_KEY.
-Preview of the room's day, tracklists and notebook: 22 Dec 2026 (softer top bar, members' room glimpse, past nights, photo strip).
+Preview of the room's day, tracklists and notebook: 22 Dec 2026 (mix player pill on phones, members' room leans towards members-only mixes).
