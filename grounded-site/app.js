@@ -226,10 +226,10 @@ function restInRoom(r) { // listening to the room during the quiet between sets:
   quietTimer = setTimeout(() => { const n = roomAt(Date.now() + 500); if (n.quiet) restInRoom(n); else start(n.set, n.off, true); }, r.left * 1000 + 300);
   place(); paintBar();
 }
-function start(set, at, room, crate) {
+function start(set, at, room, crate, mroom) {
   clearTimeout(quietTimer); stopMix();
-  current = { set, room, crate }; seen(set.id);
-  if (mode === "loading") { pending = () => { if (!start(set, at, room)) open(yt(set.id, at), "_blank", "noopener"); }; return true; }
+  current = { set, room, crate, mroom }; seen(set.id);
+  if (mode === "loading") { pending = () => { if (!start(set, at, room, crate, mroom)) open(yt(set.id, at), "_blank", "noopener"); }; return true; }
   if (mode !== "yt") return false;
   playing = true;
   if (!player) {
@@ -239,6 +239,7 @@ function start(set, at, room, crate) {
   place(); paintBar(); return true;
 }
 function advance() {
+  if (current && current.mroom) { const r = mixRoomAt(Date.now() + 1500); if (r) { playRoomItem(r.mix, r.off); return; } }
   if (current && current.room) { const r = roomAt(Date.now() + 1500); if (r.quiet) restInRoom(r); else start(r.set, r.off, true); return; }
   if (current && current.crate) { // a crate plays through in order
     const c = MINE.crates.find(x => x.name === current.crate), ids = c ? c.ids : [], k = ids.indexOf(current.set.id);
@@ -458,11 +459,15 @@ const mixById = id => MIXES.find(m => m.id === id);
 const mixWho = title => String(title).split("|")[0].replace(/\s+(grounded live|listening session|guest mix).*$/i, "").trim() || String(title); // "Lovie Grounded Live Session" -> "Lovie"
 const mixRow = m => { const on = MIXNOW && MIXNOW.mix.id === m.id;
   return `<div class="mix${on ? " on" : ""}"><button class="mplay" data-mix="${esc(m.id)}" aria-label="Play ${esc(m.title)}">${on ? "(playing)" : m.here ? "(play)" : "(on patreon)"}</button><span class="mt"><span class="cap">${esc(m.kind)}${m.date ? " · " + esc(fmtDate(m.date)) : ""}${m.secs ? " · " + Math.round(m.secs / 60) + " min" : ""}</span><span class="v">${esc(m.title)}</span>${m.about ? `<span class="m">${esc(m.about)}</span>` : ""}</span></div>`; };
+/* everything the members' room can play: the mixes that play here, and every Grounded set from YouTube */
+const roomPool = () => [...MIXES.filter(m => m.here && m.secs > 60),
+  ...SETS.map(s => ({ id: "yt-" + s.id, title: s.artist + ", Grounded (" + s.n + ")", who: s.artist, kind: "grounded set", secs: s.secs, date: s.date, set: s, here: true }))];
+const roomName = x => x.who || mixWho(x.title);
 /* the members' room: every mix that plays here, back to back, shuffled afresh each Monday at 05:00 London time */
 let MWEEKS = new Map();
 function mixWeek(ws) {
   if (MWEEKS.has(ws)) return MWEEKS.get(ws);
-  const list = MIXES.filter(m => m.here && m.secs > 60), out = [];
+  const list = roomPool(), out = [];
   if (list.length) {
     const R = rng(Math.floor(ws / 1000) + 17), end = nextWeek(ws);
     let t = ws, bag = [], last = null;
@@ -514,7 +519,7 @@ async function playMix(m, at, room) {
 }
 function mixEnded(m) {
   if (!MIXNOW || MIXNOW.mix !== m) return;
-  if (MIXNOW.room) { const r = mixRoomAt(Date.now() + 1500); const next = r && mixById(r.mix.id); if (next && next.key) { playMix(next, r.off, true); return; } }
+  if (MIXNOW.room) { const r = mixRoomAt(Date.now() + 1500); if (r && (r.mix.set || (mixById(r.mix.id) || {}).key)) { playRoomItem(r.mix, r.off); return; } }
   stopMix();
 }
 function stopMix() {
@@ -524,10 +529,16 @@ function stopMix() {
   paintBar(); if (route === "members") go(true);
 }
 function listenMixRoom() {
-  if (!ME.member) { openPop("for members", `<p>The members' room plays every session and guest mix, back to back, all day. Sign in with Patreon if you're a member already.</p>`, true); return; }
-  const r = mixRoomAt(Date.now()), m = r && mixById(r.mix.id);
-  if (m && m.key) playMix(m, r.off, true);
+  if (!ME.member) { openPop("for members", `<p>The members' room plays every Grounded set, session and guest mix, back to back, all day. Sign in with Patreon if you're a member already.</p>`, true); return; }
+  const r = mixRoomAt(Date.now());
+  if (r) playRoomItem(r.mix, r.off);
 }
+function playRoomItem(x, off) { // a Grounded set plays in the YouTube player, a mix in the Mixcloud one
+  if (x.set) { if (!start(x.set, off, false, null, true)) open(yt(x.set.id, off), "_blank", "noopener"); if (route === "members") go(true); return; }
+  const m = mixById(x.id); if (m && m.key) playMix(m, off, true);
+}
+const inMroom = () => !!((MIXNOW && MIXNOW.room) || (playing && current && current.mroom));
+const mroomPos = r => MIXNOW && MIXNOW.room ? MIXNOW.pos : playing && current && current.mroom && player && player.getCurrentTime ? player.getCurrentTime() || 0 : r ? r.off : 0;
 let mfindTimer = null, mfindSeq = 0;
 function findMixes(q) {
   q = q.trim();
@@ -602,22 +613,23 @@ const views = {
   sound(arg) { return views.sets(arg, true); },
   mixes() { return views.members(); },
   members() { // the members' room: the home page's twin, in a rose light, with the member's own name
-    const r = mixRoomAt(Date.now()), inRoom = MIXNOW && MIXNOW.room, all = MIXES.filter(m => mixKind === "all" || m.kind === mixKind);
+    const r = mixRoomAt(Date.now()), inRoom = inMroom(), all = MIXES.filter(m => mixKind === "all" || m.kind === mixKind);
     const kinds = ["all", ...new Set(MIXES.map(m => m.kind))];
-    const now = inRoom ? MIXNOW.mix : r && r.mix, full = now && (mixById(now.id) || now), off = inRoom ? MIXNOW.pos : r ? r.off : 0;
+    const now = MIXNOW && MIXNOW.room ? MIXNOW.mix : r && r.mix, full = now && (mixById(now.id) || now), off = mroomPos(r);
+    const pic = now && (now.set ? thumb(now.set.id) : full.picture); // a set's own still, or the picture in the Patreon post; never Mixcloud's
     const first = ME.member && ME.name ? esc(String(ME.name).trim().split(/\s+/)[0]) : "";
     const join = `<button data-signin>(sign in with patreon)</button> <a href="https://www.patreon.com/cw/ShaiSpace1" data-window>(become a member)</a>`;
     return { where: "members", html: `<section class="page room members-room">
-<div class="lab date"><span class="cap"><i class="dot onair"></i>${first ? "welcome back, " + first : "for members"} · the members' room</span><span class="v">every session and guest mix, back to back, all day and all night<br>recorded in the room at Shai</span><span class="v mute phase" id="phaseSay"></span></div>
+<div class="lab date"><span class="cap"><i class="dot onair"></i>${first ? "welcome back, " + first : "for members"} · the members' room</span><span class="v">every grounded set, session and guest mix, back to back, all day and all night<br>recorded in the room at Shai</span><span class="v mute phase" id="phaseSay"></span></div>
 ${now ? `<div class="left">
-<div class="lab"><span class="cap">listening with</span><span class="v name">${esc(mixWho(now.title))}</span></div>
+<div class="lab"><span class="cap">listening with</span><span class="v name">${esc(roomName(now))}</span></div>
 <div class="lab" style="margin-left:clamp(20px,4vw,60px)"><span class="cap">${esc(now.kind)}${now.date ? " · " + esc(fmtDate(now.date)) : ""}</span><span class="line"><span id="mPos">${hms(off)}</span><i></i><span>${hms(now.secs)}</span></span></div>
-${full.picture ? `<figure style="margin:0 0 0 clamp(20px,4vw,60px)"><button class="stillbtn" data-mixroom aria-label="Listen in to the members' room"><img class="still" src="${esc(full.picture)}" alt="${esc(now.title)}"><span class="playring">(${inRoom ? "listening" : "play"})</span></button><figcaption class="cap-note">(now) ${esc(now.title)}</figcaption></figure>` : `<p class="cap-note" style="margin:0 0 0 clamp(20px,4vw,60px)">(now) ${esc(now.title)}</p>`}
-<div class="lab later"><span class="cap">later in the members' room</span>${mixSlotsAfter(r ? r.at : Date.now(), 4).map(x => `<span class="v"><span class="t">${clock(x.at)}</span>${esc(mixWho(x.mix.title))}</span>`).join("")}</div>
+${pic ? `<figure style="margin:0 0 0 clamp(20px,4vw,60px)"><button class="stillbtn" data-mixroom aria-label="Listen in to the members' room"><img class="still"${now.set ? ` data-slot="${now.set.id}"` : ""} src="${esc(pic)}" alt="${esc(now.title)}"><span class="playring">(${inRoom ? "listening" : "play"})</span></button><figcaption class="cap-note">(now) ${esc(now.title)}</figcaption></figure>` : `<p class="cap-note" style="margin:0 0 0 clamp(20px,4vw,60px)">(now) ${esc(now.title)}</p>`}
+<div class="lab later"><span class="cap">later in the members' room</span>${mixSlotsAfter(r ? r.at : Date.now(), 4).map(x => `<span class="v"><span class="t">${clock(x.at)}</span>${esc(roomName(x.mix))}</span>`).join("")}</div>
 </div>
 <div class="right">
 <a class="ring${inRoom ? "" : " resting"}" id="mring" href="#members" data-mixroom aria-label="Listen in to the members' room">${ringSVG().replace('id="arc"', 'id="marc"')}<span class="say" id="msay">${inRoom ? "(listening)" : "(press to listen)"}</span></a>
-<div class="words">${first ? `<p>Good to have you here, ${first}.</p><p>This is the room behind the room: every listening session and guest mix we've recorded, members' and free, playing all day and night. Whatever's on now, every member here is hearing it too.</p><p>Thank you for keeping Shai going.</p>` : `<p>This is the room behind the room: every listening session and guest mix we've recorded, playing all day and night.</p><p>It's for the people who keep Shai going.</p><p>${join}</p>`}</div>
+<div class="words">${first ? `<p>Good to have you here, ${first}.</p><p>This is the room behind the room: every Grounded set, listening session and guest mix we've recorded, free and members', playing all day and night. Whatever's on now, every member here is hearing it too.</p><p>Thank you for keeping Shai going.</p>` : `<p>This is the room behind the room: every Grounded set, listening session and guest mix we've recorded, playing all day and night.</p><p>It's for the people who keep Shai going.</p><p>${join}</p>`}</div>
 </div>` : `<div class="left"><p class="empty">${LIVE ? "(the members' room opens as soon as the first mixes are in)" : "(the members' room opens once the site is connected to Patreon)"}</p></div>`}
 <div class="rug-wrap mlist">
 <label class="find big"><span class="cap">look for</span><input id="mfind" type="search" placeholder="an artist, a track, a session…" autocomplete="off"></label>
@@ -980,6 +992,7 @@ function paintBar() {
   $("#barNow").textContent = quietNow ? "a moment of quiet" : s.artist + ", Grounded (" + s.n + ")";
   const next = quietNow ? r.set : (slotsAfter(r.at, 1)[0] || {}).set;
   $("#barNext").textContent = next ? "next, " + next.artist + (quietNow ? " in " + hms(r.left) : "") : "";
+  if (own && current.mroom) { const nm = (mixSlotsAfter(Date.now(), 1)[0] || {}).mix; $("#barState").innerHTML = '<i class="dot"></i>members'; $("#barNext").textContent = nm ? "next, " + roomName(nm) : ""; }
   $("#barBtn").textContent = playing && ((current && current.quiet) || (player && player.getPlayerState && player.getPlayerState() === 1)) ? "pause" : "listen";
   document.body.classList.toggle("quiet", quietNow);
 }
@@ -996,9 +1009,9 @@ function tick() {
   }
   paintBar();
   if (route === "members") { // the members' room moves on like the room itself
-    const mr = mixRoomAt(Date.now()), inRoom = MIXNOW && MIXNOW.room;
+    const mr = mixRoomAt(Date.now()), inRoom = inMroom();
     if (mr) {
-      const pos = inRoom ? MIXNOW.pos : mr.off, len = inRoom ? MIXNOW.mix.secs : mr.secs;
+      const pos = mroomPos(mr), len = MIXNOW && MIXNOW.room ? MIXNOW.mix.secs : mr.secs;
       const mp = $("#mPos"); if (mp) mp.textContent = hms(pos);
       const arc = $("#marc"); if (arc) arc.setAttribute("stroke-dasharray", (1376 * Math.min(1, pos / (len || 1))).toFixed(1) + " 1376");
       const key = "m" + mr.at;
@@ -1039,7 +1052,7 @@ async function boot() {
     const mine = new Map(EVENTS.map(e => [String(e.url).split("/").pop(), e]));
     EVENTS = tickets.value.map(e => { const k = mine.get(String(e.url).split("/").pop()) || mine.get(String(e.id).replace(/^ev_/, "")); return k ? { ...e, ...k, start: e.start, about: e.about } : e; });
   }
-  WEEKS = new Map(); // the week's order depends on the full list of sets
+  WEEKS = new Map(); MWEEKS = new Map(); // the week's order depends on the full list of sets
   PEOPLE = buildPeople();
   go(); setInterval(tick, 1000); setInterval(paintLight, 60 * 1000);
 }
