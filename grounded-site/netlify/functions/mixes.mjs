@@ -33,7 +33,7 @@ async function lengthOf(store, key, known) {
 }
 
 async function build(store) {
-  const cached = await store.get("mixes-v1", { type: "json" });
+  const cached = await store.get("mixes-v2", { type: "json" });
   if (cached && Date.now() - cached.at < HOUR) return cached;
   try {
     const posts = await everyPost(store);
@@ -53,10 +53,20 @@ async function build(store) {
         artists: [...new Set(tracks.map(t => t.a))].slice(0, 80), tracks,
         about: lines(p.content).filter(l => l && !/^\(?\d{1,2}:\d{2}/.test(l)).slice(0, 3).join(" ").slice(0, 240) });
     }
+    // a session and its separate "| Tracklist" post become one: the tracks join the session
+    const base = t => t.replace(/\s*\|\s*tracklist\s*$/i, "").replace(/\s+/g, " ").trim().toLowerCase();
+    for (const tl of mixes.filter(x => /\|\s*tracklist\s*$/i.test(x.title))) {
+      const main = mixes.find(x => x !== tl && base(x.title) === base(tl.title));
+      if (!main) { tl.title = tl.title.replace(/\s*\|\s*tracklist\s*$/i, ""); continue; }
+      if (!main.tracks.length) { main.tracks = tl.tracks; main.artists = tl.artists; main.count = tl.count; }
+      if (!main.key && tl.key) { main.key = tl.key; main.secs = tl.secs; main.picture = tl.picture; }
+      tl.merged = true;
+    }
+    for (let i = mixes.length - 1; i >= 0; i--) if (mixes[i].merged) mixes.splice(i, 1);
     mixes.sort((x, y) => String(y.date).localeCompare(String(x.date)));
     await store.setJSON("mixcloud-lengths", known);
     const data = { at: Date.now(), mixes };
-    await store.setJSON("mixes-v1", data);
+    await store.setJSON("mixes-v2", data);
     return data;
   } catch (e) {
     if (cached) return cached;
