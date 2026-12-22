@@ -1,24 +1,31 @@
 // Who's in the room right now: each open page checks in once a minute with a random id it made up itself
-// (no cookies, nothing about the person). Ids not seen for two minutes drop out.
-// POST {id, room: "room" | "members"} -> { dots: [short ids, newest last] }   GET ?room=room -> the same, read only
+// (no cookies, nothing about the person). Each check-in is its own small entry filed under the minute it
+// happened, so many people checking in at once never overwrite each other; anyone not seen for about
+// two minutes drops out, and old minutes are cleared away as new ones come in.
+// POST {id, room: "room" | "members", leave?} -> { dots: [short ids] }   GET ?room=room -> the same, read only
 import { getStore } from "@netlify/blobs";
 
-const STALE = 130 * 1000, MAX = 300;
+const MAX = 300;
+const minute = t => Math.floor(t / 60000);
 
 export default async (req) => {
   const q = new URL(req.url).searchParams;
   let b = {};
   if (req.method === "POST") { try { b = await req.json(); } catch (_) {} }
   const room = (b.room || q.get("room")) === "members" ? "members" : "room";
-  const store = getStore("here"), key = "now-" + room, now = Date.now();
-  const d = (await store.get(key, { type: "json" })) || {};
-  for (const k of Object.keys(d)) if (now - d[k] > STALE) delete d[k];
+  const store = getStore({ name: "here", consistency: "strong" }), now = minute(Date.now());
   const id = String(b.id || "").replace(/[^a-z0-9]/gi, "").slice(0, 12);
-  if (req.method === "POST" && id && (d[id] || Object.keys(d).length < MAX)) {
-    d[id] = now;
-    if (b.leave) delete d[id];
-    await store.setJSON(key, d);
+  const keys = async m => (await store.list({ prefix: `${room}/${m}/` })).blobs.map(x => x.key);
+  if (req.method === "POST" && id) {
+    if (b.leave) await Promise.all([0, 1, 2].map(d => store.delete(`${room}/${now - d}/${id}`)));
+    else {
+      await store.set(`${room}/${now}/${id}`, "1");
+      for (const k of await keys(now - 4)) await store.delete(k); // tidy a minute nobody counts any more
+    }
   }
-  const dots = Object.entries(d).sort((x, y) => x[1] - y[1]).map(([k]) => k.slice(0, 6));
+  const seen = new Set();
+  for (const d of [0, 1, 2]) for (const k of await keys(now - d)) seen.add(k.split("/")[2]);
+  if (b.leave) seen.delete(id);
+  const dots = [...seen].slice(0, MAX).map(k => k.slice(0, 6));
   return Response.json({ dots }, { headers: { "cache-control": "no-store" } });
 };
