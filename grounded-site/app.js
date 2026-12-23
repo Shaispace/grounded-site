@@ -54,7 +54,8 @@ const inSound = (s, snd) => snd.newest ? SETS.indexOf(s) < snd.newest : snd.re.t
 const mentions = (text, name) => name.length >= 4 && new RegExp("(^|[^\\p{L}])" + name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "($|[^\\p{L}])", "iu").test(text);
 /* who played, read from Ticket Tailor titles ("Grounded Live with …", "Listening Session with …", "… Live at Shai Space").
    Album listenings, screenings and workshops name no one, so they add no one. */
-const SAME = { "alexander nut": "Alex Nut", "reuben": "Shai-lo" }; // one person, two names
+const SAME = { "alexander nut": "Alex Nut", "reuben": "Shai-lo", "brian d'souza": "Auntie Flo", "brian d\u2019souza": "Auntie Flo" }; // one person, two names
+const ALSO = { "Auntie Flo": "Auntie Flo / Brian D'Souza" }; // how a person with two names is shown
 const PLAYED_BY = [/^(?:berlin:\s*)?grounded live with (.+)$/i, /^listening session with (.+)$/i, /^live at shai:\s*(.+)$/i,
   /^in the round:\s*(.+)$/i, /^sound as ritual: a listening session with (.+)$/i, /^(.+?) (?:trio )?live at shai space$/i];
 function performers(title) {
@@ -775,8 +776,9 @@ function glimpseHTML() { // from the home page, a look through the door of the m
   const r = mixRoomAt(Date.now()); if (!r) return "";
   return `<div class="lab glimpse"><span class="cap">meanwhile in the members' room</span><span class="v"><span id="gWho">${esc(roomName(r.mix))}</span><span class="mute" id="gWhat"> \u00b7 ${esc(r.mix.set ? "grounded session" : r.mix.kind)}</span></span><span class="v m">${ME.member ? `<a href="#members">(go in)</a>` : `<button data-glimpse>(what's the members' room?)</button>`}</span></div>`;
 }
+const nowLine = t => t ? "now playing \u00b7 " + t : ""; // the song's name, with a quiet label in front
 function roomTrackHTML(r) { // the song playing now in the room: its name for Listener members, an invitation for everyone else
-  if (ME.member && ME.tracklists) return esc(nowTrack({ set: r.set }, r.off));
+  if (ME.member && ME.tracklists) return esc(nowLine(nowTrack({ set: r.set }, r.off)));
   return tracksFor(r.set) ? `<button class="tease" data-tease>(what's this song?)</button>` : "";
 }
 const inMroom = () => !!((MIXNOW && MIXNOW.room) || (playing && current && current.mroom));
@@ -820,7 +822,7 @@ const upcoming = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return EV
 const fmtDate = iso => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }).toLowerCase();
 const members = () => POSTS.filter(p => !p.public);
 const postRow = p => `<div class="lab ev"><span class="cap">${esc(p.kind)}${p.date ? " · " + esc(fmtDate(p.date)) : ""}</span><span class="v">${esc(p.title)}</span>${p.who && p.who.length ? `<span class="v m">with ${p.who.map(personLink).join(", ")}</span>` : ""}${p.excerpt ? `<span class="v m">${esc(p.excerpt)}</span>` : ""}<a class="v ${p.public ? "" : "lock"}" style="font-size:19px" href="${esc(p.url)}" target="_blank" rel="noopener">${p.public ? "(listen on patreon)" : "(for members — listen on patreon)"}</a></div>`;
-const personLink = n => PEOPLE.has(n) ? `<a href="#person-${slug(n)}" data-card="person:${esc(n)}">${esc(n)}</a>` : esc(n);
+const personLink = n => PEOPLE.has(n) ? `<a href="#person-${slug(n)}" data-card="person:${esc(n)}">${esc(ALSO[n] || n)}</a>` : esc(n);
 
 const views = {
   room() {
@@ -871,7 +873,7 @@ ${glimpseHTML()}
 ${now ? `<div class="left">
 <div class="lab blurb"><span class="v">every grounded session and guest mix<br>back to back, all day and all night</span><span class="v mute phase" id="phaseSay"></span></div>
 <div class="lab"><span class="cap">listening with</span><span class="v name">${esc(roomName(now))}</span></div>
-<div class="lab" style="margin-left:clamp(20px,4vw,60px)"><span class="cap">${esc(now.kind)}${now.date ? " · " + esc(fmtDate(now.date)) : ""}</span><span class="line"><span id="mPos">${hms(off)}</span><i></i><span>${hms(now.secs)}</span></span><span class="v mtrack" id="mTrack">${esc(nowTrack(now, off))}</span></div>
+<div class="lab" style="margin-left:clamp(20px,4vw,60px)"><span class="cap">${esc(now.kind)}${now.date ? " · " + esc(fmtDate(now.date)) : ""}</span><span class="line"><span id="mPos">${hms(off)}</span><i></i><span>${hms(now.secs)}</span></span><span class="v mtrack" id="mTrack">${esc(nowLine(nowTrack(now, off)))}</span></div>
 ${pic ? `<figure style="margin:0 0 0 clamp(20px,4vw,60px)"><button class="stillbtn" data-mixroom aria-label="Listen in to the members' room"><img class="still"${now.set ? ` data-slot="${now.set.id}"` : ""} src="${esc(pic)}" alt="${esc(now.title)}"><span class="playring">${inRoom ? "(listening)" : PLAYICON()}</span></button><figcaption class="cap-note">(now) ${esc(now.title)}</figcaption></figure>` : `<p class="cap-note" style="margin:0 0 0 clamp(20px,4vw,60px)">(now) ${esc(now.title)}</p>`}
 <div class="lab later"><span class="cap">later in the members' room</span>${mixSlotsAfter(r ? r.at : Date.now(), 4).map(x => `<span class="v"><span class="t">${clock(x.at)}</span>${esc(roomName(x.mix))}</span>`).join("")}</div>
 </div>
@@ -958,7 +960,7 @@ ${player}
     return { where: "people", html: `<section class="page person">
 <div class="pp-top">
 <figure class="pp-pic">${latest ? `<button class="stillbtn" data-play="${SETS.indexOf(latest)}" aria-label="Play ${esc(name)}'s latest session"><img class="still" data-slot="${latest.id}" src="${thumb(latest.id)}" alt="${esc(name)} at the decks for Grounded"><span class="playring">${PLAYICON()}</span></button><figcaption class="cap-note">(${esc(latest.n)}) their latest session</figcaption>` : ""}</figure>
-<div class="lab"><span class="cap">people in the room</span><span class="v big">${esc(name)}</span><span class="v mute pp-count">${[t.sets.length && word(Math.min(t.sets.length, 19)) + (t.sets.length === 1 ? " grounded session" : " grounded sessions"), mixes.length && word(Math.min(mixes.length, 19)) + (mixes.length === 1 ? " mix" : " mixes"), t.events.length && word(Math.min(t.events.length, 19)) + (t.events.length === 1 ? " night at shai" : " nights at shai")].filter(Boolean).join(" · ")}</span></div>
+<div class="lab"><span class="cap">people in the room</span><span class="v big">${esc(ALSO[name] || name)}</span><span class="v mute pp-count">${[t.sets.length && word(Math.min(t.sets.length, 19)) + (t.sets.length === 1 ? " grounded session" : " grounded sessions"), mixes.length && word(Math.min(mixes.length, 19)) + (mixes.length === 1 ? " mix" : " mixes"), t.events.length && word(Math.min(t.events.length, 19)) + (t.events.length === 1 ? " night at shai" : " nights at shai")].filter(Boolean).join(" · ")}</span></div>
 </div>
 ${rows.length ? `<div class="pp-thread"><div class="lab"><span class="cap">their thread through shai</span></div><ol class="th">${rows.map(row).join("")}</ol></div>` : ""}
 ${t.sets.length || mixes.length ? `<div class="pp-play"><div class="lab"><span class="cap">everything of theirs to play</span></div>
@@ -1291,7 +1293,7 @@ function tick() {
     if (mr) {
       const pos = mroomPos(mr), len = MIXNOW && MIXNOW.room ? MIXNOW.mix.secs : mr.secs;
       const mp = $("#mPos"); if (mp) mp.textContent = hms(pos);
-      const mt = $("#mTrack"); if (mt) mt.textContent = nowTrack(MIXNOW && MIXNOW.room ? MIXNOW.mix : mr.mix, pos);
+      const mt = $("#mTrack"); if (mt) mt.textContent = nowLine(nowTrack(MIXNOW && MIXNOW.room ? MIXNOW.mix : mr.mix, pos));
       const arc = $("#marc"); if (arc) arc.setAttribute("stroke-dasharray", (1376 * Math.min(1, pos / (len || 1))).toFixed(1) + " 1376");
       const key = "m" + mr.at;
       if (!inRoom && roomKey && roomKey !== key && roomKey[0] === "m") { roomKey = key; go(true); return; }
@@ -1301,7 +1303,7 @@ function tick() {
   if (route === "room") {
     const arc = $("#arc"); if (arc) arc.setAttribute("stroke-dasharray", (1376 * frac).toFixed(1) + " 1376");
     const pos = $("#rPos"); if (pos) pos.textContent = hms(r.quiet ? r.left : r.off);
-    const rt = $("#rTrack"); if (rt && ME.member && ME.tracklists) rt.textContent = nowTrack({ set: r.set }, r.off);
+    const rt = $("#rTrack"); if (rt && ME.member && ME.tracklists) rt.textContent = nowLine(nowTrack({ set: r.set }, r.off));
     const gw = $("#gWho"), gm = gw && mixRoomAt(Date.now()); if (gm) { gw.textContent = roomName(gm.mix); $("#gWhat").textContent = " \u00b7 " + (gm.mix.set ? "grounded session" : gm.mix.kind); }
     const ring = $("#ring"); if (ring) ring.href = yt(r.set.id, r.off);
     const key = (r.quiet ? "quiet-" : "") + r.at;
@@ -1392,6 +1394,7 @@ async function boot() {
     const mine = new Map(EVENTS.map(e => [String(e.url).split("/").pop(), e]));
     EVENTS = tickets.value.map(e => { const k = mine.get(String(e.url).split("/").pop()) || mine.get(String(e.id).replace(/^ev_/, "")); return k ? { ...e, ...k, start: e.start, about: e.about } : e; });
   }
+  const bare = v => String(v || "").replace(/^ev_/, ""), gone = new Set((PLAYED.cancelled || []).map(bare)); EVENTS = EVENTS.filter(e => !gone.has(bare(e.id)) && !gone.has(bare(String(e.url || "").split("/").pop()))); // nights that were called off
   WEEKS = new Map(); MWEEKS = new Map(); // the week's order depends on the full list of sets
   PEOPLE = buildPeople();
   go(); setInterval(tick, 1000); setInterval(paintLight, 60 * 1000);
