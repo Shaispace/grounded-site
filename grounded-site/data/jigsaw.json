@@ -1,0 +1,47 @@
+{
+ "about": "The puzzle: one picture a week, from its start date (a Monday) until the next one starts; when the list runs out it goes round again. To add weeks, put square-ish pictures in img/jigsaw/ (about 1200px, compressed) and add a line for each here. Fields: start (YYYY-MM-DD), image (a path, or the full address of a free-to-use museum picture), caption (shown when it's finished), alt (what's in the picture, for screen readers), link (optional, e.g. the museum page), style (\"stipple\" turns a photo into dots; leave it out for engravings), filter (optional CSS, e.g. \"grayscale(1) sepia(.15)\" to soften an engraving's colour). Avoid pictures with big areas of flat colour: the tiles get hard to tell apart.",
+ "pictures": [
+  {
+   "start": "2026-12-28",
+   "image": "img/friends.jpg",
+   "caption": "After a session, on the rugs at Shai.",
+   "alt": "Friends sitting together on the rugs, drawn in tiny dots",
+   "style": "stipple"
+  },
+  {
+   "start": "2027-01-04",
+   "image": "img/speaker.jpg",
+   "caption": "The speakers at Shai, from the back of the room.",
+   "alt": "A wall of speakers above a room of people sitting on the floor, drawn in tiny dots",
+   "style": "stipple"
+  },
+  {
+   "start": "2027-01-11",
+   "image": "img/hands.jpg",
+   "caption": "Hands, records and a rug.",
+   "alt": "Hands resting by records on a patterned rug, drawn in tiny dots",
+   "style": "stipple"
+  },
+  {
+   "start": "2027-01-18",
+   "image": "img/stillness.jpg",
+   "caption": "Listening, eyes closed.",
+   "alt": "People sitting still, listening, drawn in tiny dots",
+   "style": "stipple"
+  },
+  {
+   "start": "2027-01-25",
+   "image": "img/rugs-film.jpg",
+   "caption": "The rugs before the doors open.",
+   "alt": "Rugs and cushions laid out on the floor, drawn in tiny dots",
+   "style": "stipple"
+  },
+  {
+   "start": "2027-02-01",
+   "image": "img/red-room.jpg",
+   "caption": "The room under the red light.",
+   "alt": "The listening room in low red light, drawn in tiny dots",
+   "style": "stipple"
+  }
+ ]
+}
