@@ -91,3 +91,17 @@ body.quiet .bar .now{color:#CFC8BC}
 .tags a:hover{color:var(--ink)}
 .pop .box .tl{margin-left:0;max-height:52vh;overflow:auto;font-size:18px;padding-right:6px}
 .pop .box{max-width:520px}
+
+/* the about page: plain words, and the light goes down as you read */
+html.on-about,html.on-about body{transition:none}
+.about-page{max-width:620px;margin:0 auto;padding:10vh 26px 0}
+.about-page p{font-style:normal;font-size:clamp(23px,2.6vw,28px);line-height:1.42;margin:0 0 1.3em}
+.about-page .gap{height:30vh}
+.about-page .sign{font-style:italic;font-size:22px;color:var(--mute)}
+.about-page .end{padding:16vh 0 20vh}
+.about-page .listen{display:inline-flex;align-items:center;gap:14px;font:inherit;font-style:italic;font-size:24px;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+.about-page .listen i{width:46px;height:46px;border:1px solid currentColor;border-radius:50%;display:inline-grid;place-items:center;position:relative}
+.about-page .listen i::after{content:"";position:absolute;top:-4px;left:50%;margin-left:-3.5px;width:7px;height:7px;border-radius:50%;background:var(--accent)}
+.about-page .small{font-size:19px;color:var(--mute);margin-top:28px}
+.about-page .small a{color:inherit}
+html.on-about .bar,html.on-about .mixdock,html.on-about .screen,html.on-about .pop,html.on-about .card{--ink:#141210;--paper:#F0ECE3;--mute:#7a7268;--soft:#E3DED4} /* the playbar and players keep their usual colours while the page dims */

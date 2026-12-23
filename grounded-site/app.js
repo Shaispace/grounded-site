@@ -21,7 +21,7 @@ const PAUSEICON = `<svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="
    The menu sits in the top bar, between "grounded" and the page's name, where the line was. */
 document.head.insertAdjacentHTML("beforeend", '<link rel="stylesheet" href="room.css"><link rel="stylesheet" href="members.css">');
 { const nav = document.querySelector(".nav"), top = document.querySelector(".top"); if (nav && top) { const rule = top.querySelector(".rule"); if (rule) rule.replaceWith(nav); else top.after(nav); nav.classList.add("in-top"); } if (nav) nav.innerHTML = '<div class="nav-main"><a href="#room">the room</a><a href="#sets">every session</a><a href="#on">what\'s on</a><a href="#people">people</a></div>'
-  + '<div class="nav-more"><a href="#shelf">the shelf</a><a href="#notes">the notebook</a><a href="#kept">kept</a><a href="#circle">the circle</a><a href="#members">members</a></div>'; }
+  + '<div class="nav-more"><a href="#shelf">the shelf</a><a href="#notes">the notebook</a><a href="#kept">kept</a><a href="#circle">the circle</a><a href="#members">members</a><a href="#about">about</a></div>'; }
 document.body.insertAdjacentHTML("beforeend", `<div class="pop" id="pop" hidden role="dialog" aria-modal="true" aria-labelledby="popTitle"><div class="box"><span class="cap" id="popTitle">for members</span><div id="popBody"></div><div class="links" style="font-size:21px"><button data-signin id="popSign">(sign in with patreon)</button><a id="popJoin" href="https://www.patreon.com/cw/ShaiSpace1" data-window>(become a member)</a><button id="popClose">(close)</button></div></div></div>`);
 
 let SETS = [], EVENTS = [], SHELF = [], POSTS = [], PLAYED = {};
@@ -339,7 +339,9 @@ function lightNow(now = new Date()) {
   return { paper: mixHex(mixHex(LIGHT[a], LIGHT[b], f), SEASON[season], .22), phase, season, day, deg, height: day ? Math.sin(Math.PI * frac) : 0 };
 }
 function paintLight() {
+  if (route === "about") { aboutDim(); return; }
   const L = lightNow(), root = document.documentElement.style;
+  root.removeProperty("--ink"); root.removeProperty("--mute");
   if (route === "members") L.paper = mixHex(L.paper, "#C99A94", .3); // the members' room: the same light, warmed with dusty rose
   root.setProperty("--paper", L.paper);
   root.setProperty("--soft", mixHex(L.paper, "#5F5A52", .1));
@@ -351,6 +353,16 @@ function paintLight() {
   if (dot) { dot.setAttribute("cx", (220 + 219 * Math.cos(rad)).toFixed(1)); dot.setAttribute("cy", (220 + 219 * Math.sin(rad)).toFixed(1)); dot.setAttribute("opacity", L.day ? "1" : ".45"); }
   const say = $("#phaseSay"); if (say) say.textContent = SAY[L.phase];
 }
+
+/* the about page: as you read down, the room's light slowly goes down */
+function aboutDim() {
+  const root = document.documentElement.style, max = document.documentElement.scrollHeight - innerHeight;
+  const f = Math.min(1, Math.max(0, scrollY / Math.max(1, max))), d = Math.pow(f, 1.6); // stays light for a while, then dims towards the end
+  const paper = mixHex(lightNow().paper, "#181513", d);
+  root.setProperty("--paper", paper); root.setProperty("--soft", mixHex(paper, d > .5 ? "#EDE6DA" : "#5F5A52", .1));
+  root.setProperty("--ink", d > .5 ? "#EDE6DA" : "#141210"); root.setProperty("--mute", mixHex("#7A7268", "#968D82", d));
+}
+addEventListener("scroll", () => { if (route === "about") aboutDim(); }, { passive: true });
 
 /* ---------- hover cards ---------- */
 const card = $("#card");
@@ -1002,6 +1014,22 @@ ${crates}
 <div class="list notes" id="notesList"><p class="empty">(opening the notebook)</p></div>
 </section>` };
   },
+  about() {
+    return { where: "about", html: `<section class="page about-page">
+<p>We opened Shai Space in Peckham because we wanted somewhere to connect. A room with rugs, good speakers and cups of tea, where people could sit together with music that's soulful and searching (jazz, soul, dub, ambient, gospel, sounds from across the diaspora) and actually hear it.</p>
+<p>Grounded grew out of those evenings. We started filming the sessions so people who couldn't get to Peckham could still sit in. Now some of the people who come through our door found us that way, from the other side of the world.</p>
+<div class="gap"></div>
+<p>Until now it's all lived on other people's platforms, in between adverts and whatever the feed wanted to show you next. This site is our attempt at a home for it: everything we've recorded, in one calm place, where nothing is pulling you somewhere else.</p>
+<p>Look for an artist, a track or a sound, and we'll show you the sessions it turns up in. Follow someone's thread from their first night at Shai to their latest mix. Find the records our guests keep going back to, and buy them from the people who made them. Or press play on the room and leave it running while you work, cook or rest.</p>
+<div class="gap"></div>
+<p>Every set here was played by someone we trust, for a room they cared about. Most of the money from the music on YouTube goes to its rights holders, as it should, so the people who become members are what let us keep filming, keep the tea free and keep the doors open.</p>
+<p class="sign">Reuben (Shai-lo) and Sami</p>
+<div class="end">
+<button class="listen" data-room aria-label="Listen in to the room"><i>${PLAYICON()}</i>(listen in)</button>
+<div class="small"><a href="#sets">look for something</a> \u00b7 <a href="#on">what's on at Shai</a> \u00b7 <a href="#members">become a member</a></div>
+</div>
+</section>` };
+  },
   stats() { return { where: "the numbers", html: `<section class="page stats-page" id="statsPage"><p class="empty">(opening the numbers)</p></section>` }; },
   "notes-admin"() {
     return { where: "the notebook · to read", html: `<section class="page"><div class="lab" style="margin-bottom:24px"><span class="cap">waiting to be read</span><span class="v" style="font-size:26px">approve or remove each note</span></div><div id="adminList"></div></section>` };
@@ -1046,6 +1074,7 @@ function go(stay) {
   if ((route === "members") !== document.documentElement.classList.contains("in-members")) { // walking into or out of the members' room: the light changes over a second, not a minute
     const h = document.documentElement; h.classList.add("swap"); h.classList.toggle("in-members", route === "members"); setTimeout(() => h.classList.remove("swap"), 1600);
   }
+  document.documentElement.classList.toggle("on-about", route === "about");
   paintLight(); tick(); place(); hereFollow();
 }
 function dragStrip(el) { // press and drag the row of records sideways
