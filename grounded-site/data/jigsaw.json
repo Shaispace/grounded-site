@@ -1,47 +1,55 @@
 {
- "about": "The puzzle: one picture a week, from its start date (a Monday) until the next one starts; when the list runs out it goes round again. To add weeks, put square-ish pictures in img/jigsaw/ (about 1200px, compressed) and add a line for each here. Fields: start (YYYY-MM-DD), image (a path, or the full address of a free-to-use museum picture), caption (shown when it's finished), alt (what's in the picture, for screen readers), link (optional, e.g. the museum page), style (\"stipple\" turns a photo into dots; leave it out for engravings), filter (optional CSS, e.g. \"grayscale(1) sepia(.15)\" to soften an engraving's colour). Avoid pictures with big areas of flat colour: the tiles get hard to tell apart.",
+ "about": "The puzzle: a new picture every day, going down this list one day at a time from the date in 'from' and round again when it runs out. Fields: image (a path in img/, or the full address of a free-to-use museum picture), caption (shown when it's finished), alt (what's in the picture, for screen readers), link (optional, e.g. the museum page), style (\"stipple\" turns a photo into dots; leave it out for engravings), crop (optional: the square to use, as left, top, width and height, each a fraction of the whole picture), filter (optional CSS, e.g. \"grayscale(1) sepia(.15)\"). Avoid pictures with big areas of flat colour or blank paper: the tiles get hard to tell apart. The engravings are public domain, from The Metropolitan Museum of Art.",
+ "from": "2026-12-28",
  "pictures": [
-  {
-   "start": "2026-12-28",
-   "image": "img/friends.jpg",
-   "caption": "After a session, on the rugs at Shai.",
-   "alt": "Friends sitting together on the rugs, drawn in tiny dots",
-   "style": "stipple"
-  },
-  {
-   "start": "2027-01-04",
-   "image": "img/speaker.jpg",
-   "caption": "The speakers at Shai, from the back of the room.",
-   "alt": "A wall of speakers above a room of people sitting on the floor, drawn in tiny dots",
-   "style": "stipple"
-  },
-  {
-   "start": "2027-01-11",
-   "image": "img/hands.jpg",
-   "caption": "Hands, records and a rug.",
-   "alt": "Hands resting by records on a patterned rug, drawn in tiny dots",
-   "style": "stipple"
-  },
-  {
-   "start": "2027-01-18",
-   "image": "img/stillness.jpg",
-   "caption": "Listening, eyes closed.",
-   "alt": "People sitting still, listening, drawn in tiny dots",
-   "style": "stipple"
-  },
-  {
-   "start": "2027-01-25",
-   "image": "img/rugs-film.jpg",
-   "caption": "The rugs before the doors open.",
-   "alt": "Rugs and cushions laid out on the floor, drawn in tiny dots",
-   "style": "stipple"
-  },
-  {
-   "start": "2027-02-01",
-   "image": "img/red-room.jpg",
-   "caption": "The room under the red light.",
-   "alt": "The listening room in low red light, drawn in tiny dots",
-   "style": "stipple"
-  }
+  {"image": "img/friends.jpg", "caption": "After a session, on the rugs at Shai.", "alt": "Friends sitting together on the rugs, drawn in tiny dots", "style": "stipple"},
+  {"image": "https://images.metmuseum.org/CRDImages/dp/web-large/DP816864.jpg", "caption": "Blasted Trees and Flattened Crops, a wood engraving by William Blake, 1821. The Met.", "alt": "A crescent moon over a dark field, cut in fine white lines", "link": "https://www.metmuseum.org/art/collection/search/383525", "crop": [0.455, 0.0294, 0.48, 0.9412]},
+  {"image": "https://images.metmuseum.org/CRDImages/dp/web-large/DP876191.jpg", "caption": "The Three Trees, an etching by Anthonie Waterloo, 1600s. The Met.", "alt": "Tall leafy trees over a woodland path", "link": "https://www.metmuseum.org/art/collection/search/370139", "crop": [0.1267, 0.1522, 0.63, 0.7992]},
+  {"image": "https://images.metmuseum.org/CRDImages/dp/web-large/DP114127.jpg", "caption": "The Herdsman's Cottage, an etching by Samuel Palmer, 1850. The Met.", "alt": "Light through dark woodland, a figure and a cow on the path", "link": "https://www.metmuseum.org/art/collection/search/362549", "crop": [0.3678, 0.3478, 0.5626, 0.4535]},
+  {"image": "https://images.metmuseum.org/CRDImages/dp/web-large/DP823916.jpg", "caption": "Forty one insects, moths and butterflies, etched by Wenceslaus Hollar. The Met.", "alt": "Rows of moths and butterflies with their wings spread", "link": "https://www.metmuseum.org/art/collection/search/361552", "crop": [0.1361, 0.2368, 0.7995, 0.5168]},
+  {"image": "https://images.metmuseum.org/CRDImages/dp/web-large/DP876174.jpg", "caption": "The Large Waterfall, an etching by Anthonie Waterloo, 1600s. The Met.", "alt": "Dense trees and rocks around falling water", "link": "https://www.metmuseum.org/art/collection/search/370131", "crop": [0.1853, 0.0972, 0.5609, 0.7962]},
+  {"image": "https://images.metmuseum.org/CRDImages/dp/web-large/DP823387.jpg", "caption": "Roman ruins, etched by Wenceslaus Hollar, 1673. The Met.", "alt": "Crumbling arches of an old Roman building, with plants growing over them", "link": "https://www.metmuseum.org/art/collection/search/360679", "crop": [0.2283, 0.0377, 0.5933, 0.8945]},
+  {"image": "https://images.metmuseum.org/CRDImages/dp/web-large/DP210870.jpg", "caption": "Flowers in a glass vase, an engraving by Jean-Baptiste Monnoyer, around 1659. The Met.", "alt": "A full bunch of flowers spilling out of a glass vase", "link": "https://www.metmuseum.org/art/collection/search/380624", "crop": [0.2117, 0.3168, 0.5625, 0.4464]},
+  {"image": "https://images.metmuseum.org/CRDImages/dp/web-large/DP837594.jpg", "caption": "The Landscape with the Wooden Bridge, an engraving by Allart van Everdingen. The Met.", "alt": "A wooden fence and footbridge by a stream, with pine trees behind", "link": "https://www.metmuseum.org/art/collection/search/427168", "crop": [0.2972, 0.2874, 0.5426, 0.6579]},
+  {"image": "img/speaker.jpg", "caption": "The speakers at Shai, from the back of the room.", "alt": "A wall of speakers above a room of people sitting on the floor, drawn in tiny dots", "style": "stipple"},
+  {"image": "https://images.metmuseum.org/CRDImages/dp/web-large/DP844979.jpg", "caption": "The Return Home, a wood engraving by Edward Calvert, 1830. The Met.", "alt": "A path curving through a dark field toward a small chapel at night", "link": "https://www.metmuseum.org/art/collection/search/677274", "crop": [0.4324, 0.1681, 0.4508, 0.7965]},
+  {"image": "https://images.metmuseum.org/CRDImages/dp/web-large/DP821910.jpg", "caption": "Singing Couple and Violin, an etching by Adriaen van Ostade. The Met.", "alt": "Two people singing at a window while one plays the violin", "link": "https://www.metmuseum.org/art/collection/search/396246", "crop": [0.028, 0.0192, 0.8435, 0.5776]},
+  {"image": "https://images.metmuseum.org/CRDImages/dp/web-large/DP876296.jpg", "caption": "The Forest Lane, an etching by Anthonie Waterloo, 1600s. The Met.", "alt": "Big old trees lining a lane through the woods", "link": "https://www.metmuseum.org/art/collection/search/358779", "crop": [0.3489, 0.1977, 0.6027, 0.7065]},
+  {"image": "https://images.metmuseum.org/CRDImages/dp/web-large/DP818556.jpg", "caption": "Evening, New York Harbor, an etching by Henry Farrer, 1884. The Met.", "alt": "Wooden huts and ships' masts reflected in still water", "link": "https://www.metmuseum.org/art/collection/search/381008", "crop": [0.375, 0.3203, 0.475, 0.6567]},
+  {"image": "https://images.metmuseum.org/CRDImages/dp/web-large/DP837753.jpg", "caption": "The Cascade Near the Watermill, an engraving by Allart van Everdingen. The Met.", "alt": "A stream tumbling over rocks below a wooden mill in the trees", "link": "https://www.metmuseum.org/art/collection/search/429507", "crop": [0.1307, 0.0572, 0.6254, 0.893]},
+  {"image": "https://images.metmuseum.org/CRDImages/dp/web-large/DP886873.jpg", "caption": "Vase of Flowers, an etching by Jules Ferdinand Jacquemart, 1862. The Met.", "alt": "A tall heap of open flowers and leaves", "link": "https://www.metmuseum.org/art/collection/search/828589", "crop": [0.2156, 0.274, 0.5626, 0.4391]},
+  {"image": "https://images.metmuseum.org/CRDImages/dp/web-large/DP823094.jpg", "caption": "Cabin Among Trees, an etching by Hanns Lautensack, 1551. The Met.", "alt": "A small wooden cabin under tall pines and hanging branches", "link": "https://www.metmuseum.org/art/collection/search/408522", "crop": [0.0558, 0.2496, 0.893, 0.6144]},
+  {"image": "https://images.metmuseum.org/CRDImages/dp/web-large/MM63446.jpg", "caption": "Kitchen Interior, an engraving by David Vinckboons. The Met.", "alt": "A busy old kitchen full of pots, a staircase and people at work", "link": "https://www.metmuseum.org/art/collection/search/377601", "crop": [0.34, 0.1079, 0.6267, 0.8449]},
+  {"image": "img/hands.jpg", "caption": "Hands, records and a rug.", "alt": "Hands resting by records on a patterned rug, drawn in tiny dots", "style": "stipple"},
+  {"image": "https://images.metmuseum.org/CRDImages/dp/web-large/DP875191.jpg", "caption": "Mountain Landscape, an etching by Lucas Gassel, around 1560. The Met.", "alt": "A tall tree in front of a town on a river with mountains behind", "link": "https://www.metmuseum.org/art/collection/search/348461", "crop": [0.3233, 0.2406, 0.495, 0.6556]},
+  {"image": "https://images.metmuseum.org/CRDImages/dp/web-large/DP833084.jpg", "caption": "Violin Player, an engraving by Albrecht Altdorfer. The Met.", "alt": "A man in a cap playing a large fiddle with a bow", "link": "https://www.metmuseum.org/art/collection/search/430177", "crop": [0.031, 0.1024, 0.9381, 0.6304]},
+  {"image": "https://images.metmuseum.org/CRDImages/dp/web-large/DP878215.jpg", "caption": "Peasant's Hut at the Edge of a Forest, an etching by Johan Christian Dahl, 1828. The Met.", "alt": "Pine trees and grass at the edge of a forest", "link": "https://www.metmuseum.org/art/collection/search/371798", "crop": [0.4324, 0.2836, 0.4524, 0.5611]},
+  {"image": "https://images.metmuseum.org/CRDImages/dp/web-large/DP823964.jpg", "caption": "Two moths and six insects, etched by Wenceslaus Hollar, 1645. The Met.", "alt": "Two big moths with striped wings, seen close up", "link": "https://www.metmuseum.org/art/collection/search/360158", "crop": [0.36, 0.213, 0.44, 0.6111]},
+  {"image": "https://images.metmuseum.org/CRDImages/dp/web-large/DP837553.jpg", "caption": "The Two Boats on the River, an engraving by Allart van Everdingen. The Met.", "alt": "Thick trees and bushes leaning over a riverbank", "link": "https://www.metmuseum.org/art/collection/search/427756", "crop": [0.0151, 0.1168, 0.4967, 0.8462]},
+  {"image": "https://images.metmuseum.org/CRDImages/dp/web-large/DP828274.jpg", "caption": "A Cottage on a Hill, an etching by Anthonie Waterloo. The Met.", "alt": "Leafy trees on a hill above a sandy path", "link": "https://www.metmuseum.org/art/collection/search/414200", "crop": [0.335, 0.2389, 0.4767, 0.7044]},
+  {"image": "https://images.metmuseum.org/CRDImages/dp/web-large/DP874547.jpg", "caption": "Waterfall, an etching by Jean Jacques de Boissieu, 1764. The Met.", "alt": "A waterfall dropping between cliffs into a rocky pool", "link": "https://www.metmuseum.org/art/collection/search/395401", "crop": [0.1068, 0.4776, 0.6097, 0.5032]},
+  {"image": "https://images.metmuseum.org/CRDImages/dp/web-large/DP808928.jpg", "caption": "Boy Sketching Ruins, an etching by Charles Hutin. The Met.", "alt": "A young man sitting on a broken column, drawing", "link": "https://www.metmuseum.org/art/collection/search/385478", "crop": [0.1008, 0.4304, 0.6113, 0.4656]},
+  {"image": "img/stillness.jpg", "caption": "Listening, eyes closed.", "alt": "People sitting still, listening, drawn in tiny dots", "style": "stipple"},
+  {"image": "https://images.metmuseum.org/CRDImages/dp/web-large/DP820693.jpg", "caption": "The Violin Player Seated in the Inn, an etching by Cornelis Dusart, 1685. The Met.", "alt": "A crowded inn, people dancing and drinking around a fiddler", "link": "https://www.metmuseum.org/art/collection/search/397984", "crop": [0.0622, 0.1104, 0.8455, 0.7616]},
+  {"image": "https://images.metmuseum.org/CRDImages/dp/web-large/DP876187.jpg", "caption": "The Four Trees, an etching by Anthonie Waterloo, 1600s. The Met.", "alt": "A group of full leafy trees beside an open field", "link": "https://www.metmuseum.org/art/collection/search/370140", "crop": [0.1683, 0.1121, 0.5933, 0.7526]},
+  {"image": "https://images.metmuseum.org/CRDImages/dp/web-large/DP825783.jpg", "caption": "Wooded landscape, an engraving by Raphael Sadeler II. The Met.", "alt": "A gnarled tree and a stream in a thick wood", "link": "https://www.metmuseum.org/art/collection/search/415721", "crop": [0.2554, 0.0467, 0.6694, 0.8911]},
+  {"image": "https://images.metmuseum.org/CRDImages/dp/web-large/DP836717.jpg", "caption": "Two Musicians, an engraving by Heinrich Aldegrever, 1538. The Met.", "alt": "A musician in a striped costume playing the lute", "link": "https://www.metmuseum.org/art/collection/search/428730", "crop": [0.1903, 0.1346, 0.6593, 0.4776]},
+  {"image": "https://images.metmuseum.org/CRDImages/dp/web-large/DP837568.jpg", "caption": "The Hamlet on the Mountain Side, an etching by Allart van Everdingen. The Met.", "alt": "Wooden houses on a steep hillside among trees", "link": "https://www.metmuseum.org/art/collection/search/370187", "crop": [0.3139, 0.2648, 0.6294, 0.6568]},
+  {"image": "https://images.metmuseum.org/CRDImages/dp/web-large/DP884265.jpg", "caption": "A Cornish Waterfall, an etching by Thomas Rowlandson, 1812. The Met.", "alt": "Two people and a small dog on a rocky path beside a stream", "link": "https://www.metmuseum.org/art/collection/search/789410", "crop": [0.4917, 0.3205, 0.445, 0.6068]},
+  {"image": "https://images.metmuseum.org/CRDImages/dp/web-large/DP837571.jpg", "caption": "The Millstone near the Cask, an engraving by Allart van Everdingen. The Met.", "alt": "A thatched cottage tucked under leafy trees", "link": "https://www.metmuseum.org/art/collection/search/431659", "crop": [0.2712, 0.1635, 0.7043, 0.5994]},
+  {"image": "https://images.metmuseum.org/CRDImages/dp/web-large/DP829176.jpg", "caption": "The Ancient Gallery, an etching by Hubert Robert, around 1763. The Met.", "alt": "Light falling through the old wooden roof of a long stone gallery", "link": "https://www.metmuseum.org/art/collection/search/399282", "crop": [0.0742, 0.1136, 0.8469, 0.5664]},
+  {"image": "img/rugs-film.jpg", "caption": "The rugs before the doors open.", "alt": "Rugs and cushions laid out on the floor, drawn in tiny dots", "style": "stipple"},
+  {"image": "https://images.metmuseum.org/CRDImages/dp/web-large/DP826010.jpg", "caption": "Large Alpine Landscape, by Johannes van Doetecum after Pieter Bruegel the Elder, around 1555. The Met.", "alt": "A wide valley of rocky hills with a castle on a far peak", "link": "https://www.metmuseum.org/art/collection/search/415680", "crop": [0.1817, 0.2242, 0.4517, 0.6076]},
+  {"image": "https://images.metmuseum.org/CRDImages/dp/web-large/DP-35960-001.jpg", "caption": "In a New England Forest, a wood engraving by Elbridge Kingsley. The Met.", "alt": "Tall thin trunks in a misty forest", "link": "https://www.metmuseum.org/art/collection/search/909230", "crop": [0.1033, 0.3168, 0.7028, 0.4464]},
+  {"image": "https://images.metmuseum.org/CRDImages/dp/web-large/DP837648.jpg", "caption": "The Ruinous Cottage, an engraving by Allart van Everdingen. The Met.", "alt": "A falling down cottage on a slope, with people walking below", "link": "https://www.metmuseum.org/art/collection/search/428261", "crop": [0.0517, 0.068, 0.5583, 0.8438]},
+  {"image": "https://images.metmuseum.org/CRDImages/dp/web-large/DP226884.jpg", "caption": "Leopold Mozart playing the violin, an engraving by J. A. Friedrich, 1756. The Met.", "alt": "A man in a long coat playing the violin, inside a decorated frame", "link": "https://www.metmuseum.org/art/collection/search/371966", "crop": [0.1237, 0.1456, 0.7526, 0.5744]},
+  {"image": "https://images.metmuseum.org/CRDImages/dp/web-large/DP876177.jpg", "caption": "The Wilderness Covered with Rocks, an etching by Anthonie Waterloo. The Met.", "alt": "Big boulders under twisted trees", "link": "https://www.metmuseum.org/art/collection/search/370130", "crop": [0.419, 0.0747, 0.5509, 0.7952]},
+  {"image": "https://images.metmuseum.org/CRDImages/dp/web-large/DP875199.jpg", "caption": "River Valley with Obelisk, an etching by Lucas Gassel, around 1560. The Met.", "alt": "A riverside village with a water mill, a tall tree and mountains", "link": "https://www.metmuseum.org/art/collection/search/349357", "crop": [0.0567, 0.2242, 0.4517, 0.6076]},
+  {"image": "https://images.metmuseum.org/CRDImages/dp/web-large/DP837570.jpg", "caption": "The Waterfall, an engraving by Allart van Everdingen. The Met.", "alt": "A wooden hut above rocks and rushing water", "link": "https://www.metmuseum.org/art/collection/search/427172", "crop": [0.0234, 0.3462, 0.7524, 0.6186]},
+  {"image": "https://images.metmuseum.org/CRDImages/dp/web-large/DP879339.jpg", "caption": "Landscape with Ruins, an etching by Joseph Wagner. The Met.", "alt": "Cattle and a herder passing tall ruined walls and cypress trees", "link": "https://www.metmuseum.org/art/collection/search/771935", "crop": [0.535, 0.387, 0.4467, 0.5607]},
+  {"image": "img/red-room.jpg", "caption": "The room under the red light.", "alt": "The listening room in low red light, drawn in tiny dots", "style": "stipple"},
+  {"image": "https://images.metmuseum.org/CRDImages/dp/web-large/DP829040.jpg", "caption": "Travellers Visiting Ruins, an engraving by Gabriel Perelle. The Met.", "alt": "A ruined temple half hidden by trees and big leaves", "link": "https://www.metmuseum.org/art/collection/search/399251", "crop": [0.515, 0.2193, 0.4633, 0.6096]},
+  {"image": "https://images.metmuseum.org/CRDImages/dp/web-large/DP879342.jpg", "caption": "Landscape with Bridge, an etching by Joseph Wagner. The Met.", "alt": "People resting under a stone bridge by the water", "link": "https://www.metmuseum.org/art/collection/search/773153", "crop": [0.4491, 0.387, 0.4474, 0.5607]},
+  {"image": "https://images.metmuseum.org/CRDImages/dp/web-large/DP877025.jpg", "caption": "Landscape, an etching by Jean-Baptiste-Claude Chatelain. The Met.", "alt": "Trees and two walkers on a sunny slope", "link": "https://www.metmuseum.org/art/collection/search/765272", "crop": [0.0567, 0.3665, 0.445, 0.5657]}
  ]
 }

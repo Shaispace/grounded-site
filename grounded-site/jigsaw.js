@@ -1,4 +1,4 @@
-/* The puzzle: a calm picture puzzle to do with your hands while you listen. One picture a week (data/jigsaw.json),
+/* The puzzle: a calm picture puzzle to do with your hands while you listen. One picture a day (data/jigsaw.json),
    cut into 16, 36 or 64 tiles; tap one tile, then another, and they swap. Opened from a small jigsaw outline.
    Pictures of Shai are drawn as stipple (tiny dots) here in the browser; old engravings are shown as they are. */
 (() => {
@@ -32,16 +32,13 @@
   const rng = seed => () => { seed = seed + 0x6D2B79F5 | 0; let x = Math.imul(seed ^ seed >>> 15, 1 | seed); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; };
   const hash = s => [...String(s)].reduce((a, c) => (Math.imul(a, 31) + c.charCodeAt(0)) | 0, 7);
 
-  /* this week's picture: the newest one whose start date has come; once the list runs out it goes round again */
-  function pick(list) {
-    const pics = list.filter(p => p && p.start && p.image).sort((a, b) => a.start.localeCompare(b.start));
+  /* today's picture: one a day, down the list from the "from" date, and round again when it runs out */
+  function pick(data) {
+    const pics = ((data && data.pictures) || []).filter(p => p && p.image);
     if (!pics.length) return null;
-    const t = today(), live = pics.filter(p => p.start <= t);
-    if (!live.length) return pics[0];
-    const last = live[live.length - 1], days = (Date.parse(t) - Date.parse(last.start)) / 864e5;
-    if (days < 7) return last;
-    const weeks = Math.floor((Date.parse(t) - Date.parse(pics[0].start)) / (7 * 864e5));
-    return pics[weeks % pics.length];
+    const t = today(), from = Date.parse((data.from || t) + "T00:00:00Z") || Date.parse(t + "T00:00:00Z");
+    const d = Math.round((Date.parse(t + "T00:00:00Z") - from) / 864e5), L = pics.length;
+    return Object.assign({ day: t }, pics[((d % L) + L) % L]);
   }
 
   /* pictures of Shai become stipple: tiny dots, closer together where it's darker, with a fine outline */
@@ -78,7 +75,7 @@
   /* progress lives in the browser: kept on this device for members, for this visit for everyone else */
   let H = {};
   const store = () => { try { return H.member ? localStorage : sessionStorage; } catch (_) { return null; } };
-  const keyFor = (pic, n) => "grounded-jigsaw-" + pic.start + "-" + n;
+  const keyFor = (pic, n) => "grounded-jigsaw-" + pic.day + "-" + n;
   const load = (pic, n) => { try { const v = JSON.parse(store().getItem(keyFor(pic, n)) || "null"); return Array.isArray(v) && v.length === n * n ? v : null; } catch (_) { return null; } };
   const save = (pic, n, b) => { try { store().setItem(keyFor(pic, n), JSON.stringify(b)); } catch (_) {} };
   const lastSize = () => { try { return +store().getItem("grounded-jigsaw-size") || 4; } catch (_) { return 4; } };
@@ -90,15 +87,19 @@
     return b;
   }
 
-  let veil = null, pic = null, url = "", n = 4, board = [], sel = -1, back = null;
+  let veil = null, pic = null, url = "", n = 4, board = [], sel = -1, back = null, drawnSquare = false;
   const placed = () => board.reduce((a, p, i) => a + (p === i), 0);
   const rc = i => "row " + (Math.floor(i / n) + 1) + ", column " + (i % n + 1);
   function paint() {
     const grid = veil.querySelector(".jz-grid"), done = placed() === n * n, total = n * n;
     grid.style.gridTemplateColumns = `repeat(${n},1fr)`; grid.classList.toggle("done", done);
     grid.innerHTML = board.map((p, i) => {
-      const px = p % n, py = Math.floor(p / n), pos = `${n > 1 ? px * 100 / (n - 1) : 0}% ${n > 1 ? py * 100 / (n - 1) : 0}%`;
-      return `<button class="jz-t" data-i="${i}" aria-pressed="${i === sel}" aria-label="Tile at ${rc(i)}. Piece from ${rc(p)}${p === i ? ", in place" : ""}"${done ? " tabindex=\"-1\"" : ""} style="background-image:url('${url}');background-size:${n * 100}% ${n * 100}%;background-position:${pos};${pic.filter ? "filter:" + esc(pic.filter) : ""}"></button>`;
+      const px = p % n, py = Math.floor(p / n);
+      // the square to use (crop: left, top, width, height as fractions of the picture), cut into n by n
+      const [cx, cy, cw, ch] = Array.isArray(pic.crop) && pic.crop.length === 4 && !drawnSquare ? pic.crop : [0, 0, 1, 1];
+      const at = (c, w, k) => { const span = n / w - 1; return span > 0 ? (c * n / w + k) / span * 100 : 0; };
+      const pos = `${at(cx, cw, px)}% ${at(cy, ch, py)}%`;
+      return `<button class="jz-t" data-i="${i}" aria-pressed="${i === sel}" aria-label="Tile at ${rc(i)}. Piece from ${rc(p)}${p === i ? ", in place" : ""}"${done ? " tabindex=\"-1\"" : ""} style="background-image:url('${url}');background-size:${n * 100 / cw}% ${n * 100 / ch}%;background-position:${pos};${pic.filter ? "filter:" + esc(pic.filter) : ""}"></button>`;
     }).join("");
     veil.querySelector(".jz-say").textContent = done ? "" : placed() + " of " + total + " in place";
     veil.querySelector(".jz-end").innerHTML = done ? `<p class="jz-done">Finished. ${esc(pic.caption || "")}${pic.link ? ` <a href="${esc(pic.link)}" target="_blank" rel="noopener">(more)</a>` : ""}</p>` : "";
@@ -132,7 +133,7 @@
     back = document.activeElement;
     if (veil) return;
     veil = document.createElement("div"); veil.className = "jz-veil";
-    veil.innerHTML = `<div class="jz-box" role="dialog" aria-modal="true" aria-label="This week's puzzle"><div class="jz-top"><span class="cap">this week's puzzle</span><button class="jz-x">(close)</button></div>
+    veil.innerHTML = `<div class="jz-box" role="dialog" aria-modal="true" aria-label="Today's puzzle"><div class="jz-top"><span class="cap">today's puzzle</span><button class="jz-x">(close)</button></div>
 <div class="jz-sizes" role="group" aria-label="Size">${SIZES.map(k => `<button data-n="${k}" aria-pressed="false">${k * k} pieces</button>`).join("")}</div>
 <div class="jz-grid"><div class="jz-wait">(laying out the pieces)</div></div><p class="jz-say" aria-live="polite"></p><div class="jz-end" aria-live="polite"></div></div>`;
     document.body.appendChild(veil);
@@ -145,13 +146,14 @@
     veil.querySelector(".jz-x").focus();
     try {
       if (H.member === undefined) try { H.member = !!(await (await fetch("/.netlify/functions/member?me")).json()).member; } catch (_) { H.member = false; }
-      const r = await fetch("data/jigsaw.json"); pic = pick(((await r.json()) || {}).pictures || []);
+      const r = await fetch("data/jigsaw.json"); pic = pick(await r.json());
       if (!pic) throw 0;
-      url = pic.style === "stipple" ? await stipple(pic.image, hash(pic.start)) : pic.image;
+      drawnSquare = pic.style === "stipple"; // the stipple drawing is already square
+      url = drawnSquare ? await stipple(pic.image, hash(pic.image)) : pic.image;
       if (!veil) return;
-      veil.querySelector(".jz-box").setAttribute("aria-label", "This week's puzzle" + (pic.alt ? ": " + pic.alt : ""));
+      veil.querySelector(".jz-box").setAttribute("aria-label", "Today's puzzle" + (pic.alt ? ": " + pic.alt : ""));
       setSize(SIZES.includes(lastSize()) ? lastSize() : 4);
-    } catch (_) { if (veil) veil.querySelector(".jz-grid").innerHTML = `<div class="jz-wait">(the puzzle isn't here this week)</div>`; }
+    } catch (_) { if (veil) veil.querySelector(".jz-grid").innerHTML = `<div class="jz-wait">(the puzzle isn't here today)</div>`; }
   };
 
   /* the way in: a small jigsaw outline on the home page and in the members' room, nothing more */
