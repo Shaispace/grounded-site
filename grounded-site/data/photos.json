@@ -1,0 +1,4 @@
+{
+ "about": "Photos for the slow strip on the what's on page. Add a file to img/ and its path here; it joins the strip. Four show at once, so six or more keeps it moving.",
+ "photos": ["img/rugs-film.jpg", "img/friends.jpg", "img/hands.jpg", "img/red-room.jpg", "img/stillness.jpg", "img/speaker.jpg"]
+}

@@ -1,4 +1,13 @@
 {
-  "about": "People who have played at Shai but whose Ticket Tailor event titles don't name them. Each name lists Ticket Tailor event ids, or words from the event's title.",
-  "people": {}
+  "about": "People who have played at Shai but whose Ticket Tailor event titles don't name them. Each name lists Ticket Tailor event ids, or words from the event's title. 'hide' lists names to leave off the people page (screenings and the like). 'cancelled' lists Ticket Tailor event ids for nights that were called off, so they don't show anywhere.",
+  "people": {},
+  "hide": [
+    "England vs Serbia Screened",
+    "England vs Switzerland Screened",
+    "Lex Blondin",
+    "Bradley Zero"
+  ],
+  "cancelled": [
+    "ev_7222439"
+  ]
 }

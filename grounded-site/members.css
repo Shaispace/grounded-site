@@ -1,0 +1,208 @@
+/* members: the members' room, search and the mixes (loaded by app.js) */
+.members-head{display:flex;flex-direction:column;gap:18px;margin-bottom:46px;max-width:640px}
+.members-head .m-say{margin:0;font-size:22px}
+.mroom{display:grid;grid-template-columns:minmax(0,1.2fr) auto minmax(0,1fr);gap:20px 48px;align-items:start;padding:28px 0;border-top:1px solid var(--ink);border-bottom:1px solid var(--soft);margin-bottom:44px}
+.mroom .v{font-size:24px}
+.mroom .later .v{font-size:18px}
+.mroom .later .t{display:inline-block;min-width:58px;color:var(--mute)}
+.sounds button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;font-style:italic}
+.sounds button[aria-current]{color:var(--ink)}
+.sounds button[aria-current]::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);margin-right:8px;vertical-align:.15em}
+.mixes{display:flex;flex-direction:column;max-width:860px}
+.mix{display:grid;grid-template-columns:118px minmax(0,1fr);gap:20px;padding:22px 0;border-top:1px solid var(--soft)}
+.mix:last-child{border-bottom:1px solid var(--soft)}
+.mix .mplay{font:inherit;font-style:italic;font-size:20px;color:var(--ink);background:none;border:0;padding:0;text-align:left;cursor:pointer;align-self:start;margin-top:14px}
+.mix .mt{display:flex;flex-direction:column;gap:6px}
+.mix .mt .v{font-size:23px}
+.mix .mt .m{color:var(--mute);font-size:17px}
+.mix.on .mplay::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);margin-right:8px;vertical-align:.15em}
+.mixdock{position:fixed;left:16px;bottom:68px;z-index:19;width:min(440px,calc(100vw - 32px));background:var(--paper);box-shadow:0 10px 40px rgba(20,18,16,.18);padding:10px 12px 8px}
+.mixdock-top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:6px}
+.mixdock-top .cap{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mixdock-top button{font:inherit;font-style:italic;background:none;border:0;padding:0;cursor:pointer;color:var(--ink)}
+@media (max-width:760px){.mroom{grid-template-columns:1fr}.mix{grid-template-columns:1fr;gap:6px}.mix .mplay{margin-top:0}}
+.members-head .lab>.v,.mroom .lab>.v{margin-left:0}
+.mroom .later .v{display:grid;grid-template-columns:58px 1fr}
+.mroom .later .t{min-width:0}
+
+/* the set page: liner notes on a laptop (option B), one column on a phone (option A) */
+.setp{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) minmax(150px,.6fr);grid-template-areas:"top top top" "pic facts acts" "more more more";gap:30px 44px;align-items:start}
+.sp-top{grid-area:top;border-bottom:1px solid var(--ink);padding-bottom:16px}
+.sp-top .lab>.v{margin-left:0}
+.sp-pic{grid-area:pic;margin:0}
+.sp-pic .still{width:100%}
+.sp-facts{grid-area:facts;margin:0;display:grid;grid-template-columns:auto 1fr;gap:14px 22px;align-items:baseline}
+.sp-facts dt{white-space:nowrap}
+.sp-facts dd{margin:0;font-style:italic;font-size:20px}
+.sp-facts .tags{margin-top:0;font-size:18px!important}
+.sp-acts{grid-area:acts;display:flex;flex-direction:column;align-items:flex-start;gap:12px;font-style:italic;font-size:21px}
+.sp-acts button,.sp-acts summary{font:inherit;font-style:italic;color:var(--ink);background:none;border:0;padding:0;cursor:pointer;text-align:left}
+.sp-acts .crates{font-size:21px}
+.sp-more{grid-area:more;display:flex;flex-wrap:wrap;gap:8px 28px;align-items:baseline;padding-top:18px;border-top:1px solid var(--soft);font-style:italic;font-size:19px}
+@media (max-width:900px){
+  .setp{grid-template-columns:1fr;grid-template-areas:"pic" "top" "facts" "acts" "more";gap:22px}
+  .sp-top{border-bottom:0;padding-bottom:0}
+  .sp-top::after{content:"";display:block;width:56px;height:1px;background:var(--ink);margin-top:20px}
+  .sp-facts{display:block}
+  .sp-facts dt{margin-top:14px}
+  .sp-facts dt:first-child{margin-top:0}
+  .sp-facts dd{margin-top:4px}
+  .sp-acts{flex-direction:row;flex-wrap:wrap;gap:8px 24px}
+}
+.sp-acts .crates{margin:0!important;padding:0}
+
+/* the members' room: the home page's twin in a rose light */
+html.swap,html.swap body{transition:background-color 1.4s ease!important}
+.members-room .mlist{margin-top:56px;padding-top:34px;border-top:1px solid var(--ink)}
+.members-room .mlist .sounds{margin-bottom:18px}
+.members-room .words button,.members-room .foot-note button{font:inherit;font-style:italic;color:var(--ink);background:none;border:0;padding:0;cursor:pointer}
+
+/* the menu sits in the top bar, between "grounded" and the page's name, where the line was */
+.top .nav.in-top{flex:1;padding:0;font-size:22px}
+.top .nav.in-top .nav-main{font-size:22px;gap:4px 30px}
+.top .nav.in-top .nav-more{font-size:17px;gap:2px 22px}
+@media (max-width:860px){.top{flex-wrap:wrap;row-gap:14px}.top .nav.in-top{order:3;flex-basis:100%}}
+
+/* the song playing now in the members' room */
+.members-room .lab>.mtrack{margin-left:0;font-size:19px;color:var(--mute)}
+.members-room .mtrack:empty{display:none}
+
+/* a person's page: their thread through Shai, then everything of theirs to play */
+.person{display:flex;flex-direction:column;gap:56px}
+.pp-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:40px;align-items:end}
+.pp-pic{margin:0}
+.pp-pic .still{width:100%}
+.pp-top .lab>.v{margin-left:0}
+.pp-count{font-size:20px}
+.pp-thread .lab{margin-bottom:18px}
+.th{list-style:none;margin:0;padding:0;max-width:860px}
+.th-row{display:grid;grid-template-columns:96px 24px minmax(0,1fr);column-gap:18px;align-items:start}
+.th-when{color:var(--mute);font-style:italic;font-size:18px;padding-top:18px;text-align:right}
+.th-dot{position:relative;display:block;align-self:stretch}
+.th-dot::before{content:"";position:absolute;left:11px;top:0;bottom:0;width:1px;background:var(--soft)}
+.th-row:first-child .th-dot::before{top:26px}
+.th-row:last-child .th-dot::before{bottom:calc(100% - 26px)}
+.th-dot::after{content:"";position:absolute;left:6px;top:21px;width:11px;height:11px;border-radius:50%;box-sizing:border-box;border:1px solid var(--ink);background:var(--paper)}
+.th-play .th-dot::after{background:var(--ink)}
+.th-shelf .th-dot::after{border-radius:2px}
+.th-soon .th-dot::after{border-style:dashed}
+.th-what{display:flex;flex-direction:column;gap:3px;padding:14px 0}
+.th-text{font:inherit;font-style:italic;font-size:21px;color:var(--ink);background:none;border:0;padding:0;text-align:left;cursor:pointer}
+span.th-text{cursor:default}
+.pp-play{display:flex;flex-direction:column;gap:20px}
+.pp-heard{display:flex;flex-wrap:wrap;gap:8px 26px;align-items:baseline;font-style:italic;font-size:19px;border-top:1px solid var(--soft);padding-top:18px}
+@media (max-width:760px){.pp-top{grid-template-columns:1fr;gap:20px}.th-row{grid-template-columns:72px 24px minmax(0,1fr);column-gap:10px}.th-when{font-size:16px}}
+
+/* the Mixcloud player's handle, the same as the small video's */
+.mixdock .grip{display:flex;justify-content:center;align-items:center;position:absolute;left:0;right:0;top:-18px;height:18px;background:var(--ink);cursor:grab;touch-action:none}
+.mixdock .grip i{width:28px;height:2px;border-radius:1px;background:#8E8578;box-shadow:0 -4px 0 #8E8578}
+.mixdock.dragging .grip{cursor:grabbing}
+
+/* who's here: a loose cluster of small dots beside "on air", yours in orange */
+.here{display:inline-block;position:relative;height:14px;margin-left:14px;vertical-align:-3px;transition:width 1s ease}
+.here i{position:absolute;width:5px;height:5px;margin:-2.5px 0 0 -2.5px;border-radius:50%;background:var(--ink);opacity:.85;animation:here-drift 11s ease-in-out infinite alternate}
+.here i.me{background:var(--accent);opacity:1}
+@keyframes here-drift{from{transform:translate(-1px,.5px)}to{transform:translate(1.5px,-1px)}}
+@media (prefers-reduced-motion:reduce){.here i{animation:none}}
+
+/* a mix's genres and its tracklist, under its title */
+.mix .mtags{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:17px}
+.mix .mtags button{font:inherit;font-style:italic;color:var(--mute);background:none;border:0;padding:0;cursor:pointer}
+.mix .mtags button:hover{color:var(--ink)}
+.mix .mtags .mtl{color:var(--ink)}
+
+/* the room's head: "on air" is the main thing under the menu; what the room is sits small on the left */
+.room .onair-head{grid-column:1/-1;justify-self:center;padding-top:6px}
+.room .onair-head .cap{font-size:17px;letter-spacing:.07em}
+.room .onair-head .dot{width:9px;height:9px}
+.room .blurb{gap:6px}
+.room .blurb>.v{margin-left:0;font-size:20px;line-height:1.3}
+.room .blurb>.phase{font-size:17px}
+@media (max-width:820px){.room .onair-head{justify-self:start}}
+
+/* who's here: the cluster sits in the top bar, under the page's name */
+.top{position:relative}
+.here.in-bar{position:absolute;right:clamp(20px,5vw,72px);top:96px;width:84px;height:64px;margin:0}
+@media (max-width:860px){.here.in-bar{position:relative;right:auto;top:auto;order:2;width:48px;height:18px;margin-left:auto}}
+
+/* the song playing now, on the home page too; for everyone else a soft invitation */
+.room .lab>.mtrack{margin-left:0;font-size:19px;color:var(--mute)}
+.room .mtrack:empty{display:none}
+.room .tease{font:inherit;font-style:italic;color:var(--mute);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-decoration-color:var(--soft);text-underline-offset:4px}
+.room .tease:hover{color:var(--ink)}
+
+/* what's on: what's happening at Shai right now, then each night opens a small card */
+.now-at-shai{padding-bottom:22px;margin-bottom:8px;border-bottom:1px solid var(--soft)}
+.now-at-shai .v{font-size:26px;margin-left:0}
+.now-at-shai .v .mute{font-size:20px}
+.ev [data-event]{cursor:pointer}
+.ev [data-event]:hover{text-decoration:underline;text-decoration-color:var(--soft);text-underline-offset:5px}
+.mix .mt a.v{color:var(--ink);text-decoration:none}
+
+/* the play button (option B): a soft triangle in a thin ring, the same circle as the room's */
+.mix .mplay.pb{width:48px;height:48px;border-radius:50%;border:1.2px solid var(--ink);display:grid;place-items:center;padding:0;margin-top:6px;color:var(--ink);transition:background .25s,transform .25s}
+.mix .mplay.pb:hover,.mix .mplay.pb:focus-visible{background:rgba(20,18,16,.06)}
+.mix .mplay.pb::before{display:none!important}
+.mix.on .mplay.pb{border-color:var(--accent);color:var(--accent)}
+.stillbtn .playring svg{width:22px;height:25px}
+
+/* the top bar, softer: "grounded" and the page's name step back so the page feels less busy */
+.top #brand,.top #where{opacity:.62;font-size:21px;transition:opacity .3s}
+.top #brand:hover{opacity:1}
+.room .rug-wrap{padding-bottom:clamp(56px,9vh,96px)}
+@media (max-width:860px){
+  .top{padding-top:28px}
+  .top #brand,.top #where{font-size:18px}
+  .top .nav.in-top .nav-main{flex-wrap:nowrap;white-space:nowrap;font-size:clamp(15px,4.7vw,20px);gap:0 clamp(10px,3.6vw,22px)}
+  .top .nav.in-top .nav-more{flex-wrap:nowrap;white-space:nowrap;font-size:clamp(12px,3.7vw,16px);gap:0 clamp(8px,3vw,18px)}
+  .top .nav.in-top a[aria-current=page]::before{width:6px;height:6px;margin-right:5px}
+}
+
+/* a glimpse of the members' room from the home page */
+.room .glimpse{margin:30px 0 0 clamp(20px,4vw,60px);padding-top:18px;border-top:1px solid var(--soft);max-width:420px;gap:2px}
+.room .glimpse>.v{margin-left:0;font-size:20px}
+.room .glimpse>.m{font-size:18px}
+.room .glimpse button{font:inherit;font-style:italic;color:var(--mute);background:none;border:0;padding:0;cursor:pointer}
+.room .glimpse button:hover,.room .glimpse a:hover{color:var(--ink)}
+
+/* what's on: past nights beside the listings, a slow strip of photos underneath */
+.list.past{gap:22px}
+.list.past .ev .v{font-size:21px}
+.list.past .ev .m{font-size:17px}
+.list.past .back-to{font:inherit;font-style:italic;font-size:18px!important;color:var(--ink);background:none;border:0;padding:0;cursor:pointer;text-align:left}
+.ev .m a{text-decoration:underline;text-decoration-color:var(--soft);text-underline-offset:4px}
+.shai-strip-wrap{grid-column:1/-1;margin-top:30px}
+.shai-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.shai-strip figure{position:relative;margin:0;aspect-ratio:4/5;overflow:hidden;background:var(--soft)}
+.shai-strip img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:opacity 1.6s ease}
+@media (max-width:700px){.shai-strip{grid-template-columns:repeat(2,minmax(0,1fr))}.shai-strip figure:nth-child(n+3){display:none}}
+
+/* the mix player, on phones and computers alike (option C): a small pill that holds the player, tucked away until you tap it; drag it anywhere */
+.mixdock{width:auto;background:none;box-shadow:none;padding:0;left:auto;right:12px;bottom:68px}
+.mixdock .grip{display:none}
+.mixdock-body{position:fixed;left:12px;right:12px;background:var(--paper);border-radius:16px;box-shadow:0 8px 28px rgba(20,18,16,.14);padding:8px 10px 6px;transition:opacity .35s ease,transform .35s ease}
+.mixdock-top .cap{font-size:12px}
+.mixdock.tucked .mixdock-body{opacity:0;transform:translateY(6px);pointer-events:none}
+.mixpill{display:flex;align-items:center;gap:10px;font:inherit;color:var(--ink);background:var(--paper);border:0;border-radius:999px;box-shadow:0 6px 20px rgba(20,18,16,.13);padding:5px 14px 5px 5px;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;max-width:62vw}
+.mixpill .disc{position:relative;width:40px;height:40px;flex:none;display:grid;place-items:center}
+.mixpill .disc>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.mixpill .pp{display:grid;place-items:center}.mixpill .pp svg{width:11px;height:12px}
+.mixpill .txt{display:flex;flex-direction:column;align-items:flex-start;min-width:0;font-style:italic;font-size:15px;line-height:1.15}
+.mixpill .txt span{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mixpill .txt .mute{font-size:12px}
+.mixdock.dragging .mixpill{box-shadow:0 10px 28px rgba(20,18,16,.2)}
+@media (min-width:761px){.mixdock{right:24px;bottom:72px}.mixdock-body{left:auto;right:24px;width:420px}.mixpill{max-width:340px}} /* on a computer the player opens as a small card beside the pill, not across the screen */
+
+/* the members' list, one line each (option C): play, name, kind, length; the name opens the date, tags and tracklist */
+.mix.c{grid-template-columns:34px minmax(0,1fr) auto;gap:0 14px;align-items:center;padding:7px 0}
+.mix.c .mplay.pb{width:32px;height:32px;margin:0;border-width:1px}.mix.c .mplay.pb svg{transform:scale(.72)}
+.mix.c .mplay.out{margin:0;font-size:13px;color:var(--mute)}
+.mix.c .mname{font:inherit;color:var(--ink);background:none;border:0;padding:0;text-align:left;cursor:pointer;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mix.c .mname .v{font-size:20px;font-style:italic}.mix.c .mname .m{color:var(--mute);font-size:16px;font-style:italic}
+.mix.c .mlen{color:var(--mute);font-size:15px;font-style:italic;white-space:nowrap}
+.mix.c .mx{grid-column:2/-1;display:none;flex-wrap:wrap;gap:2px 14px;padding:6px 0 4px;font-size:16px;font-style:italic;color:var(--mute)}
+.mix.c.open .mx{display:flex}.mix.c.open{background:rgba(255,255,255,.14)}
+.mix.c .mx button,.mix.c .mx a{font:inherit;color:var(--mute);background:none;border:0;padding:0;cursor:pointer;text-decoration:none}
+.mix.c .mx button:hover,.mix.c .mx a:hover,.mix.c .mx .mtl{color:var(--ink)}
+@media (max-width:760px){.mix.c{grid-template-columns:34px minmax(0,1fr) auto;gap:0 10px}.mix.c .mname .v{font-size:18px}.mix.c .mname .m{font-size:14px}}
+.mixmore{margin:14px 0 0;font-style:italic;font-size:19px}.mixmore button{font:inherit;color:var(--ink);background:none;border:0;padding:0;cursor:pointer}.mixmore .m{color:var(--mute)}

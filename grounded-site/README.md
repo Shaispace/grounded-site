@@ -28,3 +28,17 @@ For anyone missed, or who has no Grounded set, add them to `data/played.json`:
 ```json
 { "people": { "Name As It Should Appear": ["2484957", "words from the event title"] } }
 ```
+
+## The room's order
+The 24/7 room follows London's day. `data/dayparts.json` says which part of the day each set belongs to
+(waking, morning, afternoon, golden, late, night); new sets are guessed from their genres until added there.
+Each week is shuffled afresh: no set plays twice within a day, or at the same time of day twice in a week.
+Two minutes of quiet sit between sets.
+
+## Tracklists
+`/.netlify/functions/tracklists` reads every tracklist from the Patreon posts. Everyone sees the first five
+tracks of a set; the rest open for members. To download every tracklist as a spreadsheet:
+`/.netlify/functions/tracklists?export=csv&key=YOUR_UPLOADER_KEY`
+
+## The notebook
+Listeners' notes wait to be read at `#notes-admin` (it asks for the UPLOADER_KEY once per visit).
