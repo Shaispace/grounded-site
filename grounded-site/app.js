@@ -555,10 +555,22 @@ async function loadMixes() { try { const r = await getJSON("/.netlify/functions/
 const mixById = id => MIXES.find(m => m.id === id);
 const mixWho = title => String(title).split("|")[0].replace(/\s+(grounded live|listening session|guest mix).*$/i, "").trim() || String(title); // "Lovie Grounded Live Session" -> "Lovie"
 const ytOn = s => !!((playing && current && current.set === s && player && player.getPlayerState && player.getPlayerState() === 1) || (MIXNOW && MIXNOW.mix.set === s && !MIXNOW.paused));
-const mixRow = m => { if (m.set) { const i = SETS.indexOf(m.set), on = ytOn(m.set), tl = tracksFor(m.set);
-    return `<div class="mix${on ? " on" : ""}"><button class="mplay pb" data-play="${i}" aria-label="${on ? "Pause" : "Play"} ${esc(m.set.artist)}'s session">${on ? PAUSEICON : PLAYICON()}</button><span class="mt"><span class="cap">grounded (${esc(m.set.n)})${m.date ? " · " + esc(fmtDate(m.date)) : ""} · ${Math.round(m.secs / 60)} min</span><a class="v" href="#set-${i}">${esc(m.set.artist)}</a><span class="m">${esc(m.set.sounds.toLowerCase())}</span><span class="m mtags">${m.genres.map(g => `<button data-mixtag="${esc(g)}">${esc(g)}</button>`).join("")}${tl ? `<button class="mtl" data-tracklist="${i}">(tracklist)</button>` : ""}</span></span></div>`; }
-  const on = MIXNOW && MIXNOW.mix.id === m.id && !MIXNOW.paused;
-  return `<div class="mix${on ? " on" : ""}"><button class="mplay${m.here ? " pb" : ""}" data-mix="${esc(m.id)}" aria-label="${on ? "Pause" : "Play"} ${esc(m.title)}">${on ? PAUSEICON : m.here ? PLAYICON() : "(on patreon)"}</button><span class="mt"><span class="cap">${esc(m.kind)}${m.date ? " · " + esc(fmtDate(m.date)) : ""}${m.secs ? " · " + Math.round(m.secs / 60) + " min" : ""}</span><span class="v">${esc(m.title)}</span>${m.about ? `<span class="m">${esc(m.about)}</span>` : ""}${(m.genres || []).length || m.count ? `<span class="m mtags">${(m.genres || []).map(g => `<button data-mixtag="${esc(g)}">${esc(g)}</button>`).join("")}${m.count ? `<button class="mtl" data-mixtl="${esc(m.id)}">(tracklist)</button>` : ""}</span>` : ""}</span></div>`; };
+/* option C: every session and mix on one line (play, name, kind, length); tap the name to open its date, tags and tracklist */
+const mixLine = m => m.set ? "grounded " + m.set.n : /grounded live/i.test(m.title) ? "grounded live" : /worldwide fm/i.test(m.title) ? "worldwide fm" : /barbican/i.test(m.title) ? "at the barbican" : /shai by day/i.test(m.title) ? "shai by day" : m.kind;
+const rowName = m => { const t = String(m.title); // the person's name, short enough for one line; the full title shows when the line opens
+  const f = t.match(/featuring\s+(.+)$/i); if (f) return f[1].replace(/\s+from\s+.+$/i, "");
+  const d = t.match(/^shai by day\s*\|\s*([^|]+)/i); if (d) return d[1].trim();
+  return mixWho(t).replace(/\s+(broken beat\s+)?(guest\s+)?mix$/i, "").replace(/\s+live (from|at)\s+.+$/i, "") || t; };
+const mixRow = m => {
+  const set = m.set, i = set ? SETS.indexOf(set) : -1, on = set ? ytOn(set) : !!(MIXNOW && MIXNOW.mix.id === m.id && !MIXNOW.paused), can = !!(set || m.here);
+  const name = set ? set.artist : rowName(m), genres = m.genres || [];
+  const tl = set ? (tracksFor(set) ? `<button class="mtl" data-tracklist="${i}">(tracklist)</button>` : "") : (m.count ? `<button class="mtl" data-mixtl="${esc(m.id)}">(tracklist)</button>` : "");
+  return `<div class="mix c${on ? " on" : ""}"><button class="mplay${can ? " pb" : " out"}" ${set ? `data-play="${i}"` : `data-mix="${esc(m.id)}"`} aria-label="${on ? "Pause" : can ? "Play" : "Open on Patreon:"} ${esc(name)}">${on ? PAUSEICON : can ? PLAYICON() : "(patreon)"}</button>`
+    + `<button class="mname" data-mopen aria-expanded="false"><span class="v">${esc(name)}</span><span class="m"> \u00b7 ${esc(mixLine(m))}</span></button><span class="mlen">${m.secs ? Math.round(m.secs / 60) + " min" : ""}</span>`
+    + `<span class="mx">${m.date ? `<span>${esc(fmtDate(m.date))}</span>` : ""}${!set && m.title !== name ? `<span>${esc(m.title)}</span>` : ""}${genres.map(g => `<button data-mixtag="${esc(g)}">${esc(g)}</button>`).join("")}${tl}${set ? `<a href="#set-${i}">(session page)</a>` : ""}</span></div>`;
+};
+let mixLimit = 20; // twenty at a time, then "(show more)"
+const mixMoreHTML = n => n > mixLimit ? `<button data-mixmore>(show more)</button><span class="m"> \u00b7 ${mixLimit} of ${n}</span>` : "";
 function showMixTracklist(m) { // members see every track, and pressing a time plays the mix from there
   if (!m.tracks) { openPop("for members", `<p>The tracklist for ${esc(mixWho(m.title))}'s session${m.count ? ", all " + (m.count < 60 ? word(m.count) : m.count) + " tracks," : ""} is for members. Sign in with Patreon if you're one already.</p>`, true); return; }
   openPop("tracklist", `<p>${esc(m.title)}</p><ol class="tl">${m.tracks.map(x => `<li>${x.t != null && m.key ? `<button class="ts" data-mixat="${x.t}" data-mixid="${esc(m.id)}">${hms(x.t)}</button>` : x.t != null ? `<span class="ts">${hms(x.t)}</span>` : `<span class="ts"></span>`}<span>${esc(x.a)}, <span class="song">${esc(x.s)}</span></span></li>`).join("")}</ol>`, false);
@@ -605,7 +617,7 @@ document.body.insertAdjacentHTML("beforeend", '<div class="mixdock" id="mixdock"
   + '<button class="mixpill" id="mixPill" aria-label="Show or hide the player"><span class="disc"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20" fill="none" stroke="currentColor" stroke-width="1"/><circle id="mpArc" cx="22" cy="22" r="20" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="0 126" transform="rotate(-90 22 22)"/><circle id="mpSun" cx="22" cy="2" r="2.6" fill="#D9581F"/></svg><span class="pp" id="mpIcon"></span></span><span class="txt"><span id="mpName"></span><span class="mute" id="mpTime"></span></span></button></div>');
 /* on a phone the player tucks away into a small pill (option C): a ring with the sun dot moving round it as the mix plays.
    Tap the pill to open the player above it, drag it anywhere; it stays where you leave it */
-const phone = matchMedia("(max-width: 760px)");
+const phone = matchMedia("(max-width: 760px)"), pillEverywhere = true; // the pill is used on computers too now
 let MPILL = null; try { MPILL = JSON.parse(localStorage.getItem("grounded-mixpill") || "null"); } catch (_) {}
 function paintPill() {
   if (!MIXNOW) return;
@@ -620,12 +632,14 @@ function tuck(on) { const d = $("#mixdock"); d.classList.toggle("tucked", on); p
 let MDOCK = null; try { MDOCK = JSON.parse(localStorage.getItem("grounded-mixdock") || "null"); } catch (_) {}
 function placeDock() {
   const d = $("#mixdock"); if (!d || d.hidden) return;
-  if (phone.matches) { // the pill sits where it was left (bottom right at first); the player opens above or below it, across the screen
+  if (pillEverywhere) { // the pill sits where it was left (bottom right at first); the player opens above or below it, across the screen
     const w = d.offsetWidth, h = d.offsetHeight, maxX = innerWidth - w - 8, maxY = innerHeight - 56 - h - 8;
     if (!MPILL) Object.assign(d.style, { left: "auto", top: "auto", right: "12px", bottom: "68px" }); // bottom right, above the playbar
     else Object.assign(d.style, { right: "auto", left: Math.min(maxX, Math.max(8, MPILL.x * maxX)) + "px", top: Math.min(maxY, Math.max(8, MPILL.y * maxY)) + "px", bottom: "auto" });
     const body = d.querySelector(".mixdock-body"), r = d.getBoundingClientRect(), above = r.top > innerHeight / 2;
     Object.assign(body.style, above ? { top: "auto", bottom: (innerHeight - r.top + 10) + "px" } : { bottom: "auto", top: (r.bottom + 10) + "px" });
+    if (!phone.matches) Object.assign(body.style, { left: "auto", right: Math.max(12, Math.min(innerWidth - 432, innerWidth - r.right)) + "px" }); // on a computer the card lines up with the pill's right edge
+    else Object.assign(body.style, { left: "", right: "" });
     return;
   }
   d.querySelector(".mixdock-body").removeAttribute("style"); d.style.right = "";
@@ -697,7 +711,7 @@ async function playMix(m, at, room, via) {
     w.events.ended.on(() => MIXNOW && mixEnded(MIXNOW.mix)); // the same player plays one thing after another, so these follow whatever is on now
     w.events.pause.on(() => { if (MIXNOW) { MIXNOW.paused = true; paintBar(); markMix(); } });
     // once it's playing on a phone, the player tucks itself away into the pill
-    w.events.play.on(() => { if (MIXNOW) { MIXNOW.paused = false; paintBar(); markMix(); } if (!tucked && phone.matches) { tucked = true; setTimeout(() => { if (MIXNOW && mixWidget === w) tuck(true); }, 1500); } quietBandcamp(); if (player && player.pauseVideo) try { player.pauseVideo(); } catch (_) {} });
+    w.events.play.on(() => { if (MIXNOW) { MIXNOW.paused = false; paintBar(); markMix(); } if (!tucked && pillEverywhere) { tucked = true; setTimeout(() => { if (MIXNOW && mixWidget === w) tuck(true); }, 1500); } quietBandcamp(); if (player && player.pauseVideo) try { player.pauseVideo(); } catch (_) {} });
     w.events.progress.on(pos => { if (MIXNOW && mixWidget === w) MIXNOW.pos = pos; });
     if (at > 5) try { await w.setVolume(0); } catch (_) {} // joining partway: silent until it has jumped, so the start never plays
     await w.play();
@@ -772,7 +786,9 @@ function findMixes(q) {
   q = q.trim();
   const list = $("#mixList"), say = $("#mixSay"); if (!list) return;
   const shown = mixShown(); mixQ = q;
-  if (!q) { list.innerHTML = shown.map(mixRow).join(""); say.textContent = shown.length + " sessions and mixes"; return; }
+  const more = $("#mixMore");
+  if (!q) { list.innerHTML = shown.slice(0, mixLimit).map(mixRow).join(""); if (more) more.innerHTML = mixMoreHTML(shown.length); say.textContent = shown.length + " sessions and mixes"; return; }
+  if (more) more.innerHTML = ""; // a search shows every match
   const sd = new Map(setDocs().map(d => [d.s, d.words]));
   const { hits, fixed } = fuzzy(q, shown.map(m => ({ m, words: m.set ? new Set([...sd.get(m.set), ...norm(m.kind).split(" ")]) : new Set(norm([m.title, m.kind, m.about, ...(m.genres || []), ...(m.artists || []), ...(m.tracks || []).map(t => t.a + " " + t.s)].join(" ")).split(" ").filter(Boolean)) })));
   const local = hits.map(d => d.m);
@@ -867,7 +883,8 @@ ${pic ? `<figure style="margin:0 0 0 clamp(20px,4vw,60px)"><button class="stillb
 <label class="find big"><span class="cap">look for</span><input id="mfind" type="search" placeholder="an artist, a track, a session…" autocomplete="off"></label>
 <div class="sounds">${kinds.map(k => `<button data-mixkind="${esc(k)}"${k === mixKind ? " aria-current=page" : ""}>${esc(k === "all" ? "everything" : k.replace(/mix$/, "mixe") + "s")}</button>`).join("")}</div>
 <div class="sounds"><span class="mute">or by sound</span>${SOUNDS.map(x => `<button data-mixsound="${x.slug}"${x.slug === mixSound ? " aria-current=page" : ""}>${esc(x.name)}</button>`).join("")}</div>
-<div class="mixes" id="mixList">${all.map(mixRow).join("") || `<p class="empty">(no members' mixes yet)</p>`}</div>
+<div class="mixes" id="mixList">${all.slice(0, mixQ ? all.length : mixLimit).map(mixRow).join("") || `<p class="empty">(no members' mixes yet)</p>`}</div>
+<p class="mixmore" id="mixMore">${mixQ ? "" : mixMoreHTML(all.length)}</p>
 <p class="mute foot-note" id="mixSay">${all.length} sessions and mixes${ME.member ? ` · <button data-signout>(sign out)</button>` : ""}</p>
 </div>
 </section>` };
@@ -1185,9 +1202,13 @@ document.addEventListener("click", e => {
   const mtag = e.target.closest("[data-mixtag]");
   if (mtag) { e.preventDefault(); const f = $("#mfind"); if (f) { f.value = mtag.dataset.mixtag; findMixes(f.value); f.scrollIntoView({ block: "center", behavior: "smooth" }); } return; }
   const mk = e.target.closest("[data-mixkind]");
-  if (mk) { e.preventDefault(); mixKind = mk.dataset.mixkind; go(true); return; }
+  if (mk) { e.preventDefault(); mixKind = mk.dataset.mixkind; mixLimit = 20; go(true); return; }
+  const mo = e.target.closest("[data-mopen]");
+  if (mo) { e.preventDefault(); const row = mo.closest(".mix"), open = !row.classList.contains("open"); row.classList.toggle("open", open); mo.setAttribute("aria-expanded", open); return; }
+  if (e.target.closest("[data-mixmore]")) { e.preventDefault(); mixLimit += 20; const shown = mixShown(), list = $("#mixList");
+    list.insertAdjacentHTML("beforeend", shown.slice(mixLimit - 20, mixLimit).map(mixRow).join("")); $("#mixMore").innerHTML = mixMoreHTML(shown.length); return; }
   const ms = e.target.closest("[data-mixsound]");
-  if (ms) { e.preventDefault(); mixSound = mixSound === ms.dataset.mixsound ? "" : ms.dataset.mixsound; go(true); return; }
+  if (ms) { e.preventDefault(); mixSound = mixSound === ms.dataset.mixsound ? "" : ms.dataset.mixsound; mixLimit = 20; go(true); return; }
   if (e.target.closest("#mixClose")) { e.preventDefault(); stopMix(); return; }
   if (e.target.closest("#veilClose")) { e.preventDefault(); theatre(false); return; }
   if (e.target.closest("[data-signin]")) { e.preventDefault(); patreonWindow("/.netlify/functions/member?login"); return; }
