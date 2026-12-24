@@ -99,13 +99,14 @@ function mixWeek(ws) {
   const list = roomPool(), out = [];
   if (list.length) {
     const R = rng(Math.floor(ws / 1000) + 17), end = nextWeek(ws), plays = new Map();
+    const again = lastWeek(ws, mixWeek, x => x.mix.id);
     let t = ws, last = null;
     while (t < end) {
       const h = lonHour(t), rare = R() < .57; let best = null, bs = Infinity; // rare: this turn goes to something members-only
       for (const x of list) {
         const p = plays.get(x.id) || [], r = R();
         if (x === last || p.some(q => t - q.t < 20 * 3600e3 || circ(q.h, h) < 3)) continue;
-        const v = fromHome(mixParts(x), h) + p.length * 3 + ((!x.set && !x.free) === rare ? 0 : 50) + r * 4;
+        const v = fromHome(mixParts(x), h) + again(x.id, h) + p.length * 3 + ((!x.set && !x.free) === rare ? 0 : 50) + r * 4;
         if (v < bs) { bs = v; best = x; }
       }
       if (!best) { const free = list.filter(x => x !== last); best = free[Math.floor(R() * free.length)] || list[0]; }

@@ -155,11 +155,19 @@ function weekStart(t) { // the Monday 05:00, London time, on or before t
 const nextWeek = ws => weekStart(ws + 8 * 86400e3);
 const circ = (a, b) => { const d = Math.abs(a - b) % 24; return Math.min(d, 24 - d); };
 const rng = seed => () => { seed = seed + 0x6D2B79F5 | 0; let x = Math.imul(seed ^ seed >>> 15, 1 | seed); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; };
+/* when each set (or mix) played last week, so the new week can keep it away from the same hours. Counted from 28 December 2026,
+   starting over every 13 weeks so a visitor's screen never has to work back further than that */
+function lastWeek(ws, make, idOf) {
+  const n = Math.round((ws - Date.UTC(2026, 11, 28, 5)) / (7 * 86400e3)), heard = new Map();
+  if (n > 0 && n % 13) for (const x of make(weekStart(ws - 3 * 86400e3))) { const id = idOf(x); if (!heard.has(id)) heard.set(id, []); heard.get(id).push(lonHour(x.at)); }
+  return (id, h) => (heard.get(id) || []).filter(x => circ(x, h) < 3).length * 4;
+}
 let WEEKS = new Map();
 function week(ws) {
   if (WEEKS.has(ws)) return WEEKS.get(ws);
   const end = nextWeek(ws), R = rng(Math.floor(ws / 1000)), plays = new Map(), out = [];
   const known = SETS.filter(s => !s.date || Date.parse(s.date) < ws), POOL = known.length > 3 ? known : SETS; // sessions that arrive mid-week join the next week, so the order never jumps
+  const again = lastWeek(ws, week, x => x.set.id);
   let t = ws, last = [];
   while (t < end) {
     const h = lonHour(t);
@@ -167,7 +175,7 @@ function week(ws) {
     for (const s of POOL) {
       const p = plays.get(s.id) || [];
       if (last.includes(s.id) || p.some(x => t - x.t < 20 * 3600e3) || p.some(x => circ(x.h, h) < 3)) continue;
-      const v = fromHome(partsOf(s), h) + p.length * 3 + R() * 2.5;
+      const v = fromHome(partsOf(s), h) + again(s.id, h) + p.length * 3 + R() * 2.5;
       if (v < bs) { bs = v; best = s; }
     }
     if (!best) { const free = POOL.filter(s => !last.includes(s.id)); best = free[Math.floor(R() * free.length)] || POOL[0]; }
