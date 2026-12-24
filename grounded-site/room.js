@@ -1,0 +1,253 @@
+/* Grounded, 3 of 8: the room. The playbar's ripple, the light, hover cards, stillness, the rug, and who's here. */
+/* ---------- the playbar's uneven ripple ---------- */
+(function wave() {
+  const L = 1200, y = x => { const t = 2 * Math.PI * x / L, a = .55 + .45 * Math.sin(3 * t + .7); return 7 + .55 * a * (2 * Math.sin(11 * t) + 1.1 * Math.sin(19 * t + 1.3) + .6 * Math.sin(37 * t + .4)); };
+  let d = "M0 " + y(0).toFixed(2);
+  for (let x = 4; x <= 2 * L; x += 4) d += " L" + x + " " + y(x % L).toFixed(2);
+  $("#w1").setAttribute("d", d); $("#w2").setAttribute("d", d);
+})();
+
+/* ---------- light: the page follows the listener's own day and season, not London's ----------
+   Sunrise and sunset are worked out from the date and a rough latitude read from the browser's
+   time zone (no location is asked for). The cream shifts a little through the day and the year. */
+const TZ = (Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/London");
+const LATS = [[/^Europe\/(Oslo|Stockholm|Helsinki|Reykjavik|Tallinn|Riga|Copenhagen|Vilnius)/, 59], [/^Europe\/(Lisbon|Madrid|Rome|Athens|Istanbul)/, 40], [/^Europe/, 51],
+  [/^America\/(Anchorage|Juneau)/, 61], [/^America\/(Los_Angeles|Phoenix|Tijuana)/, 34], [/^America\/(Toronto|Montreal|Vancouver|New_York|Chicago|Denver|Detroit|Halifax|Winnipeg|Edmonton)/, 43],
+  [/^America\/(Sao_Paulo|Montevideo|Asuncion)/, -24], [/^America\/(Argentina|Buenos_Aires|Santiago)/, -34], [/^America\/(Lima|La_Paz)/, -13], [/^America/, 15],
+  [/^Africa\/(Cairo|Casablanca|Algiers|Tunis|Tripoli)/, 32], [/^Africa\/(Johannesburg|Maseru|Mbabane|Windhoek|Gaborone)/, -26], [/^Africa\/(Harare|Lusaka|Maputo|Blantyre|Lubumbashi)/, -16], [/^Africa/, 6],
+  [/^Asia\/(Tokyo|Seoul|Shanghai|Beijing|Tehran|Tbilisi|Baku|Yerevan)/, 37], [/^Asia\/(Kolkata|Calcutta|Dubai|Karachi|Dhaka|Bangkok|Riyadh)/, 23], [/^Asia\/(Singapore|Jakarta|Kuala_Lumpur|Manila)/, 3], [/^Asia/, 30],
+  [/^Australia\/(Hobart|Melbourne)/, -38], [/^Australia\/(Darwin)/, -12], [/^Australia/, -32], [/^Pacific\/(Auckland|Chatham)/, -40], [/^Pacific/, -15], [/^Indian/, -20]];
+const LAT = (LATS.find(([re]) => re.test(TZ)) || [0, 51])[1];
+const mixHex = (a, b, f) => "#" + [0, 2, 4].map(i => Math.round(parseInt(a.slice(1 + i, 3 + i), 16) * (1 - f) + parseInt(b.slice(1 + i, 3 + i), 16) * f).toString(16).padStart(2, "0")).join("");
+const LIGHT = { night: "#E3DDD2", dawn: "#EEEDE7", morning: "#F3F0E8", afternoon: "#F0ECE3", golden: "#F3E8D6", evening: "#EAE2D4" };
+const SEASON = { winter: "#E8E9E5", spring: "#ECEFE1", summer: "#F5ECDC", autumn: "#F1E5D0" };
+const SAY = { night: "the room late at night", dawn: "the room at first light", morning: "the morning room", afternoon: "the room this afternoon", golden: "the room at golden hour", evening: "the room this evening" };
+function sun(now = new Date()) {
+  const start = new Date(now.getFullYear(), 0, 0), n = Math.floor((now - start) / 864e5);
+  const dec = 23.44 * Math.sin(2 * Math.PI * (284 + n) / 365) * Math.PI / 180, lat = LAT * Math.PI / 180;
+  const c = Math.max(-1, Math.min(1, -Math.tan(lat) * Math.tan(dec)));
+  const half = Math.acos(c) * 12 / Math.PI;                            // half the length of the day, in hours
+  const jan = new Date(now.getFullYear(), 0, 1).getTimezoneOffset(), jul = new Date(now.getFullYear(), 6, 1).getTimezoneOffset();
+  const noon = 12 + (now.getTimezoneOffset() < Math.max(jan, jul) ? 1 : 0) + .1; // clocks moved forward in summer
+  const h = now.getHours() + now.getMinutes() / 60;
+  return { h, rise: noon - half, set: noon + half, noon };
+}
+function lightNow(now = new Date()) {
+  const { h, rise, set, noon } = sun(now);
+  const late = Math.max(set + 3.5, 22.5);
+  const stops = [[0, "night"], [rise - 1.2, "night"], [rise, "dawn"], [rise + 2, "morning"], [noon + .5, "afternoon"], [set - 2, "afternoon"], [set - .4, "golden"], [set + 1.2, "evening"], [late, "night"], [24, "night"]]
+    .map(([t, k]) => [Math.max(0, Math.min(24, t)), k]).sort((a, b) => a[0] - b[0]);
+  let k = 0; while (k < stops.length - 2 && stops[k + 1][0] <= h) k++;
+  const [t0, a] = stops[k], [t1, b] = stops[k + 1], f = t1 > t0 ? (h - t0) / (t1 - t0) : 0;
+  const m = now.getMonth(), south = LAT < 0, sm = south ? (m + 6) % 12 : m;
+  const season = sm === 11 || sm < 2 ? "winter" : sm < 5 ? "spring" : sm < 8 ? "summer" : "autumn";
+  const phase = f < .5 ? a : b;
+  // where the sun sits on the circle: rising on the left, highest at the top, setting on the right, under the floor at night
+  const day = h >= rise && h <= set, frac = day ? (h - rise) / (set - rise) : ((h - set + 24) % 24) / (24 - (set - rise));
+  const deg = day ? 180 + 180 * frac : 180 * frac;
+  return { paper: mixHex(mixHex(LIGHT[a], LIGHT[b], f), SEASON[season], .22), phase, season, day, deg, height: day ? Math.sin(Math.PI * frac) : 0 };
+}
+function paintLight() {
+  if (route === "about") { aboutDim(); return; }
+  const L = lightNow(), root = document.documentElement.style;
+  root.removeProperty("--ink"); root.removeProperty("--mute");
+  if (route === "members") L.paper = mixHex(L.paper, "#C99A94", .3); // the members' room: the same light, warmed with dusty rose
+  root.setProperty("--paper", L.paper);
+  root.setProperty("--soft", mixHex(L.paper, "#5F5A52", .1));
+  const rad = L.deg * Math.PI / 180, len = L.day ? 1 + 3 * (1 - L.height) : 0;
+  root.setProperty("--sx", (-Math.cos(rad) * len).toFixed(2) + "px");
+  root.setProperty("--sy", (len * .8).toFixed(2) + "px");
+  root.setProperty("--sa", L.day ? (.10 + .08 * (1 - L.height)).toFixed(2) : "0");
+  const dot = $("#sunDot");
+  if (dot) { dot.setAttribute("cx", (220 + 219 * Math.cos(rad)).toFixed(1)); dot.setAttribute("cy", (220 + 219 * Math.sin(rad)).toFixed(1)); dot.setAttribute("opacity", L.day ? "1" : ".45"); }
+  const say = $("#phaseSay"); if (say) say.textContent = SAY[L.phase];
+}
+
+/* the about page: as you read down, the room's light slowly goes down */
+function aboutDim() {
+  const root = document.documentElement.style, max = document.documentElement.scrollHeight - innerHeight;
+  const f = Math.min(1, Math.max(0, scrollY / Math.max(1, max))), d = Math.pow(f, 1.6); // stays light for a while, then dims towards the end
+  const paper = mixHex(lightNow().paper, "#181513", d);
+  root.setProperty("--paper", paper); root.setProperty("--soft", mixHex(paper, d > .5 ? "#EDE6DA" : "#5F5A52", .1));
+  root.setProperty("--ink", d > .5 ? "#EDE6DA" : "#141210"); root.setProperty("--mute", mixHex("#7A7268", "#968D82", d));
+}
+addEventListener("scroll", () => { if (route === "about") aboutDim(); }, { passive: true });
+
+/* ---------- hover cards ---------- */
+const card = $("#card");
+let cardTimer = null;
+const fine = matchMedia("(hover: hover) and (pointer: fine)");
+const eventImg = e => e.image || "img/rugs-film.jpg";
+function eventCardHTML(e) { // the tap-to-open version for phones
+  return `<img src="${esc(eventImg(e))}" alt="" style="width:100%;aspect-ratio:16/9;object-fit:cover;display:block;margin-bottom:12px"><p>${esc(e.title)}</p><p class="mute">${fmtTime(e.start)}${e.end ? " until " + endPretty(e.end) : ""} · ${esc(e.where)}</p>${e.about ? `<p>${esc(e.about.slice(0, 260))}${e.about.length > 260 ? "…" : ""}</p>` : ""}<p><a href="${esc(e.url)}">(tickets and the full listing)</a></p>`;
+}
+const endPretty = t => String(t).replace(":00", "").replace(/^(\d+):?(\d*)$/, (m, h, mm) => (+h > 12 ? (+h - 12) + (mm ? "." + mm : "") + "pm" : +h + (mm ? "." + mm : "") + (+h < 12 ? "am" : "pm")));
+function onNow() { // from Ticket Tailor: what's happening at Shai right now, or else the next thing
+  const now = Date.now(), endOf = e => e.endAt ? +new Date(e.endAt) : +new Date(e.start) + 4 * 36e5;
+  const live = EVENTS.find(e => +new Date(e.start) <= now && now < endOf(e));
+  if (live) return { live: true, e: live };
+  const next = EVENTS.find(e => +new Date(e.start) > now);
+  return next ? { live: false, e: next } : null;
+}
+/* past nights: the last few events, each with the session recorded that night when it's up */
+function recordedAt(e) {
+  const t0 = +new Date(e.start), within = d => { const x = +new Date(d); return x >= t0 - 864e5 && x <= t0 + 150 * 864e5; };
+  for (const n of (e.played && e.played.length ? e.played : e.who || [])) {
+    const s = thread(n).sets.filter(x => x.date && within(x.date)).sort((a, b) => String(a.date).localeCompare(String(b.date)))[0];
+    if (s) return { set: s };
+    const m = MIXES.filter(x => x.date && within(x.date) && (mentions(x.title, n) || mixWho(x.title).toLowerCase() === n.toLowerCase())).sort((a, b) => String(a.date).localeCompare(String(b.date)))[0];
+    if (m) return { mix: m };
+  }
+  return null;
+}
+function pastHTML(n = 6) {
+  const now = Date.now(), past = EVENTS.filter(e => +new Date(e.start) < now - 6 * 36e5).sort((a, b) => String(b.start).localeCompare(String(a.start))).slice(0, n);
+  if (!past.length) return "";
+  return `<div class="lab"><span class="cap">past nights</span></div>` + past.map(e => { const rec = recordedAt(e), who = e.who || e.with || [];
+    return `<div class="lab ev"><span class="cap">${fmtDay(e.start)}</span><span class="v">${esc(e.title)}</span>${who.length ? `<span class="v m">with ${who.map(personLink).join(", ")}</span>` : ""}${rec ? rec.set ? `<a class="v back-to" href="${setHref(SETS.indexOf(rec.set))}" data-card="set:${SETS.indexOf(rec.set)}">(listen back)</a>` : `<button class="v back-to" data-mix="${esc(rec.mix.id)}">(listen back)</button>` : ""}</div>`; }).join("");
+}
+/* a slow strip of photos from Shai on the what's on page: one picture changes every few seconds, no captions */
+let PHOTOS = ["img/rugs-film.jpg", "img/friends.jpg", "img/hands.jpg", "img/red-room.jpg", "img/stillness.jpg", "img/speaker.jpg"], photoNext = 4, photoSlot = 0;
+setInterval(() => {
+  const strip = $("#shaiStrip"); if (!strip || document.hidden || PHOTOS.length < 5 || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const shown = [...strip.querySelectorAll("img")].map(i => i.getAttribute("src"));
+  let src = PHOTOS[photoNext % PHOTOS.length], guard = 0; while (shown.includes(src) && guard++ < PHOTOS.length) src = PHOTOS[++photoNext % PHOTOS.length];
+  photoNext++;
+  const fig = strip.children[photoSlot % strip.children.length]; photoSlot += 3; // the frames change out of order, so it never reads as a slideshow
+  const img = new Image(); img.alt = ""; img.style.opacity = "0"; img.src = src;
+  img.onload = () => { fig.appendChild(img); requestAnimationFrame(() => { img.style.opacity = "1"; }); setTimeout(() => { while (fig.children.length > 1) fig.firstChild.remove(); }, 1800); };
+}, 6000);
+function cardFor(key) {
+  const [kind, val] = key.split(":");
+  if (kind === "event") { const e = EVENTS[+val]; if (!e) return null; return { img: eventImg(e), name: fmtDay(e.start).toLowerCase(), meta: fmtTime(e.start) + (e.end ? " until " + endPretty(e.end) : ""), text: e.about ? e.about.slice(0, 220) + (e.about.length > 220 ? "…" : "") : e.title }; }
+  if (kind === "set") { const s = SETS[+val]; return { img: thumb(s.id), name: s.artist, meta: "(" + s.n + ") · " + Math.round(s.secs / 60) + " min", text: (s.mood ? s.mood + ". " : "") + s.sounds + "." }; }
+  if (kind === "person") {
+    const t = thread(val), s = t.sets[0], past = t.events.filter(e => new Date(e.start) < new Date());
+    if (s) return { img: thumb(s.id), name: val, meta: t.sets.length + (t.sets.length > 1 ? " sessions" : " session"), text: "Latest: (" + s.n + ") " + s.sounds + "." };
+    const e = past[past.length - 1] || t.events[0];
+    return e ? { img: "img/speaker.jpg", name: val, meta: past.length ? "played at shai" : "coming up", text: e.title + ", " + fmtDay(e.start).toLowerCase() + "." } : null;
+  }
+  return null;
+}
+document.addEventListener("pointerover", e => {
+  const el = e.target.closest("[data-card]");
+  if (!el || !fine.matches) return;
+  clearTimeout(cardTimer);
+  cardTimer = setTimeout(() => {
+    if (!el.isConnected || !el.matches(":hover")) return; // the page changed, or the pointer has moved on
+    const c = cardFor(el.dataset.card); if (!c) return;
+    card.innerHTML = `<img src="${esc(c.img)}" alt=""><span class="row"><span class="cap">${esc(c.name)}</span><span>${esc(c.meta)}</span></span><p>${esc(c.text)}</p>`;
+    const r = el.getBoundingClientRect();
+    let x = r.right + 16, y = r.top - 20;
+    if (x + 300 > innerWidth - 12) x = Math.max(12, r.left - 316);
+    y = Math.min(y, innerHeight - 56 - 300);
+    card.style.left = x + "px"; card.style.top = Math.max(12, y) + "px";
+    card.classList.add("on");
+  }, 280);
+});
+document.addEventListener("pointerdown", () => { clearTimeout(cardTimer); card.classList.remove("on"); });
+document.addEventListener("pointerout", e => { if (e.target.closest("[data-card]")) { clearTimeout(cardTimer); card.classList.remove("on"); } });
+
+/* ---------- stillness: while you listen, a line draws round the circle for as long as you leave it be ---------- */
+const STILL_GOAL = 20 * 60; // seconds
+let stillFrom = null;
+const stillStart = () => { stillFrom = Date.now(); };
+const stillReset = () => { if (stillFrom) stillFrom = Date.now(); };
+["wheel", "touchmove", "keydown"].forEach(ev => addEventListener(ev, stillReset, { passive: true }));
+document.addEventListener("visibilitychange", () => document.hidden && stillReset());
+function paintStill() {
+  const arc = $("#calmArc"), say = $("#calm"); if (!arc || !say) return;
+  const secs = stillFrom ? (Date.now() - stillFrom) / 1000 : 0, frac = Math.min(1, secs / STILL_GOAL);
+  arc.setAttribute("stroke-dasharray", (1295 * frac).toFixed(1) + " 1295");
+  const m = Math.floor(secs / 60);
+  say.textContent = !stillFrom || secs < 60 ? "" : frac >= 1 ? "twenty minutes, just listening" : "still for " + word(m) + " minute" + (m === 1 ? "" : "s");
+}
+
+/* ---------- the rug: leave one stone a day; everyone's stones from today stay ---------- */
+let STONES = [], STONES_LIVE = false;
+const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Europe/London" });
+const myStone = () => { try { const m = JSON.parse(localStorage.getItem("grounded-stone") || "null"); return m && m.day === today() ? m : null; } catch (_) { return null; } };
+const TONES = ["#B9B1A4", "#A59C8E", "#8E8578", "#CAC2B5", "#746C61"];
+function stoneSpan(st, mine) {
+  const s = st.s || 0, w = 10 + (s % 7), h = Math.round(w * (.62 + (s % 5) * .05));
+  const from = mine ? "you" + (st.from ? ", " + st.from : "") : st.from || "somewhere";
+  return `<i class="stone${mine ? " mine" : ""}" data-from="${esc(from)}" title="from ${esc(from)}" style="left:${(st.x * 100).toFixed(2)}%;top:${(st.y * 100).toFixed(2)}%;width:${w}px;height:${h}px;background:${mine ? "var(--accent)" : TONES[s % TONES.length]};--r:${(s % 60) - 30}deg;transform:translate(-50%,-50%) rotate(var(--r))"></i>`;
+}
+function stonesHTML() {
+  const mine = myStone();
+  const own = mine && STONES.find(st => st.x === mine.x && st.y === mine.y);
+  return STONES.filter(st => st !== own).map(st => stoneSpan(st, false)).join("") + (mine ? stoneSpan({ ...mine, from: own && own.from }, true) : "");
+}
+function paintRug() {
+  const rug = $("#rug"), say = $("#rugSay"); if (!rug) return;
+  rug.innerHTML = stonesHTML();
+  const n = Math.max(STONES.length, myStone() ? 1 : 0);
+  const places = new Set(STONES.map(st => st.from).filter(Boolean)).size;
+  const count = !n ? "no one has sat here yet today" : (n < 60 ? word(n) : n) + (n === 1 ? " person has" : " people have") + " sat in the room today" + (places > 1 ? ", from " + (places < 60 ? word(places) : places) + " places" : "");
+  say.textContent = (myStone() ? "yours is the orange one · " : "press the rug to leave a stone (it carries the city you're in) · ") + count;
+}
+async function leaveStone(x, y) {
+  if (myStone()) return;
+  const st = { x: +x.toFixed(3), y: +y.toFixed(3), s: Math.floor(Math.random() * 1000) };
+  try { localStorage.setItem("grounded-stone", JSON.stringify({ ...st, day: today() })); } catch (_) {}
+  STONES.push(st); paintRug();
+  if (STONES_LIVE) try { const r = await fetch("/.netlify/functions/stones", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(st) }); if (r.ok) { STONES = (await r.json()).stones || STONES; paintRug(); } } catch (_) {}
+}
+document.addEventListener("click", e => {
+  const rug = e.target.closest("#rug"); if (!rug) return;
+  const r = rug.getBoundingClientRect();
+  leaveStone(Math.min(.97, Math.max(.03, (e.clientX - r.left) / r.width)), Math.min(.85, Math.max(.15, (e.clientY - r.top) / r.height)));
+});
+document.addEventListener("keydown", e => { if (e.target.id === "rug" && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); leaveStone(.1 + Math.random() * .8, .25 + Math.random() * .5); } });
+
+/* ---------- who's here: one small dot beside "on air" for each person in the room right now, yours in orange.
+   Each open page makes up its own id and checks in once a minute; no cookies, nothing about the person. */
+const MEID = Math.random().toString(36).slice(2, 12), MEDOT = MEID.slice(0, 6);
+let HERE = { room: [], members: [] }, hereRoom = "", NODS = [], hereTimer = 0;
+const hsh = s => [...s].reduce((a, c) => (Math.imul(a, 31) + c.charCodeAt(0)) >>> 0, 2166136261);
+async function checkIn(room, leave, nod) {
+  try {
+    const r = await fetch("/.netlify/functions/here", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: MEID, room, leave: !!leave, nod: nod || undefined }), keepalive: true });
+    if (r.ok && !leave) { const j = await r.json(); HERE[room] = j.dots || []; (j.nods || []).forEach(n => NODS.push(n)); paintHere(); }
+  } catch (_) {}
+}
+const fewHere = () => (HERE[hereRoom] || []).filter(k => k !== MEDOT).length < 3;
+function hereLoop() { // every five minutes; every twenty seconds when there are only a few of you, so a nod arrives while it still means something
+  clearTimeout(hereTimer);
+  hereTimer = setTimeout(() => { if (hereRoom && !document.hidden) checkIn(hereRoom); hereLoop(); }, fewHere() ? 20000 : 5 * 60000);
+}
+const NUMW = "two three four five six seven eight nine ten eleven twelve".split(" ");
+function hereSays(n, room) {
+  const late = (h => h < 5 || h >= 23)(new Date().getHours());
+  if (n <= 1) return late ? "just you and the records" : room === "members" ? "you have the members' room to yourself" : "you have the room to yourself";
+  if (n === 2) return "someone else is listening with you";
+  if (n <= 12) return NUMW[n - 2] + " of you on the rug";
+  return (room === "members" ? "a full members' room" : "the room's full tonight") + " \u00b7 " + n + " listening";
+}
+function paintHere() {
+  const box = $("#here"); if (!box) return;
+  const room = route === "members" ? "members" : "room";
+  const others = (HERE[room] || []).filter(k => k !== MEDOT).slice(-60), n = others.length + 1, ids = [MEDOT, ...others];
+  // a huddle, never a grid: each dot settles near the middle, a little further out the more of you there are, and a little lopsided
+  const R = Math.min(42, 8 + Math.sqrt(n) * 6.5), lean = (hsh(String(n)) % 40 - 20) / 10;
+  box.innerHTML = ids.map((k, j) => { const h = hsh(k), a = (h % 3600) / 3600 * Math.PI * 2, d = j === 0 ? 2 : Math.pow((h >>> 12) % 1000 / 1000, .7) * R;
+    const x = 50 + lean + Math.cos(a) * d * 1.2, y = 50 + Math.sin(a) * d * .85, glow = NODS.includes(String(k).slice(0, 6));
+    return `<i${k === MEDOT ? ' class="me"' : n === 2 ? ` class="other${glow ? " nod" : ""}" data-nod="${k}" role="button" tabindex="0" aria-label="send a nod"` : ""} style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%;animation-delay:-${h % 11}s"></i>`; }).join("");
+  box.dataset.say = hereSays(n, room) + (n === 2 ? " \u00b7 press their dot to nod" : "");
+  box.classList.toggle("two", n === 2); box.classList.toggle("full", n > 12);
+  box.setAttribute("aria-label", hereSays(n, room));
+  if (NODS.length) { NODS = []; setTimeout(paintHere, 2600); }
+}
+document.addEventListener("click", e => {
+  const d = e.target.closest("#here [data-nod]");
+  if (d) { e.preventDefault(); checkIn(hereRoom || "room", false, d.dataset.nod); const me = $("#here .me"); if (me) { me.classList.remove("sent"); void me.offsetWidth; me.classList.add("sent"); } return; }
+  const h = e.target.closest("#here"); if (h) h.classList.toggle("tell");
+});
+function hereFollow() { // walking between the room and the members' room moves your dot with you
+  const room = route === "members" ? "members" : "room";
+  if (room !== hereRoom) { if (hereRoom) checkIn(hereRoom, true); hereRoom = room; checkIn(room).then(hereLoop); }
+  paintHere();
+}
+addEventListener("visibilitychange", () => { if (!document.hidden && hereRoom) { checkIn(hereRoom); hereLoop(); } });
+addEventListener("pagehide", () => { if (hereRoom) checkIn(hereRoom, true); });
+{ const top = document.querySelector(".top"); if (top) top.insertAdjacentHTML("beforeend", '<span class="here in-bar" id="here" role="img" tabindex="0" aria-label="people here"></span>'); } // under the page's name, in the top bar

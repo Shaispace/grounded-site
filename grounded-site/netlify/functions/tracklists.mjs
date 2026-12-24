@@ -76,7 +76,7 @@ function lev(a, b, max) {
 }
 const slack = w => w.length <= 3 ? 0 : w.length <= 6 ? 1 : 2;
 function near(w, vocab) {
-  const out = new Map(), m = slack(w);
+  const out = new Map(), m = vocab.has(w) ? 0 : slack(w);
   for (const v of vocab) {
     if (v === w) out.set(v, 0);
     else if (w.length >= 3 && v.startsWith(w)) out.set(v, .5);

@@ -11,7 +11,7 @@
 // with the same title as the post. Lengths come from Mixcloud's API, using the same
 // connection as the uploader (MIXCLOUD_TOKEN, or the token saved when Mixcloud was connected).
 import { getStore } from "@netlify/blobs";
-import { everyPost, tracksIn, lines } from "../../lib/patreon.mjs";
+import { everyPost, tracksIn, lines, MIXES_KEY } from "../../lib/patreon.mjs";
 import { memberFrom } from "../../lib/member.mjs";
 import manual from "../../data/mixcloud.json";
 import SETS from "../../data/sets.json";
@@ -115,7 +115,7 @@ async function sessions(store) {
 }
 
 async function build(store) {
-  const cached = await store.get("mixes-v8", { type: "json" });
+  const cached = await store.get(MIXES_KEY, { type: "json" });
   if (cached && Date.now() - cached.at < HOUR) return cached;
   try {
     const posts = await everyPost(store);
@@ -160,7 +160,7 @@ async function build(store) {
     mixes.sort((x, y) => String(y.date).localeCompare(String(x.date)));
     await store.setJSON("mixcloud-lengths", known);
     const data = { at: Date.now(), mixes };
-    await store.setJSON("mixes-v8", data);
+    await store.setJSON(MIXES_KEY, data);
     return data;
   } catch (e) {
     if (cached) return cached;
@@ -186,7 +186,7 @@ function search(q, docs) {
   const qs = norm(q).split(" ").filter(Boolean).slice(0, 6);
   if (!qs.length) return { hits: [], fixed: null };
   const vocab = new Set(); docs.forEach(d => d.words.forEach(w => vocab.add(w)));
-  const nears = qs.map(w => { const out = new Map(), m = slack(w); for (const v of vocab) { if (v === w) out.set(v, 0); else if (w.length >= 3 && v.startsWith(w)) out.set(v, .5); else if (m) { const d = lev(w, v, m); if (d <= m) out.set(v, d); } } return out; });
+  const nears = qs.map(w => { const out = new Map(), m = vocab.has(w) ? 0 : slack(w); for (const v of vocab) { if (v === w) out.set(v, 0); else if (w.length >= 3 && v.startsWith(w)) out.set(v, .5); else if (m) { const d = lev(w, v, m); if (d <= m) out.set(v, d); } } return out; });
   const hits = docs.filter(d => nears.every(n => [...n.keys()].some(v => d.words.has(v))));
   const fixed = qs.map((w, k) => vocab.has(w) || !nears[k].size ? w : [...nears[k]].sort((a, b) => a[1] - b[1])[0][0]).join(" ");
   return { hits, fixed: fixed !== qs.join(" ") && hits.length ? fixed : null };
@@ -200,7 +200,7 @@ export default async (req) => {
       const mine = await uploads(store), { mixes } = await build(store), seen = new Set(mixes.map(m => same(m.title)));
       return Response.json({ ...LAST, uploads: [...mine.keys()].length, matched: [...mine.keys()].filter(k => seen.has(k)), unmatched: [...mine.keys()].filter(k => !seen.has(k)) }, { headers: { "cache-control": "no-store" } });
     }
-    if (q.has("fresh")) { const c = await store.get("mixes-v8", { type: "json" }); if (c && Date.now() - c.at > 120e3) await store.delete("mixes-v8"); } // at most every two minutes
+    if (q.has("fresh")) { const c = await store.get(MIXES_KEY, { type: "json" }); if (c && Date.now() - c.at > 120e3) await store.delete(MIXES_KEY); } // at most every two minutes
     const { mixes } = await build(store);
     if (q.get("q")) {
       const docs = mixes.map(m => ({ id: m.id, words: new Set(norm([m.title, m.kind, ...(m.genres || []), ...m.tracks.map(t => t.a + " " + t.s)].join(" ")).split(" ")) }));

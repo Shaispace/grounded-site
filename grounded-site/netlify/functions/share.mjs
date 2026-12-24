@@ -3,10 +3,12 @@
 //   /s/058            a session (numbers shared by two sessions carry the artist: /s/054-moses-day)
 //   /s/058?t=3720     the same, from 1:02:00
 //   /p/manami         a person
+//   /c/k3x9…          a member's crate (its note stays inside, out of the preview)
 // It answers with the session's or person's own title, line and picture, then sends people on to the page.
+import { shared } from "../../lib/saved.mjs";
 import SETS from "../../data/sets.json" with { type: "json" };
 
-export const config = { path: ["/s/*", "/p/*"] };
+export const config = { path: ["/s/*", "/p/*", "/c/*"] };
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const slug = s => String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -37,7 +39,14 @@ export default async (req) => {
     title = `${name} · Grounded`;
     line = mine.length ? `Their sessions and nights at Shai Space, Peckham.` : `Their nights at Shai Space, Peckham.`;
     if (mine.length) pic = `https://i.ytimg.com/vi/${mine[0].id}/maxresdefault.jpg`;
-    to = "/#person-" + key;
+    to = "/#person-" + slug(key);
+  } else if (kind === "c") {
+    let c = null; try { c = await shared(key); } catch (_) {}
+    const first = c && c.ids.map(i => sets.find(s => s.id === i)).find(Boolean), n = c ? c.ids.length : 0;
+    title = c ? `${c.name} · a crate from ${c.from || "a member at Shai"}` : "Grounded";
+    if (c) line = `${n} ${n === 1 ? "session" : "sessions"} to play all the way through, put together on Grounded.`;
+    if (first) pic = `https://i.ytimg.com/vi/${first.id}/maxresdefault.jpg`;
+    to = "/#crate-" + encodeURIComponent(key);
   }
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${esc(title)}</title>
 <meta name="description" content="${esc(line)}">
@@ -47,6 +56,6 @@ export default async (req) => {
 <meta name="twitter:card" content="summary_large_image">
 <meta http-equiv="refresh" content="0;url=${esc(to)}">
 <style>body{background:#F0ECE3;color:#141210;font:italic 20px Georgia,serif;display:grid;place-items:center;height:100vh;margin:0}a{color:inherit}</style>
-</head><body><a href="${esc(to)}">${esc(title)}</a><script>location.replace(${JSON.stringify(to)})</script></body></html>`;
-  return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=300, s-maxage=3600" } });
+</head><body><a href="${esc(to)}">${esc(title)}</a><script>location.replace(${JSON.stringify(to).replace(/</g, "\\u003c")})</script></body></html>`;
+  return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": kind === "c" ? "no-store" : "public, max-age=300, s-maxage=3600" } });
 };

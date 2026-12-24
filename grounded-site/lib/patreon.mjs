@@ -1,6 +1,7 @@
 // Shared by the site's functions: Patreon's API with the creator's tokens (refreshed tokens kept in Netlify Blobs),
 // Patreon's HTML turned into lines, and tracklist lines read into tracks.
 const API = "https://www.patreon.com/api/oauth2/v2";
+export const MIXES_KEY = "mixes-v8"; // where the finished list of members' mixes is kept, for the mixes and shared crates
 
 async function tokens(store) {
   const saved = await store.get("tokens", { type: "json" });

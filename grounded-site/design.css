@@ -81,3 +81,88 @@ html.just-listen .extra,html.just-listen #here,html.just-listen .glimpse,html.ju
   .top .nav.in-top .nav-main{font-size:clamp(14px,4.4vw,19px)!important;gap:0 clamp(9px,3.2vw,18px)!important}
   .top .nav.in-top .nav-more{flex-wrap:wrap!important;white-space:normal!important}
 }
+
+[hidden]{display:none!important} /* a hidden button stays hidden, whatever its style */
+
+/* the sessions page: one list, its filters, and a row that opens for more */
+.sessions,.saved,.crate-page .mixes,.crate-page .rest{max-width:860px}
+.sessions .find.big{margin-bottom:26px;max-width:none}
+.kinds{gap:6px 28px;margin:0 0 12px;font-size:21px}
+.kinds button{font:inherit;font-style:italic;color:var(--mute)}
+.kinds button[aria-current]{color:var(--ink)}
+.kinds button[aria-current]::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);margin-right:8px;vertical-align:.15em}
+.kinds .by-open{display:none}
+.filters .sounds{margin:0 0 30px}
+#mixSay{margin:0 0 12px;font-style:italic}#mixSay:empty{display:none}
+.mix.c .mx{padding:4px 0 10px;gap:8px 24px}
+.mix.c.open .mx{display:block}
+.mix.c .mtags{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:17px}
+.mix.c .macts,.acts{display:flex;flex-wrap:wrap;gap:8px 26px;align-items:baseline}
+.mix.c .macts{margin-top:6px}
+.mix.c .mx .btn{color:var(--ink)}.mix.c .mx .btn:hover{color:var(--accent)}
+.mix.c .mlen{display:flex;align-items:baseline;gap:16px}
+.mix.c .mname{text-decoration:none}
+.mixmore{display:flex;align-items:baseline;gap:18px}.mixmore:empty{display:none}
+.mixmore button{font-style:normal}.mixmore .m{font-size:17px}
+.page p.rest{font-style:italic;color:var(--mute);margin:34px 0 0}.rest .btn{margin-left:14px}
+.btn.quiet,.members-room .words .btn.quiet{color:var(--mute)}
+/* adding to a crate */
+.macts .crates,.sp-acts .crates{margin:0;font-size:19px}
+.crates summary.btn{list-style:none}
+.crates[open]{flex-basis:100%;order:9}
+.crate-list button:not(.btn){font:inherit;font-style:italic;color:var(--ink)!important}
+.crate-list .dot{width:7px;height:7px;margin-right:7px}
+/* saved */
+.saved{display:flex;flex-direction:column;gap:54px}
+.saved>section>.cap{display:block;margin-bottom:14px}
+.saved>.saved-in{margin-top:-34px}
+.saved-in{margin-left:clamp(0px,5vw,60px);max-width:34em}
+.page .acts{margin:14px 0 0}
+.crate{margin:0;border-top:1px solid var(--soft);padding:12px 0}
+.crate.open{padding:16px 0 26px}
+.crate-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 24px}
+.crate-name{font:inherit;font-style:italic;font-size:26px;line-height:1.15;text-align:left;overflow-wrap:anywhere}
+.crate.open .crate-name{font-size:34px}
+.crate-top .m{color:var(--mute);font-size:17px}
+.crate .acts{margin:10px 0 18px}
+.crate .mixes{margin-left:clamp(0px,4vw,46px)}
+.mout{font-size:11px!important;color:var(--mute);opacity:0;transition:opacity .2s}
+.mix.c:hover .mout,.mix.c.open .mout,.mout:focus-visible{opacity:1}
+@media (hover:none){.mix.c:not(.open) .mout{display:none}}
+.new-crate,.rename{display:flex;align-items:baseline;gap:16px;border-top:1px solid var(--soft);padding-top:18px}
+.rename{border:0;padding:10px 0 18px}
+.new-crate .cap{white-space:nowrap}
+.new-crate input,.rename input,.crate-list input{flex:1;min-width:0;font:inherit;font-style:italic;font-size:21px;color:var(--ink);background:none;border:0;border-bottom:1px solid var(--mute);border-radius:0;padding:2px 0 4px}
+.crate-list input{font-size:19px;flex:none;width:9em}
+.new-crate input:focus,.rename input:focus{outline:none;border-bottom-color:var(--ink)}
+/* sending one */
+.send{display:flex;flex-direction:column;gap:10px}
+.pop .box .send-name{font-style:italic;font-size:34px;line-height:1.1;margin:0 0 10px clamp(0px,5vw,40px);overflow-wrap:anywhere}
+.send .cap{font-size:13px}
+.send textarea{font:normal 20px/1.5 "EB Garamond",Georgia,serif;color:var(--ink);background:none;border:0;border-bottom:1px solid var(--mute);border-radius:0;padding:2px 0 6px;resize:none}
+.send textarea:focus{outline:none;border-bottom-color:var(--ink)}
+.send fieldset{border:0;margin:10px 0 0;padding:0}.send legend{padding:0;margin-bottom:6px}
+.send fieldset label{display:flex;align-items:center;gap:12px;min-height:36px}
+.send input[type=radio]{accent-color:var(--ink);width:16px;height:16px;margin:0}
+.pop .box .send-say{font-size:17px;line-height:1.4;margin-top:8px;overflow-wrap:anywhere}
+/* a crate someone sent */
+.cp-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px clamp(30px,6vw,80px);align-items:center;margin-bottom:56px}
+.cp-top .big{overflow-wrap:anywhere}
+.cp-pic{width:100%}
+.cp-note{font-size:21px;margin:22px 0 0}
+.mix.c .tried{grid-column:2/-1;margin:0;padding:2px 0 12px;font-style:italic;font-size:18px;color:var(--mute)}
+.tried .btn{color:var(--ink);margin-left:10px}
+/* the members' room: just the room */
+.members-room .in{margin-left:clamp(20px,4vw,60px)}
+.members-room .right .words{max-width:400px}
+.members-room .right{gap:44px}
+@media (max-width:820px){
+  .cp-top{grid-template-columns:minmax(0,1fr);gap:26px;margin-bottom:30px}.cp-pic{order:-1}
+  .cp-top .lab>.v{margin-left:0}.cp-top .saved-in{margin-left:0}
+}
+@media (max-width:760px){
+  .kinds{font-size:19px;gap:6px 20px;margin-bottom:22px}
+  .kinds .by-open{display:inline}
+  .filters:not(.by) .sounds.tucks{display:none}
+  .sessions .find.big{gap:12px}
+}
