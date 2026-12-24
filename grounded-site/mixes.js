@@ -49,7 +49,7 @@ function mixShown() {
   if (snd && snd.newest) return all.slice(0, snd.newest).filter(m => mixKind === "all" || m.kind === mixKind);
   return all.filter(m => (mixKind === "all" || m.kind === mixKind) && (!snd || (m.set ? inSound(m.set, snd) : inMixSound(m, snd))));
 }
-async function loadMixes() { try { const r = await getJSON("/.netlify/functions/mixes"); MIXES = Array.isArray(r.mixes) ? r.mixes : []; MWEEKS = new Map(); } catch (_) {} }
+async function loadMixes() { try { const r = await getJSON("/.netlify/functions/mixes"); MIXES = Array.isArray(r.mixes) ? r.mixes : []; MWEEKS = new Map(); MPARTS = new Map(); } catch (_) {} }
 const mixById = id => MIXES.find(m => m.id === id);
 const mixWho = title => String(title).split("|")[0].replace(/\s+(grounded live|listening session|guest mix).*$/i, "").trim() || String(title); // "Lovie Grounded Live Session" -> "Lovie"
 const ytOn = s => !!((playing && current && current.set === s && player && player.getPlayerState && player.getPlayerState() === 1) || (MIXNOW && MIXNOW.mix.set === s && !MIXNOW.paused));
@@ -79,23 +79,41 @@ function showMixTracklist(m) { // members see every track, and pressing a time p
 const roomPool = () => [...MIXES.filter(m => m.here && m.secs > 60),
   ...SETS.map(s => ({ id: "yt-" + s.id, title: s.artist + ", Grounded (" + s.n + ")", who: s.artist, kind: "grounded session", secs: s.secs, date: s.date, set: s, here: true }))];
 const roomName = x => x.who || rowName(x);
-/* the members' room: every mix that plays here, back to back, shuffled afresh each Monday at 05:00 London time */
+/* the parts of the day a mix suits: chosen by hand, else learned from its genres, else the same as that person's Grounded sets */
+let MPARTS = new Map();
+function mixParts(x) {
+  if (x.set) return partsOf(x.set);
+  if (DAYPARTS[x.id]) return DAYPARTS[x.id];
+  if (!MPARTS.has(x.id)) {
+    const who = slug(rowName(x)), own = (x.genres || []).length ? [] : SETS.filter(s => slug(s.artist) === who);
+    MPARTS.set(x.id, own.length ? [...new Set(own.flatMap(partsOf))] : learnParts(soundWords((x.genres || []).join(" "))));
+  }
+  return MPARTS.get(x.id);
+}
+/* the members' room: back to back, following London's day like the main room, and drawn afresh each Monday at 05:00.
+   It leans towards what you can't hear anywhere else: a little over half the turns go to members-only mixes, the rest to YouTube sessions and free mixes.
+   Nothing plays twice within a day, or at the same time of day twice in one week */
 let MWEEKS = new Map();
 function mixWeek(ws) {
   if (MWEEKS.has(ws)) return MWEEKS.get(ws);
   const list = roomPool(), out = [];
   if (list.length) {
-    const R = rng(Math.floor(ws / 1000) + 17), end = nextWeek(ws);
-    let t = ws, bag = [], last = null;
+    const R = rng(Math.floor(ws / 1000) + 17), end = nextWeek(ws), plays = new Map();
+    let t = ws, last = null;
     while (t < end) {
-      if (!bag.length) { // each round: every members-only mix, and about two thirds of what's free elsewhere (the YouTube sessions and free mixes),
-        // with the members-only ones drawn a little nearer the front, so the room leans towards what you can't hear anywhere else
-        const only = x => !x.set && !x.free;
-        bag = list.filter(x => only(x) || R() < .68).map(x => ({ x, k: Math.pow(R(), 1 / (only(x) ? 1.5 : 1)) })).sort((a, b) => b.k - a.k).map(o => o.x);
-        if (!bag.length) bag = list.slice();
-        if (bag.length > 1 && bag[0] === last) bag.push(bag.shift()); }
-      const m = bag.shift(), secs = Math.min(m.secs, (end - t) / 1000);
-      out.push({ mix: m, at: t, secs }); last = m; t += secs * 1000;
+      const h = lonHour(t), rare = R() < .57; let best = null, bs = Infinity; // rare: this turn goes to something members-only
+      for (const x of list) {
+        const p = plays.get(x.id) || [], r = R();
+        if (x === last || p.some(q => t - q.t < 20 * 3600e3 || circ(q.h, h) < 3)) continue;
+        const v = fromHome(mixParts(x), h) + p.length * 3 + ((!x.set && !x.free) === rare ? 0 : 50) + r * 4;
+        if (v < bs) { bs = v; best = x; }
+      }
+      if (!best) { const free = list.filter(x => x !== last); best = free[Math.floor(R() * free.length)] || list[0]; }
+      const secs = Math.min(best.secs, (end - t) / 1000);
+      out.push({ mix: best, at: t, secs }); last = best;
+      if (!plays.has(best.id)) plays.set(best.id, []);
+      plays.get(best.id).push({ t, h });
+      t += secs * 1000;
     }
   }
   MWEEKS.set(ws, out);
@@ -114,7 +132,7 @@ function mixSlotsAfter(t, n) {
 /* the Mixcloud player sits small above the playbar; the room's YouTube player stops while a mix plays */
 let MIXNOW = null, mixWidget = null, mixApi = null;
 document.body.insertAdjacentHTML("beforeend", '<div class="mixdock" id="mixdock" hidden><div class="grip" title="drag to move"><i></i></div><div class="mixdock-body"><div class="mixdock-top"><span class="cap" id="mixWhat"></span><button id="mixClose">(close)</button></div><div id="mixFrame"></div></div>'
-  + '<button class="mixpill" id="mixPill" aria-label="Show or hide the player"><span class="disc"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20" fill="none" stroke="currentColor" stroke-width="1"/><circle id="mpArc" cx="22" cy="22" r="20" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="0 126" transform="rotate(-90 22 22)"/><circle id="mpSun" cx="22" cy="2" r="2.6" fill="#D9581F"/></svg><span class="pp" id="mpIcon"></span></span><span class="txt"><span id="mpName"></span><span class="mute" id="mpTime"></span></span></button></div>');
+  + '<button class="mixpill" id="mixPill" aria-label="Show or hide the player"><span class="disc"><svg viewBox="0 0 44 44" aria-hidden="true"><path transform="translate(1.3 1.3) scale(1.29375)" d="M25.36 4.25C25.67 4.81 26.91 6.2 27.58 7.21C28.25 8.22 28.92 9.21 29.38 10.3C29.83 11.39 30.17 12.57 30.33 13.74C30.49 14.91 30.47 16.14 30.32 17.31C30.18 18.48 29.86 19.64 29.47 20.75C29.08 21.86 28.58 22.96 27.97 23.96C27.35 24.96 26.62 25.95 25.78 26.77C24.93 27.59 23.93 28.32 22.89 28.88C21.85 29.45 20.69 29.87 19.54 30.15C18.38 30.43 17.16 30.57 15.97 30.56C14.78 30.56 13.55 30.41 12.4 30.12C11.25 29.82 10.1 29.36 9.06 28.8C8.02 28.23 7.02 27.51 6.16 26.71C5.3 25.9 4.51 24.96 3.89 23.96C3.27 22.97 2.79 21.84 2.45 20.72C2.12 19.6 1.95 18.41 1.88 17.24C1.81 16.08 1.86 14.89 2.03 13.74C2.2 12.59 2.46 11.42 2.89 10.33C3.31 9.24 3.88 8.16 4.57 7.22C5.26 6.28 6.11 5.4 7.03 4.67C7.95 3.94 9 3.32 10.08 2.85C11.15 2.38 12.32 2.04 13.48 1.84C14.64 1.65 15.85 1.6 17.02 1.67C18.19 1.74 19.39 1.92 20.52 2.28C21.64 2.64 23.17 3.66 23.75 3.83C24.33 4.01 24.5 3.68 23.99 3.34C23.48 2.99 21.84 2.16 20.69 1.76C19.54 1.36 18.3 1.06 17.08 .94C15.85 .82 14.58 .87 13.35 1.05C12.13 1.24 10.88 1.57 9.73 2.05C8.59 2.54 7.45 3.19 6.47 3.97C5.49 4.74 4.6 5.7 3.87 6.71C3.13 7.71 2.53 8.85 2.05 10C1.58 11.14 1.23 12.36 1.02 13.58C.8 14.8 .72 16.06 .78 17.3C.84 18.55 1.04 19.82 1.39 21.03C1.74 22.24 2.24 23.47 2.9 24.57C3.56 25.66 4.4 26.72 5.34 27.59C6.28 28.46 7.4 29.2 8.54 29.78C9.68 30.36 10.92 30.78 12.15 31.09C13.39 31.4 14.67 31.59 15.95 31.63C17.23 31.67 18.55 31.59 19.81 31.32C21.06 31.04 22.34 30.59 23.48 29.99C24.63 29.39 25.73 28.6 26.68 27.72C27.63 26.84 28.49 25.81 29.19 24.73C29.89 23.65 30.45 22.45 30.86 21.23C31.27 20.02 31.52 18.73 31.65 17.45C31.78 16.18 31.78 14.86 31.63 13.58C31.47 12.29 31.19 10.97 30.72 9.76C30.25 8.54 29.63 7.28 28.8 6.29C27.98 5.31 26.33 4.2 25.76 3.86C25.18 3.52 25.06 3.69 25.36 4.25Z" fill="currentColor"/><circle id="mpArc" cx="22" cy="22" r="20" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="0 126" transform="rotate(-90 22 22)"/><circle id="mpSun" cx="22" cy="2" r="2.6" fill="#D9581F"/></svg><span class="pp" id="mpIcon"></span></span><span class="txt"><span id="mpName"></span><span class="mute" id="mpTime"></span></span></button></div>');
 /* on a phone the player tucks away into a small pill (option C): a ring with the sun dot moving round it as the mix plays.
    Tap the pill to open the player above it, drag it anywhere; it stays where you leave it */
 const phone = matchMedia("(max-width: 760px)"), pillEverywhere = true; // the pill is used on computers too now

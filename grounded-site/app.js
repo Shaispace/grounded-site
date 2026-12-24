@@ -105,7 +105,7 @@ function paintBar() {
   document.body.classList.toggle("quiet", quietNow);
 }
 let roomKey = "";
-const BIGPLAY = '<svg class="bigplay" width="46" height="52" viewBox="0 0 16 18" aria-hidden="true"><path d="M2 2.6c0-1.2 1.3-1.9 2.3-1.3l10 6.4c.9.6.9 2 0 2.6l-10 6.4C3.3 17.3 2 16.6 2 15.4z" fill="currentColor"/></svg>';
+const BIGPLAY = '<svg class="bigplay" width="46" height="52" viewBox="0 0 16 18" aria-hidden="true"><path d="M1.57 5.1C1.6 4.76 1.62 4.23 1.69 3.88C1.76 3.54 1.87 3.26 2 3.03C2.13 2.81 2.28 2.66 2.47 2.55C2.66 2.44 2.87 2.39 3.12 2.39C3.38 2.39 3.67 2.43 4 2.55C4.33 2.66 4.82 2.91 5.11 3.05C5.4 3.19 5.54 3.28 5.76 3.39C5.97 3.51 6.19 3.62 6.4 3.73C6.62 3.85 6.83 3.96 7.05 4.08C7.26 4.19 7.48 4.31 7.69 4.42C7.91 4.54 8.12 4.66 8.33 4.78C8.54 4.91 8.75 5.03 8.96 5.16C9.16 5.29 9.37 5.42 9.58 5.55C9.78 5.68 9.99 5.81 10.19 5.95C10.39 6.08 10.6 6.22 10.8 6.35C11.01 6.48 11.12 6.54 11.42 6.74C11.71 6.94 12.25 7.28 12.56 7.54C12.87 7.81 13.09 8.06 13.25 8.33C13.41 8.59 13.5 8.84 13.51 9.11C13.52 9.38 13.46 9.65 13.32 9.93C13.18 10.21 12.95 10.49 12.65 10.77C12.35 11.05 11.8 11.4 11.5 11.6C11.21 11.8 11.08 11.84 10.87 11.96C10.66 12.07 10.44 12.19 10.23 12.3C10.02 12.41 9.8 12.52 9.59 12.64C9.37 12.75 9.16 12.86 8.95 12.98C8.74 13.1 8.53 13.22 8.32 13.34C8.11 13.47 7.91 13.6 7.7 13.73C7.5 13.86 7.3 13.99 7.1 14.13C6.9 14.27 6.7 14.41 6.5 14.54C6.3 14.68 6.1 14.82 5.9 14.95C5.7 15.08 5.57 15.19 5.29 15.35C5.01 15.5 4.55 15.75 4.22 15.86C3.89 15.97 3.59 16.03 3.32 16.02C3.06 16.01 2.82 15.93 2.63 15.8C2.44 15.68 2.3 15.5 2.19 15.27C2.07 15.05 1.99 14.78 1.94 14.45C1.88 14.12 1.86 13.62 1.85 13.29C1.83 12.96 1.84 12.75 1.83 12.48C1.82 12.21 1.8 11.93 1.78 11.66C1.76 11.39 1.74 11.11 1.71 10.84C1.69 10.57 1.66 10.29 1.64 10.02C1.62 9.75 1.59 9.47 1.57 9.2C1.56 8.93 1.54 8.66 1.53 8.38C1.52 8.11 1.51 7.84 1.51 7.56C1.51 7.29 1.51 7.01 1.52 6.74C1.52 6.47 1.53 6.19 1.54 5.92C1.55 5.65 1.55 5.44 1.57 5.1Z" fill="currentColor"/></svg>';
 const ringSay = q => q ? "a moment of quiet" : stillFrom ? "listening" : BIGPLAY;
 function tick() {
   if (!SETS.length) return;
@@ -211,12 +211,12 @@ async function boot() {
     getJSON("data/sets.json"), opt("data/events.json"), opt("data/shelf.json"), opt("data/played.json"), opt("data/dayparts.json"),
     opt("/.netlify/functions/latest"), opt("data/dates.json"), opt("data/photos.json"), opt("data/tags.json")]);
   EVENTS = EVENTS || []; SHELF = SHELF || []; PLAYED = PLAYED || {};
-  Object.entries((parts && parts.parts) || {}).forEach(([id, p]) => { if (PARTS[p.part] !== undefined) DAYPARTS[id] = p.part; });
+  Object.entries((parts && parts.parts) || {}).forEach(([id, p]) => { const l = (p.parts || [p.part]).filter(x => PARTS[x] !== undefined); if (l.length) DAYPARTS[id] = l; });
   if (Array.isArray(latest)) { const known = new Set(SETS.map(s => s.id)); SETS = [...latest.filter(s => !known.has(s.id)), ...SETS]; }
   const dates = (D && D.dates) || {}; SETS.forEach(s => { if (dates[s.id] && !s.date) s.date = dates[s.id]; });
   if (ph && Array.isArray(ph.photos) && ph.photos.length) PHOTOS = ph.photos;
   TAGS = (tg && tg.sets) || {};
-  WEEKS = new Map(); MWEEKS = new Map();
+  WEEKS = new Map(); MWEEKS = new Map(); LEARNT = new Map(); TAUGHT = null;
   const cancelled = () => { const bare = v => String(v || "").replace(/^ev_/, ""), gone = new Set((PLAYED.cancelled || []).map(bare)); EVENTS = EVENTS.filter(e => !gone.has(bare(e.id)) && !gone.has(bare(String(e.url || "").split("/").pop()))); }; // nights that were called off
   cancelled(); PEOPLE = buildPeople();
   go(); setInterval(tick, 1000); setInterval(paintLight, 60 * 1000);

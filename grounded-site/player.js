@@ -122,9 +122,13 @@ async function share(btn) {
     else { const r = roomAt(Date.now()); i = r.i; at = r.quiet ? 0 : r.off; }
     if (i < 0) { i = undefined; }
     title = i !== undefined ? "Listening to " + SETS[i].artist + " in the room" : "Grounded";
+  } else if (w === "mroom") { // the members' room: a session is shared from this minute (its film is open to everyone); a mix, as the room itself
+    const mr = mixRoomAt(Date.now()), x = MIXNOW && MIXNOW.room ? MIXNOW.mix : mr && mr.mix;
+    if (x && x.set) { i = SETS.indexOf(x.set); at = mroomPos(mr); }
+    title = "Listening to " + (x ? roomName(x) : "Grounded") + " in the members' room at Shai";
   } else if (w.startsWith("person:")) { title = w.slice(7) + " \u00b7 Grounded"; }
   else { i = +w; title = SETS[i].artist + " \u00b7 Grounded " + SETS[i].n; }
-  const url = w.startsWith("person:") ? location.origin + "/p/" + slug(w.slice(7)) : i !== undefined ? shareLink(i, at) : location.origin + "/";
+  const url = w.startsWith("person:") ? location.origin + "/p/" + slug(w.slice(7)) : i !== undefined ? shareLink(i, at) : location.origin + (w === "mroom" ? "/#members" : "/");
   note("act", { a: "share" });
   try { if (navigator.share) { await navigator.share({ title, url }); return; } } catch (e) { if (e && e.name === "AbortError") return; }
   try { await navigator.clipboard.writeText(url); const was = btn.textContent; btn.textContent = "link copied"; setTimeout(() => { btn.textContent = was; }, 2200); } catch (_) { prompt("The link:", url); }

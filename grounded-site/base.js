@@ -23,8 +23,8 @@ const unbracket = root => (root && root.querySelectorAll ? root.querySelectorAll
 new MutationObserver(ms => { for (const m of ms) { const n = m.type === "characterData" ? m.target.parentElement : m.target; if (n) unbracket(n.parentElement || n); } }).observe(document.documentElement, { subtree: true, childList: true, characterData: true });
 const yt = (id, t) => "https://www.youtube.com/watch?v=" + id + (t ? "&t=" + Math.floor(t) + "s" : "");
 /* the play button (option B): a soft triangle inside a thin ring, like the room's circle; two soft bars while it plays */
-const PLAYICON = (fill = "currentColor") => `<svg width="15" height="17" viewBox="0 0 16 18" aria-hidden="true" style="margin-left:3px"><path d="M2 2.6c0-1.2 1.3-1.9 2.3-1.3l10 6.4c.9.6.9 2 0 2.6l-10 6.4C3.3 17.3 2 16.6 2 15.4z" fill="${fill}"/></svg>`;
-const PAUSEICON = `<svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><rect x="1" y="1" width="4" height="14" rx="1.6" fill="currentColor"/><rect x="9" y="1" width="4" height="14" rx="1.6" fill="currentColor"/></svg>`;
+const PLAYICON = (fill = "currentColor") => `<svg width="15" height="17" viewBox="0 0 16 18" aria-hidden="true" style="margin-left:3px"><path d="M1.57 5.1C1.6 4.76 1.63 4.23 1.7 3.88C1.78 3.54 1.88 3.26 2.01 3.04C2.14 2.82 2.3 2.67 2.48 2.57C2.67 2.46 2.87 2.41 3.12 2.41C3.37 2.41 3.66 2.46 3.99 2.56C4.33 2.67 4.81 2.92 5.1 3.06C5.4 3.2 5.54 3.28 5.75 3.4C5.97 3.51 6.19 3.62 6.41 3.73C6.62 3.84 6.84 3.95 7.06 4.06C7.27 4.18 7.49 4.29 7.7 4.41C7.92 4.52 8.13 4.64 8.34 4.77C8.55 4.89 8.76 5.01 8.97 5.14C9.17 5.27 9.38 5.4 9.58 5.54C9.79 5.67 9.99 5.81 10.19 5.95C10.39 6.08 10.59 6.22 10.8 6.36C11 6.49 11.12 6.55 11.41 6.75C11.7 6.95 12.24 7.29 12.55 7.56C12.85 7.82 13.08 8.08 13.24 8.33C13.4 8.59 13.49 8.84 13.51 9.11C13.52 9.38 13.47 9.65 13.33 9.93C13.18 10.21 12.96 10.5 12.66 10.78C12.36 11.06 11.81 11.41 11.51 11.61C11.22 11.81 11.09 11.85 10.88 11.97C10.66 12.08 10.45 12.19 10.23 12.3C10.02 12.41 9.8 12.52 9.58 12.63C9.37 12.74 9.15 12.85 8.94 12.97C8.73 13.08 8.52 13.2 8.31 13.32C8.1 13.45 7.9 13.58 7.7 13.71C7.49 13.85 7.3 13.99 7.1 14.13C6.9 14.26 6.7 14.41 6.51 14.55C6.31 14.69 6.11 14.83 5.91 14.97C5.71 15.11 5.58 15.22 5.3 15.37C5.02 15.53 4.56 15.78 4.23 15.89C3.9 16 3.59 16.05 3.32 16.04C3.05 16.02 2.82 15.94 2.63 15.81C2.44 15.68 2.31 15.49 2.2 15.27C2.09 15.04 2.01 14.77 1.96 14.44C1.91 14.11 1.9 13.62 1.88 13.29C1.87 12.96 1.88 12.75 1.86 12.48C1.85 12.21 1.83 11.93 1.81 11.66C1.78 11.39 1.75 11.11 1.72 10.84C1.69 10.57 1.66 10.29 1.63 10.02C1.6 9.75 1.57 9.47 1.55 9.2C1.53 8.93 1.51 8.66 1.5 8.38C1.48 8.11 1.48 7.84 1.48 7.56C1.48 7.29 1.48 7.02 1.49 6.74C1.5 6.47 1.51 6.19 1.52 5.92C1.54 5.65 1.54 5.44 1.57 5.1Z" fill="${fill}"/></svg>`;
+const PAUSEICON = `<svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M1.2 2.6C1.3 1.3 2.2.9 3.1 1 4.4 1.1 5 1.9 4.9 3.1L5.1 13.2C5.1 14.6 4.2 15.1 3 15 1.8 15 1 14.4 1.1 13.1ZM9.1 2.9C9 1.7 9.9 1.1 11 1.2 12.2 1.2 12.9 1.8 12.9 2.8L12.7 13C12.7 14.2 12 14.8 10.9 14.7 9.7 14.7 9 14.1 9 13Z" fill="currentColor"/></svg>`;
 
 /* additions kept out of index.html: their styles, two more pages in the menu, and the members' note.
    The menu sits in the top bar, between "grounded" and the page's name, where the line was. */
@@ -115,15 +115,33 @@ function buildPeople() {
 /* ---------- the room: sets flow with London's day, shuffled afresh each week ----------
    One shared room, so everyone hears the same thing: the music follows the day in London, where the room is.
    Each week (from Monday 05:00) is worked out the same way on every visitor's screen:
-   a set leans towards its part of the day (data/dayparts.json), never plays twice within a day,
+   a set leans towards the parts of the day it suits (data/dayparts.json), never plays twice within a day,
    and never comes back at the same time of day twice in one week. Two minutes of quiet sit between sets. */
 const GAP = 120;
 const PARTS = { waking: 7, morning: 11, afternoon: 15, golden: 19, late: 23, night: 3 }; // the middle of each part, London hours
-let DAYPARTS = {};
-const GUESS = [["waking", /ambient|qi gong|kora|piano|harp|meditat|nature|ritual|modern classical|guitar/i],
-  ["late", /house|broken beat|\bdub\b|beats/i], ["night", /experimental|leftfield|electronica|electronic|downtempo|lo-fi|post-rock|rap/i],
-  ["golden", /gospel|afro|highlife|africa|cumbia|ethiop|lovers rock|reggae/i], ["morning", /bossa|brazil|latin|m[uú]sica|desert blues|spiritual jazz/i]];
-const partOf = s => DAYPARTS[s.id] || (GUESS.find(([, re]) => re.test(s.sounds + " " + s.mood + " " + s.tags.join(" "))) || ["afternoon"])[0];
+let DAYPARTS = {}; // id -> the parts Reuben chose for it
+/* anything he hasn't placed (a new session, a members' mix) learns from what he has: each genre or word in its title
+   votes for the parts he gave the sets that share it, and it takes every part that scores close to the best */
+const PLAIN = /^(and|the|of|from|to|a|with|sounds?|music|journey|across|beyond|deep|alternative|alt|into|for)$/;
+const soundWords = t => [...new Set((String(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/r ?& ?b/g, "rnb").replace(/hip[- ]hop/g, "hiphop").match(/[a-z]+/g) || []).filter(w => !PLAIN.test(w)))];
+const wordsOf = s => soundWords([s.sounds, s.mood, ...((TAGS[s.id] && TAGS[s.id].genres) || [])].filter(Boolean).join(" "));
+let TAUGHT = null;
+function learnParts(words) {
+  const all = Object.keys(PARTS);
+  if (!TAUGHT) TAUGHT = SETS.filter(s => DAYPARTS[s.id]).map(s => ({ parts: DAYPARTS[s.id], words: wordsOf(s) }));
+  if (!TAUGHT.length) return ["afternoon"];
+  const share = (l, p) => l.filter(x => x.parts.includes(p)).length / l.length, score = all.map(p => share(TAUGHT, p));
+  for (const w of words) {
+    const like = TAUGHT.filter(x => x.words.includes(w)); if (!like.length) continue;
+    const pull = Math.log(1 + TAUGHT.length / like.length) * like.length / (like.length + 1);
+    all.forEach((p, i) => score[i] += pull * share(like, p));
+  }
+  const top = Math.max(...score);
+  return all.filter((p, i) => score[i] >= top * .7);
+}
+let LEARNT = new Map();
+const partsOf = s => { if (DAYPARTS[s.id]) return DAYPARTS[s.id]; if (!LEARNT.has(s.id)) LEARNT.set(s.id, learnParts(wordsOf(s))); return LEARNT.get(s.id); };
+const fromHome = (parts, h) => Math.min(...parts.map(p => circ(PARTS[p], h))); // hours from the nearest part it suits
 const LON = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", hourCycle: "h23", weekday: "short", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
 const lon = t => { const o = {}; for (const p of LON.formatToParts(new Date(t))) o[p.type] = p.value; return o; };
 const lonOffset = t => { const o = lon(t); return Date.UTC(+o.year, +o.month - 1, +o.day, +o.hour, +o.minute, +o.second) - Math.floor(t / 1000) * 1000; };
@@ -149,7 +167,7 @@ function week(ws) {
     for (const s of POOL) {
       const p = plays.get(s.id) || [];
       if (last.includes(s.id) || p.some(x => t - x.t < 20 * 3600e3) || p.some(x => circ(x.h, h) < 3)) continue;
-      const v = circ(PARTS[partOf(s)], h) + p.length * 3 + R() * 2.5;
+      const v = fromHome(partsOf(s), h) + p.length * 3 + R() * 2.5;
       if (v < bs) { bs = v; best = s; }
     }
     if (!best) { const free = POOL.filter(s => !last.includes(s.id)); best = free[Math.floor(R() * free.length)] || POOL[0]; }
