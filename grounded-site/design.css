@@ -12,10 +12,12 @@
 .words{max-width:34em;font-size:20px}
 .about-page p{max-width:34em}
 
-/* buttons: small underlined capitals */
-.btn{display:inline-block;font:700 12.5px/1.2 Archivo,"Helvetica Neue",Arial,sans-serif!important;font-stretch:87%;font-style:normal!important;letter-spacing:.09em;text-transform:uppercase;color:var(--ink);border:0!important;border-bottom:1px solid currentColor!important;border-radius:0!important;background:none!important;padding:7px 0 2px!important;text-decoration:none!important;white-space:nowrap}
+/* buttons: small, light capitals with a faint line; small headings lighter and greyer to match (option A, 24 Dec 2026) */
+.page .cap{font-weight:600;font-size:13px;letter-spacing:.02em;color:var(--mute)}
+.btn{display:inline-block;font:500 11.5px/1.2 Archivo,"Helvetica Neue",Arial,sans-serif!important;font-stretch:87%;font-style:normal!important;letter-spacing:.07em;text-transform:uppercase;color:var(--ink);border:0!important;border-bottom:1px solid color-mix(in srgb,currentColor 32%,transparent)!important;border-radius:0!important;background:none!important;padding:7px 0 3px!important;text-decoration:none!important;white-space:nowrap}
 .btn:hover,.btn:focus-visible{color:var(--accent)}
 .bar .btn,.mixdock .btn,.veil .btn{color:inherit}
+.list.past .btn.back-to{font-size:11.5px!important;align-self:flex-start}
 .sp-acts{display:flex;flex-wrap:wrap;gap:10px 26px;align-items:baseline}
 .links,.mx{column-gap:22px}
 

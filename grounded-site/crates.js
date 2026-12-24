@@ -97,7 +97,7 @@ async function fetchCrate(link) {
   if (location.hash === "#crate-" + link) go(true);
 }
 function cratePage(link) {
-  const back = `<p class="acts"><a class="btn" href="#sets">look through the sessions</a><a class="btn" href="#room">step into the room</a></p>`;
+  const back = `<p class="acts"><a class="btn" href="#sets">see all sessions</a><a class="btn" href="#room">step into the room</a></p>`;
   if (!CRATES.has(link)) { fetchCrate(link); return { where: "a crate", html: `<section class="page"><p class="empty">opening the crate\u2026</p></section>` }; }
   const c = CRATES.get(link);
   if (c === undefined) { CRATES.delete(link); return { where: "a crate", html: `<section class="page"><p class="empty">The crate couldn't open just now. Try again in a moment.</p>${back}</section>` }; }

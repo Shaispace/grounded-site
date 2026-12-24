@@ -59,7 +59,6 @@ ${!ME.member && restLine() ? `<p class="rest"><span id="mixRest">${restLine()}</
     const pic = now && (now.set ? thumb(now.set.id) : full.picture); // a set's own still, or the picture in the Patreon post; never Mixcloud's
     const first = ME.member && ME.name ? esc(String(ME.name).trim().split(/\s+/)[0]) : "";
     const about = now && (now.set ? now.set.sounds : (full.genres || []).slice(0, 3).join(", "));
-    const total = SETS.length + MIXES.length;
     const ni = now && now.set ? SETS.indexOf(now.set) : -1; // under the picture, like the home page: the tracklist and share
     const acts = now ? `<div class="acts">${ni >= 0 ? `<button class="btn" data-tracklist="${ni}">tracklist</button>` : full.count ? `<button class="btn" data-mixtl="${esc(full.id)}">tracklist</button>` : ""}<button class="btn" data-share="mroom">share</button></div>` : "";
     return { where: "members", html: `<section class="page room members-room">
@@ -72,7 +71,7 @@ ${pic ? `<figure class="room-film"><button class="stillbtn" data-mixroom aria-la
 <div class="right">
 <a class="ring${inRoom ? "" : " resting"}" id="mring" href="#members" data-mixroom aria-label="Listen in to the members' room">${ringSVG().replace('id="arc"', 'id="marc"')}<span class="say" id="msay">${inRoom ? "listening" : BIGPLAY}</span></a>
 <div class="words"><p>Every session and mix we've recorded, playing day and night${ME.member ? ". Every member here hears the same thing." : ", for the people who keep Shai going."}</p>
-<p class="acts">${ME.member ? `<a class="btn" href="#sets">look through all ${total}</a><button class="btn quiet" data-signout>sign out</button>` : `<button class="btn" data-signin>sign in with patreon</button><a class="btn" href="https://www.patreon.com/cw/ShaiSpace1" data-window>become a member</a>`}</p></div>
+<p class="acts">${ME.member ? `<a class="btn" href="#sets">see all sessions</a><button class="btn quiet" data-signout>sign out</button>` : `<button class="btn" data-signin>sign in with patreon</button><a class="btn" href="https://www.patreon.com/cw/ShaiSpace1" data-window>become a member</a>`}</p></div>
 </div>` : `<div class="left"><p class="empty">${LIVE ? "(the members' room opens as soon as the first mixes are in)" : "(the members' room opens once the site is connected to Patreon)"}</p></div>`}
 </section>` };
   },
