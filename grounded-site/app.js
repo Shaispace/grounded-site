@@ -30,8 +30,8 @@ const PAUSEICON = `<svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="
 /* additions kept out of index.html: their styles, two more pages in the menu, and the members' note.
    The menu sits in the top bar, between "grounded" and the page's name, where the line was. */
 document.head.insertAdjacentHTML("beforeend", '<link rel="stylesheet" href="room.css"><link rel="stylesheet" href="members.css"><link rel="stylesheet" href="design.css">');
-{ const nav = document.querySelector(".nav"), top = document.querySelector(".top"); if (nav && top) { const rule = top.querySelector(".rule"); if (rule) rule.replaceWith(nav); else top.after(nav); nav.classList.add("in-top"); } if (nav) nav.innerHTML = '<div class="nav-main"><a href="#room">listen</a><a href="#sets">sessions</a><a href="#people">people</a><a href="#on">what\'s on</a><button class="nav-open" aria-expanded="false" aria-controls="navMore">more</button></div>'
-  + '<div class="nav-more" id="navMore"><a href="#shelf">the shelf</a><a href="#members">members</a><a href="#kept">saved</a><a href="#about">about</a><a href="#circle">the circle</a></div>'; }
+{ const nav = document.querySelector(".nav"), top = document.querySelector(".top"); if (nav && top) { const rule = top.querySelector(".rule"); if (rule) rule.replaceWith(nav); else top.after(nav); nav.classList.add("in-top"); } if (nav) nav.innerHTML = '<div class="nav-main"><a href="#room">listen</a><a href="#sets">sessions</a><a href="#people">people</a><a href="#members">members</a><button class="nav-open" aria-expanded="false" aria-controls="navMore">more</button></div>'
+  + '<div class="nav-more" id="navMore"><a href="#on">what\'s on</a><a href="#shelf">the shelf</a><a href="#kept">saved</a><a href="#about">about</a><a href="#circle">the circle</a></div>'; }
 const moreOpen = on => { document.documentElement.classList.toggle("more-open", on); const b = document.querySelector(".nav-open"); if (b) { b.setAttribute("aria-expanded", on); b.textContent = on ? "\u00d7" : "more"; b.setAttribute("aria-label", on ? "fewer pages" : "more pages"); } };
 document.addEventListener("click", e => { if (e.target.closest(".nav-open")) moreOpen(!document.documentElement.classList.contains("more-open")); });
 document.body.insertAdjacentHTML("beforeend", `<div class="pop" id="pop" hidden role="dialog" aria-modal="true" aria-labelledby="popTitle"><div class="box"><span class="cap" id="popTitle">for members</span><div id="popBody"></div><div class="links" style="font-size:21px"><button data-signin id="popSign">(sign in with patreon)</button><a id="popJoin" href="https://www.patreon.com/cw/ShaiSpace1" data-window>(become a member)</a><button id="popClose">(close)</button></div></div></div>`);
@@ -1159,7 +1159,7 @@ function go(stay) {
     const h = document.documentElement; h.classList.add("swap"); h.classList.toggle("in-members", route === "members"); setTimeout(() => h.classList.remove("swap"), 1600);
   }
   document.documentElement.classList.toggle("on-about", route === "about");
-  moreOpen(["shelf", "members", "mixes", "kept", "about", "circle"].includes(route));
+  moreOpen(["on", "shelf", "kept", "about", "circle"].includes(route));
   paintLight(); tick(); place(); hereFollow();
 }
 function dragStrip(el) { // press and drag the row of records sideways
