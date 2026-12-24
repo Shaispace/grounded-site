@@ -5,9 +5,11 @@ html,body{transition:background-color 60s linear}
 .phase{font-size:19px!important;margin-top:4px}
 .stone{box-shadow:var(--sx,0) var(--sy,0) 2px rgba(20,18,16,var(--sa,0))}
 .stone.mine{box-shadow:0 0 0 4px rgba(217,88,31,.12),var(--sx,0) var(--sy,0) 2px rgba(20,18,16,var(--sa,0))}
-#sunDot{transition:cx 60s linear,cy 60s linear,opacity 3s}
+/* ma: while the circle is empty, what moves on the page goes still */
+.bar .wave{transition:transform 2.5s,opacity 2s}
+body.ma .bar .wave{transform:scaleY(.08)}
+body.ma .ring svg,body.ma .bar .wave svg,body.ma .onair,body.ma .here i:not(.nod):not(.sent){animation-play-state:paused}
 .ring.resting svg{animation:breathe 9s ease-in-out infinite;transform-origin:50% 50%}
-.ring.resting .turn{animation-play-state:paused}
 @keyframes breathe{50%{transform:scale(.982)}}
 .ring.resting .say{color:var(--mute)}
 .is-quiet .still{filter:grayscale(.6) brightness(.96);transition:filter 2s}

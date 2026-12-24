@@ -218,7 +218,7 @@ async function boot() {
   WEEKS = new Map(); MWEEKS = new Map(); LEARNT = new Map(); TAUGHT = null;
   const cancelled = () => { const bare = v => String(v || "").replace(/^ev_/, ""), gone = new Set((PLAYED.cancelled || []).map(bare)); EVENTS = EVENTS.filter(e => !gone.has(bare(e.id)) && !gone.has(bare(String(e.url || "").split("/").pop()))); }; // nights that were called off
   cancelled(); PEOPLE = buildPeople();
-  go(); setInterval(tick, 1000); setInterval(paintLight, 60 * 1000);
+  go(); setInterval(tick, 1000); setInterval(paintLight, 60 * 1000); setInterval(paintInk, 200);
   // then everything else, side by side, filling in as it arrives
   const [posts, tickets, stones, tracks, audio] = await Promise.all([opt("/.netlify/functions/patreon"), opt("/.netlify/functions/tickets"), opt("/.netlify/functions/stones"), opt("/.netlify/functions/tracklists"), opt("/.netlify/functions/mixes?sessions"), refreshMember(), loadMixes()]);
   if (tracks && Array.isArray(tracks.sets)) TRACKS = tracks;

@@ -58,9 +58,52 @@ function paintLight() {
   root.setProperty("--sx", (-Math.cos(rad) * len).toFixed(2) + "px");
   root.setProperty("--sy", (len * .8).toFixed(2) + "px");
   root.setProperty("--sa", L.day ? (.10 + .08 * (1 - L.height)).toFixed(2) : "0");
-  const dot = $("#sunDot");
-  if (dot) { dot.setAttribute("cx", (220 + 219 * Math.cos(rad)).toFixed(1)); dot.setAttribute("cy", (220 + 219 * Math.sin(rad)).toFixed(1)); dot.setAttribute("opacity", L.day ? "1" : ".45"); }
   const say = $("#phaseSay"); if (say) say.textContent = SAY[L.phase];
+}
+
+/* the mark on the big circle burns like a stick of incense: a swell in the ink that goes round once in 40 minutes, a little
+   shorter all the time, and is gone when it reaches the gap in the line. Then the circle is empty for a slow breath or two and
+   everything that moves on the page goes still (ma, the space between), and a new one is drawn. The music plays on. It runs on
+   the clock, so it's the same moment for everyone. */
+const INCENSE = 40 * 60, MA = 16, LIT = 4, STICK = .56; // seconds: a whole turn, the empty pause, drawing the new one; then half its first length, in radians
+let LINE = null; // how far the drawn line is from the centre, all the way round, read once from the line itself
+function lineAt(arc) {
+  const n = 720, total = arc.getTotalLength(); if (!total) return null;
+  const at = k => { const p = arc.getPointAtLength(total * k), x = p.x - 220, y = p.y - 220; return { a: Math.atan2(y, x), r: Math.hypot(x, y) }; };
+  const start = at(0).a, turn = a => ((a - start) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI), pts = [];
+  for (let i = 0; i <= n; i++) { const p = at(i / n); pts.push([i ? turn(p.a) : 0, p.r]); }
+  const end = pts[n][0]; pts.push([2 * Math.PI, pts[0][1]]); // across the gap, from the end of the line back to its start
+  let j = 0; const r = [];
+  for (let i = 0; i < n; i++) { const a = i / n * 2 * Math.PI; while (pts[j + 1][0] < a) j++; const [a0, r0] = pts[j], [a1, r1] = pts[j + 1]; r.push(r0 + (r1 - r0) * (a1 > a0 ? (a - a0) / (a1 - a0) : 0)); }
+  return { start, end, r };
+}
+function inkPath(L, mid, half, weight) { // the swell centred at an angle from the gap: it builds slowly, and the heavy end leads
+  if (half < .004) return "";
+  const n = L.r.length, out = [], inn = [];
+  const radius = a => { const x = ((a / (2 * Math.PI)) % 1 + 1) % 1 * n, i = Math.floor(x), f = x - i; return L.r[i % n] * (1 - f) + L.r[(i + 1) % n] * f; };
+  for (let i = 0; i <= 60; i++) {
+    const u = i / 30 - 1, x = u * half, v = u < .62 ? (u + 1) / 1.62 - 1 : (u - .62) / .38, w = weight * Math.pow(Math.cos(Math.PI * v) / 2 + .5, 1.3);
+    const edge = .5 * Math.min(1, w / .5), r = radius(mid + x), c = Math.cos(L.start + mid + x), s = Math.sin(L.start + mid + x);
+    const p = r + w * (1 + .1 * Math.sin(21 * x + 2)) + edge, q = r - w * .8 * (1 + .14 * Math.sin(16 * x)) - edge;
+    out.push((220 + p * c).toFixed(2) + " " + (220 + p * s).toFixed(2)); inn.unshift((220 + q * c).toFixed(2) + " " + (220 + q * s).toFixed(2));
+  }
+  return "M" + out.concat(inn).join("L") + "Z";
+}
+let inkFrame = 0;
+function paintInk() {
+  const ink = $("#ink"), s = Date.now() / 1000 % INCENSE;
+  document.body.classList.toggle("ma", !!ink && s < MA);
+  if (!ink || document.hidden) return;
+  LINE = LINE || lineAt(ink.previousElementSibling); if (!LINE) return;
+  if (s < MA) { ink.setAttribute("d", ""); return; }
+  if (s < MA + LIT) { // drawn from the start of the line, smoothly
+    const k = (s - MA) / LIT, half = STICK * k * k * (3 - 2 * k);
+    ink.setAttribute("d", inkPath(LINE, half, half, 5.4 * Math.sqrt(half / STICK)));
+    if (!inkFrame) inkFrame = requestAnimationFrame(() => { inkFrame = 0; paintInk(); });
+    return;
+  }
+  const f = (s - MA - LIT) / (INCENSE - MA - LIT);
+  ink.setAttribute("d", inkPath(LINE, STICK + (LINE.end - STICK) * f, STICK * (1 - f), 5.4 * Math.pow(1 - f, .45)));
 }
 
 /* the about page: as you read down, the room's light slowly goes down */
