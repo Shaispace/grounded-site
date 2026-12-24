@@ -86,7 +86,7 @@ export default async (req) => {
         posts: hits.filter(p => p.kind !== "grounded").map(p => p.url)
       });
     }
-    return Response.json(posts.filter(p => p.kind !== "grounded").map(({ text, episode, ...p }) => p.public ? p : { ...p, embed: null })); // members' audio links stay private
+    return Response.json(posts.filter(p => p.kind !== "grounded").map(({ text, episode, ...p }) => p.public ? p : { ...p, embed: null }), { headers: { "cache-control": "public, s-maxage=1800" } }); // members' audio links stay private; kept for half an hour so each visit doesn't ask Patreon again
   } catch (e) {
     return new Response(JSON.stringify({ error: String(e.message || e) }), { status: 502, headers: { "content-type": "application/json" } });
   }

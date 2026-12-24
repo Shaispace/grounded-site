@@ -1,0 +1,83 @@
+/* The design pass (Dec 2026): more space, a simpler menu, buttons without brackets, longer text upright,
+   the room's dots as a huddle, and "just listen". Loaded last, so it has the final word. */
+:root{--mute:#524D46}
+
+/* space */
+.page{padding-top:clamp(40px,8vh,96px)}
+.wrap{padding:0 clamp(24px,6vw,96px)}
+
+/* longer text stands upright; names, headings and short lines stay in italic */
+.page p,.words p,.about-page p,.note p,.sp-about,.pp-about{font-style:normal;line-height:1.55}
+.page p.empty,.page p.foot-note,.page p.just,.cap-note{font-style:italic}
+.words{max-width:34em;font-size:20px}
+.about-page p{max-width:34em}
+
+/* buttons: small underlined capitals */
+.btn{display:inline-block;font:700 12.5px/1.2 Archivo,"Helvetica Neue",Arial,sans-serif!important;font-stretch:87%;font-style:normal!important;letter-spacing:.09em;text-transform:uppercase;color:var(--ink);border:0!important;border-bottom:1px solid currentColor!important;border-radius:0!important;background:none!important;padding:7px 0 2px!important;text-decoration:none!important;white-space:nowrap}
+.btn:hover,.btn:focus-visible{color:var(--accent)}
+.bar .btn,.mixdock .btn,.veil .btn{color:inherit}
+.sp-acts{display:flex;flex-wrap:wrap;gap:10px 26px;align-items:baseline}
+.links,.mx{column-gap:22px}
+
+/* the menu: four words and "more"; the rest fade in underneath, a little greyer */
+.nav-open{font:inherit;font-style:italic;color:var(--mute);background:none;border:0;padding:0;cursor:pointer;min-width:2.6em;text-align:left}
+.nav-open:hover{color:var(--ink)}
+.nav .nav-more{max-height:0;opacity:0;overflow:hidden;transform:translateY(-4px);transition:max-height .5s ease,opacity .5s ease,transform .5s ease;pointer-events:none}
+html.more-open .nav .nav-more{max-height:80px;opacity:1;transform:none;pointer-events:auto}
+.top .nav.in-top .nav-main{gap:4px 34px}
+
+/* the room: who's on and the circle side by side, with room to breathe; everything else below */
+.room{gap:40px clamp(40px,6vw,96px);align-items:center}
+.room .left{gap:34px;padding-top:0}
+.room .name{font-size:clamp(40px,4.6vw,56px)}
+.room-film{margin:0 0 0 clamp(20px,4vw,60px)}
+.room-film .still{width:min(300px,100%)}
+.room-film .acts{display:flex;flex-wrap:wrap;gap:8px 24px;margin-top:14px}
+.room .ring{width:min(400px,100%)}
+.room .say .bigplay,.ring .say svg.bigplay{position:static;display:block;width:46px;height:52px;margin-left:8px;color:var(--ink);overflow:visible}
+.ring:hover .bigplay{color:var(--accent)}
+.room-below{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px clamp(40px,6vw,96px);margin-top:clamp(40px,8vh,90px);align-items:start}
+.room-below .words{grid-column:2;grid-row:1/span 2}
+.room-below .later,.room-below .glimpse{grid-column:1}
+.room .rug-wrap{margin-top:clamp(50px,9vh,100px)}
+.just{grid-column:1/-1;text-align:center;margin:56px 0 0}
+.just .btn{color:var(--mute)}
+@media (max-width:820px){
+  .room-below{grid-template-columns:1fr}
+  .room-below .words,.room-below .later,.room-below .glimpse{grid-column:1;grid-row:auto}
+  .room-film{margin-left:0}
+  .room .right{order:1}.room .left{order:2}.room-below{order:3;margin-top:20px}.room .rug-wrap{order:4}.room .just{order:5}
+  .room .ring{width:min(260px,70vw)}
+  .room .left{gap:24px}
+}
+
+/* every session: members can switch to the members' mixes */
+.kinds{display:flex;flex-wrap:wrap;gap:6px 30px;font-size:22px;margin:0 0 30px}
+.kinds a{color:var(--mute)}
+.kinds a[aria-current]{color:var(--ink)}
+.kinds a[aria-current]::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);margin-right:8px;vertical-align:.15em}
+
+/* who's in the room: a huddle of dots, and one quiet line when you point at it */
+.here.in-bar{cursor:default;outline-offset:6px}
+.here::after{content:attr(data-say);position:absolute;right:0;top:calc(100% + 6px);white-space:nowrap;font:italic 16px/1.3 "EB Garamond",Georgia,serif;color:var(--mute);background:var(--paper);padding:4px 8px;opacity:0;transform:translateY(-3px);transition:opacity .4s ease,transform .4s ease;pointer-events:none;z-index:5}
+.here:hover::after,.here:focus-visible::after,.here.tell::after{opacity:1;transform:none}
+.here i{transition:left 6s ease,top 6s ease}
+.here.two i.other{cursor:pointer;width:7px;height:7px;margin:-3.5px 0 0 -3.5px}
+.here.two i.other::before{content:"";position:absolute;inset:-9px}
+.here i.nod{animation:nod 2.4s ease-out 1}
+.here i.me.sent{animation:sent 1.6s ease-out 1}
+@keyframes nod{0%{box-shadow:0 0 0 0 rgba(217,88,31,.55);background:var(--accent)}60%{box-shadow:0 0 0 12px rgba(217,88,31,0);background:var(--accent)}100%{box-shadow:0 0 0 0 rgba(217,88,31,0)}}
+@keyframes sent{0%{transform:scale(1)}30%{transform:scale(1.7)}100%{transform:scale(1)}}
+.here.full i:not(.me){width:4px;height:4px;margin:-2px 0 0 -2px;opacity:.6}
+
+/* just listen: the small things put away */
+html.just-listen .extra,html.just-listen #here,html.just-listen .glimpse,html.just-listen .jz-door,html.just-listen .calm,html.just-listen .stone{display:none!important}
+
+/* Netlify's own badge sat over the playbar */
+#nl-badge-frame{display:none!important}
+
+/* phones: the four words and "more" on one line */
+@media (max-width:560px){
+  .top .nav.in-top .nav-main{font-size:clamp(14px,4.4vw,19px)!important;gap:0 clamp(9px,3.2vw,18px)!important}
+  .top .nav.in-top .nav-more{flex-wrap:wrap!important;white-space:normal!important}
+}

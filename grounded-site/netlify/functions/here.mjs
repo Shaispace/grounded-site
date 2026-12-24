@@ -1,31 +1,39 @@
-// Who's in the room right now: each open page checks in once a minute with a random id it made up itself
-// (no cookies, nothing about the person). Each check-in is its own small entry filed under the minute it
-// happened, so many people checking in at once never overwrite each other; anyone not seen for about
-// two minutes drops out, and old minutes are cleared away as new ones come in.
-// POST {id, room: "room" | "members", leave?} -> { dots: [short ids] }   GET ?room=room -> the same, read only
+// Who's in the room right now. Each open page checks in with a random id it made up itself (no cookies,
+// nothing about the person): every five minutes, or every twenty seconds when there are only a few of you.
+// Each check-in is its own small entry filed under the five minutes it happened in, so many people checking
+// in at once never overwrite each other; anyone not seen for about ten minutes drops out (leaving the page
+// says goodbye straight away), and old entries are cleared as new ones come in.
+// A nod: when two of you are in, pressing the other dot sends a nod, which their page shows once.
+// POST {id, room: "room" | "members", leave?, nod?: their dot} -> { dots: [short ids], nods: [short ids] }
+// GET ?room=room -> the dots, read only
 import { getStore } from "@netlify/blobs";
 
-const MAX = 300;
-const minute = t => Math.floor(t / 60000);
+const MAX = 300, SPAN = 5 * 60000;
+const slot = t => Math.floor(t / SPAN);
 
 export default async (req) => {
   const q = new URL(req.url).searchParams;
   let b = {};
   if (req.method === "POST") { try { b = await req.json(); } catch (_) {} }
   const room = (b.room || q.get("room")) === "members" ? "members" : "room";
-  const store = getStore({ name: "here", consistency: "strong" }), now = minute(Date.now());
-  const id = String(b.id || "").replace(/[^a-z0-9]/gi, "").slice(0, 12);
+  const store = getStore({ name: "here", consistency: "strong" }), now = slot(Date.now());
+  const id = String(b.id || "").replace(/[^a-z0-9]/gi, "").slice(0, 12), dot = id.slice(0, 6);
   const keys = async m => (await store.list({ prefix: `${room}/${m}/` })).blobs.map(x => x.key);
+  let nods = [];
   if (req.method === "POST" && id) {
-    if (b.leave) await Promise.all([0, 1, 2].map(d => store.delete(`${room}/${now - d}/${id}`)));
+    if (b.leave) await Promise.all([0, 1].map(d => store.delete(`${room}/${now - d}/${id}`)));
     else {
       await store.set(`${room}/${now}/${id}`, "1");
-      for (const k of await keys(now - 4)) await store.delete(k); // tidy a minute nobody counts any more
+      for (const k of await keys(now - 3)) await store.delete(k); // tidy a stretch nobody counts any more
+      const to = String(b.nod || "").replace(/[^a-z0-9]/gi, "").slice(0, 6);
+      if (to && to !== dot) await store.setJSON(`nod/${to}`, { from: dot, at: Date.now() });
+      const got = await store.get(`nod/${dot}`, { type: "json" });
+      if (got) { await store.delete(`nod/${dot}`); if (Date.now() - got.at < 90000) nods = [got.from]; }
     }
   }
   const seen = new Set();
-  for (const d of [0, 1, 2]) for (const k of await keys(now - d)) seen.add(k.split("/")[2]);
+  for (const d of [0, 1]) for (const k of await keys(now - d)) seen.add(k.split("/")[2]);
   if (b.leave) seen.delete(id);
   const dots = [...seen].slice(0, MAX).map(k => k.slice(0, 6));
-  return Response.json({ dots }, { headers: { "cache-control": "no-store" } });
+  return Response.json({ dots, nods }, { headers: { "cache-control": "no-store" } });
 };

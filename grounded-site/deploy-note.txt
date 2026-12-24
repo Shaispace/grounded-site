@@ -5,3 +5,4 @@ Phones play sessions through Mixcloud, so they keep going when locked: 22 Dec 20
 First eight sessions linked to Mixcloud: 22 Dec 2026.
 The puzzle (preview): 23 Dec 2026.
 The about page: 23 Dec 2026, live on the Personal plan.
+Fixes and the design pass (steady links, new pictures, room backups, faster opening, fewer calls, menu, buttons, share links): 24 Dec 2026.
