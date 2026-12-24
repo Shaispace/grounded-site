@@ -36,7 +36,7 @@ learning from those choices: each genre votes for the parts given to the sets th
 (a set by its YouTube id, a mix by its Patreon post number).
 Each week is drawn afresh: no set plays twice within a day, or at the same time of day twice in a week.
 Each new week also steers a set away from the hours it had the week before.
-Two minutes of quiet sit between sets. The members' room works the same way, back to back, leaning towards members-only mixes.
+Sets run back to back, with no silence between them. The members' room works the same way, leaning towards members-only mixes.
 
 ## Tracklists
 `/.netlify/functions/tracklists` reads every tracklist from the Patreon posts. Everyone sees the first five

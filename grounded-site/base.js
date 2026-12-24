@@ -116,8 +116,8 @@ function buildPeople() {
    One shared room, so everyone hears the same thing: the music follows the day in London, where the room is.
    Each week (from Monday 05:00) is worked out the same way on every visitor's screen:
    a set leans towards the parts of the day it suits (data/dayparts.json), never plays twice within a day,
-   and never comes back at the same time of day twice in one week. Two minutes of quiet sit between sets. */
-const GAP = 120;
+   and never comes back at the same time of day twice in one week. Sets run back to back, with no silence between them,
+   so the room can be left playing in a café or a shop. */
 const PARTS = { waking: 7, morning: 11, afternoon: 15, golden: 19, late: 23, night: 3 }; // the middle of each part, London hours
 let DAYPARTS = {}; // id -> the parts Reuben chose for it
 /* anything he hasn't placed (a new session, a members' mix) learns from what he has: each genre or word in its title
@@ -184,7 +184,7 @@ function week(ws) {
     if (!plays.has(best.id)) plays.set(best.id, []);
     plays.get(best.id).push({ t, h });
     last = [best.id, ...last].slice(0, Math.min(10, POOL.length - 1));
-    t += (secs + GAP) * 1000;
+    t = Math.round(t + secs * 1000);
   }
   WEEKS.set(ws, out);
   return out;
@@ -197,8 +197,14 @@ function slotsAfter(t, n) { // the next n sets to start after t
 function roomAt(t) {
   const w = week(weekStart(t));
   let k = w.length - 1; while (k > 0 && w[k].at > t) k--;
-  const slot = w[k], off = (t - slot.at) / 1000;
-  if (off >= 0 && off < slot.secs) return { set: slot.set, i: SETS.indexOf(slot.set), off, len: slot.secs, at: slot.at };
-  const nx = slotsAfter(t, 1)[0]; // between sets: the quiet
-  return { quiet: true, left: Math.max(0, (nx.at - t) / 1000), set: nx.set, i: SETS.indexOf(nx.set), off: 0, len: nx.secs, at: nx.at };
+  const slot = w[k], off = Math.max(0, (t - slot.at) / 1000);
+  return { set: slot.set, i: SETS.indexOf(slot.set), off, len: slot.secs, at: slot.at };
 }
+/* what to play when something in a room ends (key: which one ended). A film can finish a little before or after its listed length,
+   and a brand new one's length is only a guess, so: never the one that just ended again, and the next one from its first note
+   unless the room is already a minute into it */
+function follow(now, later, ended, key) {
+  const line = [now, ...later], k = line.findIndex(x => key(x) === ended), nx = line[k + 1] || now;
+  return { ...nx, off: nx === now && now.off > 60 ? now.off : 0 };
+}
+const roomAfter = id => { const r = roomAt(Date.now()); return follow(r, slotsAfter(r.at, 4), id, x => x.set.id); };

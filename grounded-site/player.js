@@ -22,7 +22,7 @@ document.body.insertAdjacentHTML("beforeend", `<div class="veil" id="veil" hidde
 function miniSize() { const w = Math.min(356, innerWidth - 32); return { w, h: Math.max(200, w * 9 / 16) }; }
 function place() {
   const veil = $("#veil");
-  if (!playing || (current && current.quiet)) { screen.classList.add("hide"); veil.hidden = true; return; }
+  if (!playing) { screen.classList.add("hide"); veil.hidden = true; return; }
   screen.classList.remove("hide");
   if (THEATRE && wide.matches) {
     const top = 116, room = innerHeight - 56 - top - 28, w = Math.min(innerWidth * .8, room * 16 / 9);
@@ -57,14 +57,6 @@ function theatre(on) { THEATRE = on; place(); }
   };
   grip.addEventListener("pointerup", done); grip.addEventListener("pointercancel", done);
 }
-let quietTimer = null;
-function restInRoom(r) { // listening to the room during the quiet between sets: wait, then carry on
-  clearTimeout(quietTimer); stopMix();
-  if (player && player.pauseVideo) try { player.pauseVideo(); } catch (_) {}
-  playing = true; current = { set: r.set, room: true, quiet: true };
-  quietTimer = setTimeout(() => { const n = roomAt(Date.now() + 500); if (n.quiet) restInRoom(n); else start(n.set, n.off, true); }, r.left * 1000 + 300);
-  place(); paintBar();
-}
 /* one player at a time: whatever starts, the others stop. Bandcamp can't be told to pause, so its player is reloaded,
    and pressing inside a Bandcamp player (seen as the page losing focus to it) pauses the room and any mix */
 function quietBandcamp() { document.querySelectorAll("iframe.bc[data-on]").forEach(f => { delete f.dataset.on; f.src = f.src; }); }
@@ -81,12 +73,12 @@ const pocket = matchMedia("(hover: none) and (pointer: coarse)");
 const viaMixcloud = set => pocket.matches && !!(AUDIO[set.id] && AUDIO[set.id].key);
 function start(set, at, room, crate, mroom) {
   if (viaMixcloud(set)) {
-    clearTimeout(quietTimer); seen(set.id);
+    seen(set.id);
     if (player && player.pauseVideo) try { player.pauseVideo(); } catch (_) {}
     playMix({ id: "yt-" + set.id, title: set.artist + ", Grounded (" + set.n + ")", key: AUDIO[set.id].key, secs: AUDIO[set.id].secs || set.secs, set }, at, !!mroom, room ? "room" : crate ? "crate:" + crate : "");
     return true;
   }
-  clearTimeout(quietTimer); stopMix(); quietBandcamp();
+  stopMix(); quietBandcamp();
   current = { set, room, crate, mroom }; seen(set.id);
   if (mode === "loading") { pending = () => { if (!start(set, at, room, crate, mroom)) open(yt(set.id, at), "_blank", "noopener"); }; return true; }
   if (mode !== "yt") return false;
@@ -119,7 +111,7 @@ async function share(btn) {
   if (w === "room" || w === "now") { // what you're hearing right now, from the minute you're at
     if (MIXNOW && MIXNOW.mix.set) { i = SETS.indexOf(MIXNOW.mix.set); }
     else if (playing && current) { i = SETS.indexOf(current.set); try { at = player.getCurrentTime(); } catch (_) {} }
-    else { const r = roomAt(Date.now()); i = r.i; at = r.quiet ? 0 : r.off; }
+    else { const r = roomAt(Date.now()); i = r.i; at = r.off; }
     if (i < 0) { i = undefined; }
     title = i !== undefined ? "Listening to " + SETS[i].artist + " in the room" : "Grounded";
   } else if (w === "mroom") { // the members' room: a session is shared from this minute (its film is open to everyone); a mix, as the room itself
@@ -139,8 +131,8 @@ let JUST = false; try { JUST = localStorage.getItem("grounded-just") === "1"; } 
 document.documentElement.classList.toggle("just-listen", JUST);
 document.addEventListener("click", e => { const b = e.target.closest("[data-just]"); if (!b) return; e.preventDefault(); JUST = !JUST; try { localStorage.setItem("grounded-just", JUST ? "1" : "0"); } catch (_) {} document.documentElement.classList.toggle("just-listen", JUST); b.textContent = JUST ? "show the small things" : "just listen"; });
 function advance() {
-  if (current && current.mroom) { const r = mixRoomAt(Date.now() + 1500); if (r) { playRoomItem(r.mix, r.off); return; } }
-  if (current && current.room) { const r = roomAt(Date.now() + 1500); if (r.quiet) restInRoom(r); else start(r.set, r.off, true); return; }
+  if (current && current.mroom) { const r = mixRoomAfter("yt-" + current.set.id); if (r) { playRoomItem(r.mix, r.off); return; } }
+  if (current && current.room) { const r = roomAfter(current.set.id); start(r.set, r.off, true); return; }
   if (current && current.crate) { // a crate plays through in order
     delete MINE.pos[current.set.id]; saveMine();
     if (nextInCrate(current.crate, current.set.id)) return;
@@ -150,11 +142,9 @@ function advance() {
 }
 function listenRoom(e) {
   const r = roomAt(Date.now());
-  if (r.quiet && mode !== "link") { e && e.preventDefault(); restInRoom(r); return; }
   if (start(r.set, r.off, true)) e && e.preventDefault();
 }
 function togglePause(e) {
-  if (current && current.quiet) { e && e.preventDefault(); clearTimeout(quietTimer); playing = false; current = null; stillFrom = null; place(); paintBar(); return; }
   if (!playing && mode === "yt") { listenRoom(e); return; }
   if (!player) return;
   e && e.preventDefault();

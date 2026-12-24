@@ -114,7 +114,7 @@ function mixWeek(ws) {
       out.push({ mix: best, at: t, secs }); last = best;
       if (!plays.has(best.id)) plays.set(best.id, []);
       plays.get(best.id).push({ t, h });
-      t += secs * 1000;
+      t = Math.round(t + secs * 1000);
     }
   }
   MWEEKS.set(ws, out);
@@ -130,6 +130,7 @@ function mixSlotsAfter(t, n) {
   for (let g = 0; out.length < n && g < 3; g++, ws = nextWeek(ws)) for (const s of mixWeek(ws)) if (s.at > t && out.length < n) out.push(s);
   return out;
 }
+const mixRoomAfter = id => { const r = mixRoomAt(Date.now()); return r && follow(r, mixSlotsAfter(r.at, 4), id, x => x.mix.id); };
 /* the Mixcloud player sits small above the playbar; the room's YouTube player stops while a mix plays */
 let MIXNOW = null, mixWidget = null, mixApi = null;
 document.body.insertAdjacentHTML("beforeend", '<div class="mixdock" id="mixdock" hidden><div class="grip" title="drag to move"><i></i></div><div class="mixdock-body"><div class="mixdock-top"><span class="cap" id="mixWhat"></span><button id="mixClose">(close)</button></div><div id="mixFrame"></div></div>'
@@ -198,7 +199,6 @@ function placeDock() {
 const mixcloudApi = () => mixApi || (mixApi = new Promise((ok, no) => { const s = document.createElement("script"); s.src = "https://widget.mixcloud.com/media/js/widgetApi.js"; s.onload = () => ok(window.Mixcloud); s.onerror = no; document.head.appendChild(s); }));
 async function playMix(m, at, room, via) {
   if (!m || !m.key) return;
-  clearTimeout(quietTimer);
   if (player && player.pauseVideo) try { player.pauseVideo(); } catch (_) {}
   quietBandcamp();
   const keepOn = !!(stillFrom && via === "room");
@@ -206,14 +206,14 @@ async function playMix(m, at, room, via) {
   const label = room ? "the members' room" : via === "room" ? "the room" : mixWho(m.title);
   $("#mixWhat").textContent = (room || via === "room" ? label + " \u00b7 " : "") + m.title;
   $("#mpName").textContent = label;
-  if (mixWidget && MIXNOW && $("#mixIframe")) { // a player is already going: load the next one into it, which works with the screen locked
+  const same = !!MIXNOW && MIXNOW.mix.key === m.key;
+  if (mixWidget && MIXNOW && $("#mixIframe") && (same || !(at > 5))) { // a player is already going: load the next one into it, which works with the screen locked
     MIXNOW = { mix: m, room, via, paused: false, pos: at || 0 };
     paintBar(); markMix(); if (route === "members") go(true);
     const w = mixWidget;
     try {
-      if (at > 5) try { await w.setVolume(0); } catch (_) {}
-      await w.load(m.key, true);
-      if (at > 5) await mixSeek(w, m, at);
+      cueNow++;
+      if (same) { w.seek(Math.floor(at || 0)); await w.play(); } else await w.load(m.key, true);
       return;
     } catch (_) { mixWidget = null; } // if that fails, start a fresh player below
   }
@@ -232,21 +232,20 @@ async function playMix(m, at, room, via) {
     // once it's playing on a phone, the player tucks itself away into the pill
     w.events.play.on(() => { if (MIXNOW) { MIXNOW.paused = false; paintBar(); markMix(); } if (!tucked && pillEverywhere) { tucked = true; setTimeout(() => { if (MIXNOW && mixWidget === w) tuck(true); }, 1500); } quietBandcamp(); if (player && player.pauseVideo) try { player.pauseVideo(); } catch (_) {} });
     w.events.progress.on(pos => { if (MIXNOW && mixWidget === w) { MIXNOW.pos = pos; tryCheck(pos); } });
-    if (at > 5) try { await w.setVolume(0); } catch (_) {} // joining partway: silent until it has jumped, so the start never plays
-    await w.play();
-    if (at > 5) await mixSeek(w, m, at);
+    if (at > 5) await cueMix(w, m, at, !!(room || via === "room")); else await w.play();
   } catch (_) {}
 }
-async function mixSeek(w, m, at) { // Mixcloud ignores a jump made before the sound has started, so keep asking until it lands where the room is
-  const t0 = Date.now();
-  for (let k = 0; k < 20 && MIXNOW && MIXNOW.mix === m; k++) {
-    const want = Math.floor(at + (Date.now() - t0) / 1000); try { await w.seek(want); } catch (_) {}
-    await new Promise(ok => setTimeout(ok, 700));
-    let pos = 0; try { pos = await w.getPosition(); } catch (_) {}
-    if (Math.abs(pos - want) < 10) break;
-  }
-  try { await w.setVolume(1); } catch (_) {}
-  if (MIXNOW && MIXNOW.mix === m && m.tryAt !== undefined) { let pos = 0; try { pos = await w.getPosition(); } catch (_) {} MIXNOW.tryFrom = pos; } // a members' mix in a shared crate: its minute starts now
+/* joining a mix partway: Mixcloud drops a jump made before it knows how long the mix is, and its volume does nothing until the sound
+   has begun (never, on an iPhone). So wait for the length, jump, and only then press play: the opening is never heard */
+const waitFor = ms => new Promise(ok => setTimeout(ok, ms));
+let cueNow = 0;
+async function cueMix(w, m, at, live) { // live: a room keeps moving while the player gets ready
+  const mine = ++cueNow, t0 = Date.now(), on = () => mine === cueNow && mixWidget === w && !!MIXNOW && MIXNOW.mix === m;
+  const known = async ms => { for (const end = Date.now() + ms; on() && Date.now() < end; await waitFor(60)) if (await w.getCurrentKey() === m.key && await w.getDuration() > 0) return on(); return false; };
+  const jump = () => Promise.race([w.seek(Math.floor(at + (live ? (Date.now() - t0) / 1000 : 0))), waitFor(2500)]);
+  if (await known(5000)) { await jump(); if (on()) await w.play(); }
+  else if (on()) { await w.play(); if (await known(15000)) await jump(); } // a browser that won't load any sound until play is pressed
+  if (on() && m.tryAt !== undefined) { let pos = 0; try { pos = await w.getPosition(); } catch (_) {} MIXNOW.tryFrom = pos; } // a members' mix in a shared crate: its minute starts now
 }
 function markMix() { // the mix's own button shows play or pause, without redrawing the page
   paintPill();
@@ -255,10 +254,10 @@ function markMix() { // the mix's own button shows play or pause, without redraw
 }
 function mixEnded(m) {
   if (!MIXNOW || MIXNOW.mix !== m) return;
-  if (MIXNOW.via === "room") { // the room carries on. On a phone there's no two minutes of quiet, because a locked phone won't start the sound again after silence
-    const r = roomAt(Date.now() + 1500); start(r.set, r.quiet ? 0 : r.off, true); return; }
+  if (MIXNOW.via === "room") { // the room carries on
+    const r = roomAfter(m.set && m.set.id); start(r.set, r.off, true); return; }
   if (MIXNOW.via && MIXNOW.via.startsWith("crate:") && nextInCrate(MIXNOW.via.slice(6), m.set ? m.set.id : m.id)) return;
-  if (MIXNOW.room) { const r = mixRoomAt(Date.now() + 1500); if (r && (r.mix.set || (mixById(r.mix.id) || {}).key)) { playRoomItem(r.mix, r.off); return; } }
+  if (MIXNOW.room) { const r = mixRoomAfter(m.id); if (r && (r.mix.set || (mixById(r.mix.id) || {}).key)) { playRoomItem(r.mix, r.off); return; } }
   stopMix();
 }
 function stopMix() {
@@ -283,7 +282,7 @@ function nowTrack(x, pos) {
   if (!x) return "";
   let list = null;
   if (x.set) {
-    if (!SETTL.has(x.set.id)) { SETTL.set(x.set.id, null); const t = ME.tracklists && tracksFor(x.set);
+    if (!SETTL.has(x.set.id)) { const t = ME.tracklists && tracksFor(x.set); if (t) SETTL.set(x.set.id, null);
       if (t) getJSON("/.netlify/functions/tracklists?set=" + encodeURIComponent(t.n) + "&who=" + encodeURIComponent(t.who || "")).then(r => SETTL.set(x.set.id, r.tracks || [])).catch(() => {}); }
     list = SETTL.get(x.set.id);
   } else list = (mixById(x.id) || {}).tracks;
