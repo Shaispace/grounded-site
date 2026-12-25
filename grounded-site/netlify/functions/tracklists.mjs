@@ -10,7 +10,7 @@
 //                                                  UPLOADER_KEY (as ?key= or an x-key header)
 // Uses the same Patreon settings on Netlify as the rest of the site. Read fresh at most once an hour.
 import { getStore } from "@netlify/blobs";
-import { everyPost, tracksIn } from "../../lib/patreon.mjs";
+import { everyPost, tracksIn, onSite } from "../../lib/patreon.mjs";
 import { memberFrom, TRACKLIST_CENTS } from "../../lib/member.mjs";
 
 const HOUR = 3600 * 1000;
@@ -22,6 +22,7 @@ const isEpisode = title => !!episode(title) && !/\blive\b/i.test(title);
 
 async function build(store) {
   const cached = await store.get("tracklists-v5", { type: "json" });
+  if (cached) cached.sessions = cached.sessions.filter(onSite);
   if (cached && Date.now() - cached.at < HOUR) return cached;
   try {
     const posts = await everyPost(store);

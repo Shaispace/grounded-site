@@ -11,7 +11,7 @@
 // with the same title as the post. Lengths come from Mixcloud's API, using the same
 // connection as the uploader (MIXCLOUD_TOKEN, or the token saved when Mixcloud was connected).
 import { getStore } from "@netlify/blobs";
-import { everyPost, tracksIn, lines, MIXES_KEY } from "../../lib/patreon.mjs";
+import { everyPost, tracksIn, lines, onSite, MIXES_KEY } from "../../lib/patreon.mjs";
 import { memberFrom } from "../../lib/member.mjs";
 import manual from "../../data/mixcloud.json";
 import SETS from "../../data/sets.json";
@@ -116,6 +116,7 @@ async function sessions(store) {
 
 async function build(store) {
   const cached = await store.get(MIXES_KEY, { type: "json" });
+  if (cached) cached.mixes = cached.mixes.filter(onSite);
   if (cached && Date.now() - cached.at < HOUR) return cached;
   try {
     const posts = await everyPost(store);

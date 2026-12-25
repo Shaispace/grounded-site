@@ -24,6 +24,9 @@ export async function call(store, url) {
   if (!r.ok) throw new Error("patreon " + r.status);
   return r.json();
 }
+// Posts Reuben has taken off the site. They stay on Patreon and Mixcloud; take an id out of this list to bring one back.
+const OFF = new Set(["147267601", "148759930"]); // Worldwide FM Takeover: Neue Grafik; Reuben (Shai-lo) & Sami Hayes
+export const onSite = p => !OFF.has(String(p.id));
 // Every post on the campaign, with its HTML. store = getStore("patreon").
 export async function everyPost(store) {
   const camps = await call(store, API + "/campaigns");
@@ -38,7 +41,7 @@ export async function everyPost(store) {
     }
     url = page.links && page.links.next;
   }
-  return out;
+  return out.filter(onSite);
 }
 
 export const decode = s => s.replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;|&rsquo;|&#x27;/g, "’")

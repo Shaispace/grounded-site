@@ -2,7 +2,7 @@
 // Kept in Netlify Blobs ("members"): m/<their Patreon id> holds the lot, and crate/<link> says whose crate a shared link opens.
 // Nothing else about the person is kept. To delete someone's data, delete their m/ entry and any crate/ entries naming it.
 import { getStore } from "@netlify/blobs";
-import { MIXES_KEY } from "./patreon.mjs";
+import { MIXES_KEY, onSite } from "./patreon.mjs";
 
 const store = () => getStore({ name: "members", consistency: "strong" });
 const own = id => "m/" + String(id).replace(/[^\w-]/g, "");
@@ -49,7 +49,7 @@ export async function shared(link) {
   const w = await store().get("crate/" + link, { type: "json" }); if (!w) return null;
   const c = (await read(w.owner)).crates.find(x => x.link === link && x.shared); if (!c) return null;
   // members' mixes in it: the minute from the middle that anyone may hear. (Mixcloud can't hold anyone to a minute; the page does.)
-  const list = ((await getStore("patreon").get(MIXES_KEY, { type: "json" })) || {}).mixes || [];
+  const list = (((await getStore("patreon").get(MIXES_KEY, { type: "json" })) || {}).mixes || []).filter(onSite);
   const tries = c.ids.map(i => list.find(m => m.id === i)).filter(m => m && m.key && m.secs > 0)
     .map(m => ({ id: m.id, title: m.title, kind: m.kind, date: m.date, secs: m.secs, key: m.key, at: Math.max(0, Math.floor(m.secs / 2)) }));
   return { link, name: c.name, note: c.note, from: c.from, ids: c.ids, tries };
