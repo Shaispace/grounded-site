@@ -1,6 +1,8 @@
 /* Grounded, 5 of 8: every page, and moving between them. */
 /* ---------- pages ---------- */
 const clock = t => new Date(t).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }); // the listener's own time
+const peckham = () => { const o = lon(Date.now()); return o.hour + ":" + o.minute; }; // the time in the room, wherever you are
+const AWAY = () => -new Date().getTimezoneOffset() * 60e3 !== lonOffset(Date.now()); // the listener's clock isn't Peckham's, so their own times say so
 function upNext(r, n = 4) { // the next few sets and when they start, in the listener's own time
   return slotsAfter(r.at, n).map(x => ({ i: SETS.indexOf(x.set), set: x.set, at: clock(x.at) }));
 }
@@ -40,7 +42,7 @@ const views = {
   room() {
     const r = roomAt(Date.now());
     return { where: "the room (" + r.set.n + ")", html: `<section class="page room">
-<p class="first-line">Music passed from hand to hand, in a small room in Peckham, London.</p>
+<p class="first-line">Music passed from hand to hand,<br>from our small room<span class="ptime"><span id="ptime">${peckham()}</span>, Peckham time</span></p>
 <div class="left">
 <div class="lab"><span class="cap mute"><i class="dot onair"></i>on air</span><span class="v name">${personLink(r.set.artist)}</span></div>
 <div class="lab" style="margin-left:clamp(20px,4vw,60px)"><span class="cap" id="rSounds">${esc(r.set.sounds)}</span><span class="line"><span id="rPos">${hms(r.off)}</span><i></i><span id="rLen">${hms(r.len)}</span></span><span class="v mtrack" id="rTrack">${roomTrackHTML(r)}</span></div>
@@ -51,7 +53,7 @@ const views = {
 <a class="ring" id="ring" href="${yt(r.set.id, r.off)}" target="_blank" rel="noopener" aria-label="Listen in to the room">${ringSVG()}<span class="say" id="say">${ringSay()}</span><span class="calm" id="calm"></span></a>
 <div class="rug-wrap"><div class="rug" id="rug" role="button" tabindex="0" aria-label="Leave a stone on the rug">${rugSVG}<div id="rugStones">${stonesHTML()}</div></div></div>
 </div>
-<div class="lab later"><span class="cap">later on</span>${upNext(r).map(u => `<a class="v" href="${setHref(u.i)}" data-card="set:${u.i}"><span class="t">${u.at}</span>${esc(u.set.artist)}</a>`).join("")}</div>
+<div class="lab later"><span class="cap">later on${AWAY() ? ", your time" : ""}</span>${upNext(r).map(u => `<a class="v" href="${setHref(u.i)}" data-card="set:${u.i}"><span class="t">${u.at}</span>${esc(u.set.artist)}</a>`).join("")}</div>
 <div class="room-below">
 ${glimpseHTML()}
 <div class="words"><p>The room, our 24-hour broadcast, never closes. Whatever's playing now, everyone here is hearing it too.</p><p>Take your shoes off. Stay as long as you like.</p></div>
@@ -96,7 +98,7 @@ ${now ? `<p class="first-line">${ME.member ? `Welcome back.<br>Pull up a cushion
 <div class="right">
 <a class="ring${inRoom ? "" : " resting"}" id="mring" href="#members" data-mixroom aria-label="Listen in to the members' room">${ringSVG().replace('id="arc"', 'id="marc"')}<span class="say" id="msay">${inRoom ? "listening" : BIGPLAY}</span></a>
 </div>
-<div class="lab later"><span class="cap">later on</span>${mixSlotsAfter(r ? r.at : Date.now(), 4).map(x => `<span class="v"><span class="t">${clock(x.at)}</span>${esc(roomName(x.mix))}</span>`).join("")}</div>
+<div class="lab later"><span class="cap">later on${AWAY() ? ", your time" : ""}</span>${mixSlotsAfter(r ? r.at : Date.now(), 4).map(x => `<span class="v"><span class="t">${clock(x.at)}</span>${esc(roomName(x.mix))}</span>`).join("")}</div>
 <div class="room-below under"><div class="words${ME.member ? " mine" : ""}">${ME.member ? `<p class="acts"><a class="btn" href="#sets">see all sessions</a><button class="btn quiet" data-signout>sign out</button></p>` : KEEPOPEN()}</div></div>` : `<div class="left"><p class="empty">${LIVE ? "(the members' room opens as soon as the first mixes are in)" : "(the members' room opens once the site is connected to Patreon)"}</p></div>`}
 </section>` };
   },

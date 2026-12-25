@@ -165,6 +165,7 @@ function tick() {
   }
   if (route === "room") {
     const arc = $("#arc"); if (arc) arc.setAttribute("stroke-dasharray", (1376 * frac).toFixed(1) + " 1376");
+    const pt = $("#ptime"), pn = pt && peckham(); if (pt && pt.textContent !== pn) pt.textContent = pn;
     const pos = $("#rPos"); if (pos) pos.textContent = hms(r.off);
     const rt = $("#rTrack"); if (rt && ME.member && ME.tracklists) rt.textContent = nowLine(nowTrack({ set: r.set }, r.off));
     else if (rt) { const h = roomTrackHTML(r); if (rt.said !== h) { if (rt.said !== undefined) rt.innerHTML = h; rt.said = h; } } // today's free name goes when its song ends

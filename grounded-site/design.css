@@ -428,3 +428,6 @@ html .find.big .typing input{display:block;width:100%;padding-left:6px;box-sizin
   body:has(.bar.can-seek):not(:has(.screen.away:not(.hide))){padding-bottom:100px}
   body:has(.bar.can-seek):has(.screen.away:not(.hide)){padding-bottom:168px}
 }
+
+/* the time in Peckham, small, under the first line */
+.first-line .ptime{display:block;font-size:16px;color:var(--mute);margin-top:3px;font-variant-numeric:tabular-nums}
