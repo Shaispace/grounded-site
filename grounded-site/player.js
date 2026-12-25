@@ -21,7 +21,7 @@ function welcome() {
 }
 function comeUp(set, full) { // set: takes a volume from 0 to 1. Timed by the clock, so it always ends at full
   if (!WELCOME) return; WELCOME = null; const t0 = Date.now(), long = 3200;
-  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) { const d = document.createElement("div"); d.className = "lowlight"; document.body.appendChild(d); setTimeout(() => d.remove(), 3600); }
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) { const d = document.createElement("div"); d.className = "lowlight"; document.body.appendChild(d); setTimeout(() => d.remove(), 14200); }
   const step = () => { const k = Math.min(1, (Date.now() - t0) / long); try { set(full * k * k); } catch (_) {} if (k < 1) setTimeout(step, 60); }; step();
 }
 const filmUp = () => { if (!WELCOME || !player || !player.setVolume) return; let v = 100; try { v = player.getVolume(); } catch (_) {} comeUp(x => player.setVolume(Math.round(x)), v > 0 ? v : 100); };

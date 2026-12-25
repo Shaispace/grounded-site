@@ -42,7 +42,7 @@ function heardIn(name, t) { // sets where someone else played this person's musi
 }
 /* ---------- the members' mixes: sessions and guest mixes from Patreon, played here through Mixcloud ---------- */
 let MIXES = [], mixKind = "all", mixSound = "", mixQ = "";
-const inMixSound = (m, snd) => !snd || (snd.newest ? isNew(m, snd.newest) : snd.re.test((m.genres || []).join(" ") + " " + m.title + " " + (m.about || "")));
+const inMixSound = (m, snd) => !snd || (snd.newest ? isNew(m, snd.newest) : snd.re.test((m.genres || []).join(" ") + " " + (m.was || m.title) + " " + (m.about || "")));
 const setItem = s => ({ id: "yt-" + s.id, set: s, title: s.artist + ", Grounded (" + s.n + ")", who: s.artist, kind: "grounded session", date: s.date, secs: s.secs, here: true, genres: (TAGS[s.id] && TAGS[s.id].genres) || [], about: s.sounds });
 const keyOf = m => m.set ? m.set.id : m.id; // how a session or mix is remembered when it's saved
 const itemById = id => { const s = SETS.find(x => x.id === id); return s ? setItem(s) : mixById(id) || null; };
@@ -57,12 +57,16 @@ function mixShown() {
   if (snd && snd.newest) { const k = all.filter(m => isNew(m, snd.newest)); return (k.length ? k : all.slice(0, 3)).filter(m => mixKind === "all" || m.kind === mixKind); } // a quiet spell still shows the latest few
   return all.filter(m => (mixKind === "all" || m.kind === mixKind) && (!snd || (m.set ? inSound(m.set, snd) : inMixSound(m, snd))));
 }
-async function loadMixes() { try { const r = await getJSON("/.netlify/functions/mixes"); MIXES = Array.isArray(r.mixes) ? r.mixes : []; MWEEKS = new Map(); MPARTS = new Map(); } catch (_) {} }
+/* guest mixes are numbered by themselves, the first one ever made being 1, so two by the same person can be told apart */
+function numberGuests() {
+  MIXES.filter(m => m.kind === "guest mix").sort((a, b) => String(a.date).localeCompare(String(b.date))).forEach((m, i) => { m.was = m.title; m.line = "guest mix " + (i + 1); m.title = rowName(m) + " | Guest Mix " + (i + 1); });
+}
+async function loadMixes() { try { const r = await getJSON("/.netlify/functions/mixes"); MIXES = Array.isArray(r.mixes) ? r.mixes : []; numberGuests(); MWEEKS = new Map(); MPARTS = new Map(); } catch (_) {} }
 const mixById = id => MIXES.find(m => m.id === id);
 const mixWho = title => String(title).split("|")[0].replace(/\s+(grounded live|listening session|guest mix).*$/i, "").trim() || String(title); // "Lovie Grounded Live Session" -> "Lovie"
 const ytOn = s => !!((playing && current && current.set === s && player && player.getPlayerState && player.getPlayerState() === 1) || (MIXNOW && MIXNOW.mix.set === s && !MIXNOW.paused));
 /* option C: every session and mix on one line (play, name, kind, length); tap the name to open its date, tags and tracklist */
-const mixLine = m => m.set ? "grounded " + m.set.n : /grounded live/i.test(m.title) ? "grounded live" : /worldwide fm/i.test(m.title) ? "worldwide fm" : /barbican/i.test(m.title) ? "at the barbican" : /shai by day/i.test(m.title) ? "shai by day" : m.kind;
+const mixLine = m => m.line ? m.line : m.set ? "grounded " + m.set.n : /grounded live/i.test(m.title) ? "grounded live" : /worldwide fm/i.test(m.title) ? "worldwide fm" : /barbican/i.test(m.title) ? "at the barbican" : /shai by day/i.test(m.title) ? "shai by day" : m.kind;
 const rowName = m => { const t = String(m.title); // the person's name, short enough for one line; the full title shows when the line opens
   const f = t.match(/featuring\s+(.+)$/i); if (f) return f[1].replace(/\s+from\s+.+$/i, "");
   const d = t.match(/^shai by day\s*\|\s*([^|]+)/i); if (d) return d[1].trim();
@@ -82,7 +86,7 @@ const rowSound = m => (m.set ? String(m.about || "") : (m.genres || []).slice(0,
 let mixView = "list"; try { if (localStorage.getItem("grounded-view") === "pictures") mixView = "pictures"; } catch (_) {}
 function wallTile(m, note) {
   const i = m.set ? SETS.indexOf(m.set) : -1, name = m.set ? m.set.artist : rowName(m), pic = m.set ? thumb(m.set.id) : m.picture;
-  return `<${m.set ? `a href="${setHref(i)}"` : `button data-mix="${esc(m.id)}"`} class="face">${pic ? `<img src="${esc(pic)}" alt="" loading="lazy">` : `<span class="noface"></span>`}<span class="fname">${esc(name)}</span><span class="mute">${esc(note || rowSound(m) || mixLine(m))}</span></${m.set ? "a" : "button"}>`;
+  return `<${m.set ? `a href="${setHref(i)}"` : `button data-mix="${esc(m.id)}"`} class="face">${pic ? `<img src="${esc(pic)}" alt="" loading="lazy">` : `<span class="noface"></span>`}<span class="fname">${esc(name)}</span><span class="mute">${esc(note || m.line || rowSound(m) || mixLine(m))}</span></${m.set ? "a" : "button"}>`;
 }
 const mixItem = m => mixView === "pictures" ? wallTile(m) : mixRow(m);
 let mixLimit = 20; // twenty at a time, then "show more"
@@ -385,7 +389,7 @@ function findMixes(q) { // one search across artists, tracklists, genres and sou
   if (time) { const rows = shown.filter(m => mixParts(m).includes(time)); list.innerHTML = rows.map(m => mixItem(m)).join("") || nothingFor(); say.textContent = rows.length + " for " + MOMENT[time]; if (rest) rest.textContent = restLine(); return; }
   const sd = new Map(setDocs().map(d => [d.s, d.words])), sounds = m => SOUNDS.filter(x => !x.newest && (m.set ? inSound(m.set, x) : inMixSound(m, x))).map(x => x.name).join(" ");
   const { hits, fixed } = fuzzy(q, shown.map(m => ({ m, words: new Set([...(m.set ? sd.get(m.set) || [] : []),
-    ...norm([m.title, m.kind, m.about, sounds(m), ...(m.genres || []), ...(m.artists || []), ...(m.tracks || []).map(t => t.a + " " + t.s)].join(" ")).split(" ").filter(Boolean)]) })));
+    ...norm([m.title, m.was || "", m.kind, m.about, sounds(m), ...(m.genres || []), ...(m.artists || []), ...(m.tracks || []).map(t => t.a + " " + t.s)].join(" ")).split(" ").filter(Boolean)]) })));
   const local = hits.map(d => d.m);
   const paint = (films = [], ids = [], fixedThere = null) => { // what the full tracklists on the server found joins what's found here
     const there = shown.filter(m => !local.includes(m) && (m.set ? films.includes(m.set) : ids.includes(m.id)));
