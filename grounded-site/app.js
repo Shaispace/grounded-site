@@ -64,7 +64,7 @@ document.addEventListener("click", e => {
     list.insertAdjacentHTML("beforeend", shown.slice(mixLimit - 20, mixLimit).map(m => mixItem(m)).join("")); $("#mixMore").innerHTML = mixMoreHTML(shown.length); return; }
   const ms = e.target.closest("[data-mixsound]");
   if (ms) { e.preventDefault(); mixSound = mixSound === ms.dataset.mixsound ? "" : ms.dataset.mixsound; mixLimit = 20; go(true); return; }
-  if (e.target.closest("#mixClose")) { e.preventDefault(); stopMix(); return; }
+  if (e.target.closest("#mixClose")) { e.preventDefault(); if (phone.matches) tuck(true); else stopMix(); return; } // on a phone it only puts the player away; the bar pauses
   if (e.target.closest("#veilClose")) { e.preventDefault(); theatre(false); return; }
   if (e.target.closest("[data-signin]")) { e.preventDefault(); patreonWindow("/.netlify/functions/member?login"); return; }
   const win = e.target.closest("a[data-window]");
@@ -90,8 +90,35 @@ $("#barBtn").addEventListener("click", e => {
   togglePause(e);
 });
 
-/* ---------- every second: move the room on ---------- */
-function paintBar() {
+/* on a phone the playbar is the only player: press the name to open Mixcloud's player above it, press again to put it away */
+$("#barNow").addEventListener("click", () => { if (MIXNOW && phone.matches) tuck(!$("#mixdock").classList.contains("tucked")); });
+
+/* on a phone: a line along the playbar shows how far in you are; press or drag it to move. Only for what you chose yourself: the rooms play the same for everyone */
+$(".bar").insertAdjacentHTML("beforeend", '<div class="bar-seek" id="barSeek" role="slider" tabindex="0" aria-label="Where you are in the set" aria-valuemin="0"><i></i><b></b></div>');
+let SEEK = null; // seconds, while a finger is on the line
+const seekOver = () => MIXNOW ? (!MIXNOW.room && MIXNOW.via !== "room" && MIXNOW.mix.tryAt === undefined && mixWidget ? { secs: MIXNOW.mix.secs, pos: MIXNOW.pos || 0 } : null)
+  : playing && current && !current.room && !current.mroom && player && player.getCurrentTime ? { secs: current.set.secs, pos: player.getCurrentTime() || 0 } : null;
+function paintSeek() {
+  const o = seekOver(), on = !!(o && o.secs), b = $("#barSeek"); $(".bar").classList.toggle("can-seek", on); if (!on) { SEEK = null; return; }
+  const t = SEEK === null ? o.pos : SEEK; b.style.setProperty("--at", (Math.min(1, t / o.secs) * 100).toFixed(2) + "%");
+  b.setAttribute("aria-valuemax", Math.round(o.secs)); b.setAttribute("aria-valuenow", Math.round(t)); b.setAttribute("aria-valuetext", hms(t) + " of " + hms(o.secs));
+  if (SEEK !== null) $("#barNow").textContent = hms(t) + " of " + hms(o.secs);
+}
+function seekTo(t) {
+  const o = seekOver(); if (!o) return; t = Math.floor(Math.max(0, Math.min(o.secs - 5, t)));
+  if (MIXNOW) { MIXNOW.pos = t; HEARD = []; mixWidget.seek(t); } else player.seekTo(t, true);
+}
+{
+  const b = $("#barSeek"), at = e => { const r = b.querySelector("i").getBoundingClientRect(), o = seekOver(); return o ? Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * o.secs : null; };
+  b.addEventListener("pointerdown", e => { SEEK = at(e); if (SEEK === null) return; b.setPointerCapture(e.pointerId); b.classList.add("held"); paintSeek(); });
+  b.addEventListener("pointermove", e => { if (SEEK === null) return; SEEK = at(e); paintSeek(); });
+  const up = e => { const t = SEEK; SEEK = null; b.classList.remove("held"); if (t !== null && e.type === "pointerup") seekTo(t); paintBar(); };
+  b.addEventListener("pointerup", up); b.addEventListener("pointercancel", up);
+  b.addEventListener("keydown", e => { const d = { ArrowRight: 30, ArrowLeft: -30 }[e.key], o = d && seekOver(); if (o) { e.preventDefault(); seekTo(o.pos + d); } });
+}
+function paintBar() { paintBarWords(); paintSeek(); }
+function paintBarWords() {
+  $(".bar").classList.toggle("has-player", !!MIXNOW);
   $("#barBtn").hidden = route === "room" && !playing && !MIXNOW; // on the home page the big circle is the one way to start
   if (MIXNOW) {
     const nx = MIXNOW.room ? (mixSlotsAfter(Date.now(), 1)[0] || {}).mix : null;

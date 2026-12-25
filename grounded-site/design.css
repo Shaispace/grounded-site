@@ -395,9 +395,11 @@ html .find.big .typing input{display:block;width:100%;padding-left:6px;box-sizin
 
 /* phones: nothing gets stuck under the player. The page ends far enough above the playbar, and further still while the small player or the film's circle floats over it */
 .pop .box{max-height:100%;overflow:auto;overscroll-behavior:contain} /* a long card scrolls, so its buttons can always be reached */
-@media (max-width:820px){
+@media (max-width:820px),(max-height:500px){ /* the second is a phone on its side */
   body{padding-bottom:88px}
   body:has(.mixdock:not([hidden])),body:has(.screen.away:not(.hide)){padding-bottom:156px}
+}
+@media (max-width:820px){
   p.acts,.page p.acts{row-gap:24px} /* when buttons wrap onto two lines, one no longer lies over the other */
   .room:not(.plain)>.later a.v{padding:6px 0}
   .sp-facts .tags{gap:0 18px}.sp-facts .tags a{padding:7px 0}
@@ -406,4 +408,23 @@ html .find.big .typing input{display:block;width:100%;padding-left:6px;box-sizin
 @media (max-width:760px){
   .sessions.seeking .views,.sessions.seeking .filters:not(:has(.sounds [aria-current])) :is(.by-head,.sounds,.by-open){display:none!important}
   body:has(#mfind:focus) .mixdock{opacity:0;pointer-events:none}
+}
+@media (max-width:760px){
+  .mixpill{display:none}.mixdock-top button{flex:none}.mixdock-body{bottom:66px!important;top:auto!important}
+  body:has(.mixdock:not([hidden])):not(:has(.screen.away:not(.hide))){padding-bottom:88px}
+  .bar.has-player .now{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px;text-decoration-color:rgba(240,236,227,.4);min-height:44px;line-height:44px}
+}
+.bar-seek{display:none}
+@media (max-width:760px){ /* the timeline along the playbar */
+  .bar.can-seek{height:68px;padding-top:14px}
+  .bar.can-seek .bar-seek{display:block;position:absolute;left:24px;right:24px;top:-6px;height:28px;touch-action:none;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+  .bar-seek::before{content:"";position:absolute;inset:0 -14px} /* easier to catch at either end */
+  .bar-seek i{position:absolute;left:0;right:0;top:19px;height:2px;border-radius:1px;background:linear-gradient(#F0ECE3,#F0ECE3) 0 0/var(--at,0%) 100% no-repeat rgba(240,236,227,.3)}
+  .bar-seek b{position:absolute;left:var(--at,0%);top:20px;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:#F0ECE3;transition:transform .15s}
+  .bar-seek.held b{transform:scale(1.5)}
+  .bar.can-seek #barBtn,.bar.can-seek .now{position:relative;top:1px}
+  body:has(.bar.can-seek) .mixdock-body{bottom:78px!important}
+  body:has(.bar.can-seek) .screen.away{bottom:82px}
+  body:has(.bar.can-seek):not(:has(.screen.away:not(.hide))){padding-bottom:100px}
+  body:has(.bar.can-seek):has(.screen.away:not(.hide)){padding-bottom:168px}
 }
