@@ -206,28 +206,37 @@ function paintStill() {
   say.textContent = !stillFrom || secs < 60 ? "" : frac >= 1 ? "twenty minutes, just listening" : "still for " + word(m) + " minute" + (m === 1 ? "" : "s");
 }
 
-/* ---------- the rug: leave one stone a day; everyone's stones from today stay ---------- */
+/* ---------- the rug: it lies under the circle. Everyone listening now is a dark stone on it, yours with a ring round it.
+   Press it to leave a stone for the day: those stay, paler, until midnight in London ---------- */
 let STONES = [], STONES_LIVE = false;
+const rugSVG = '<svg viewBox="0 0 300 90" aria-hidden="true"><path d="M50 2Q150 -1 251 3Q276 46 298 87Q174 91 2 89Q25 45 50 2Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>';
 const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Europe/London" });
 const myStone = () => { try { const m = JSON.parse(localStorage.getItem("grounded-stone") || "null"); return m && m.day === today() ? m : null; } catch (_) { return null; } };
-const TONES = ["#B9B1A4", "#A59C8E", "#8E8578", "#CAC2B5", "#746C61"];
-function stoneSpan(st, mine) {
-  const s = st.s || 0, w = 10 + (s % 7), h = Math.round(w * (.62 + (s % 5) * .05));
-  const from = mine ? "you" + (st.from ? ", " + st.from : "") : st.from || "somewhere";
-  return `<i class="stone${mine ? " mine" : ""}" data-from="${esc(from)}" title="from ${esc(from)}" style="left:${(st.x * 100).toFixed(2)}%;top:${(st.y * 100).toFixed(2)}%;width:${w}px;height:${h}px;background:${mine ? "var(--accent)" : TONES[s % TONES.length]};--r:${(s % 60) - 30}deg;transform:translate(-50%,-50%) rotate(var(--r))"></i>`;
+const TONES = ["#B9B1A4", "#A59C8E", "#ADA597", "#CAC2B5", "#B1A89A"];
+/* the rug lies on the floor, so it's narrower at the back: a place on it (0 to 1 each way) and where that is on the page */
+const rugWide = y => (.67 + .33 * y) * .9;
+const onRug = (x, y) => [50 + (x - .5) * 100 * rugWide(y), 10 + y * 76];
+function stoneSpan(st, kind) { // kind: "" left earlier today, "now" here now, "mine" you
+  const s = st.s || 0, w = (9 + (s % 5)) * (.8 + .4 * st.y), h = w * (.62 + (s % 5) * .03), [x, y] = onRug(st.x, st.y);
+  const from = kind === "mine" ? "you" + (st.from ? ", " + st.from : "") : kind === "now" ? "" : st.from || "somewhere";
+  return `<i class="stone${kind ? " " + kind : ""}"${from ? ` data-from="${esc(from)}"` : ""}${st.nod ? ` data-nod="${esc(st.nod)}" role="button" tabindex="0" aria-label="send a nod"` : ""} style="left:${x.toFixed(2)}%;top:${y.toFixed(2)}%;width:${w.toFixed(1)}px;height:${h.toFixed(1)}px;${kind ? "" : `background:${TONES[s % TONES.length]};`}--r:${(s % 40) - 20}deg;transform:translate(-50%,-50%) rotate(var(--r))"></i>`;
 }
 function stonesHTML() {
-  const mine = myStone();
-  const own = mine && STONES.find(st => st.x === mine.x && st.y === mine.y);
-  return STONES.filter(st => st !== own).map(st => stoneSpan(st, false)).join("") + (mine ? stoneSpan({ ...mine, from: own && own.from }, true) : "");
+  const mine = myStone(), own = mine && STONES.find(st => st.x === mine.x && st.y === mine.y);
+  const others = (HERE.room || []).filter(k => k !== MEDOT).slice(-60), at = k => { const h = hsh(k); return { x: .08 + (h % 997) / 997 * .84, y: .1 + ((h >>> 11) % 991) / 991 * .8, s: h % 1000 }; };
+  const left = STONES.filter(st => st !== own).map(st => stoneSpan(st, "")).join("");
+  return left + others.map(k => stoneSpan({ ...at(k), nod: others.length === 1 ? k : "" }, "now")).join("") + stoneSpan(mine ? { ...mine, from: own && own.from } : at(MEDOT), "mine");
 }
+let rugWas = "";
 function paintRug() {
-  const rug = $("#rug"), say = $("#rugSay"); if (!rug) return;
-  rug.innerHTML = stonesHTML();
-  const n = Math.max(STONES.length, myStone() ? 1 : 0);
-  const places = new Set(STONES.map(st => st.from).filter(Boolean)).size;
-  const count = !n ? "no one has sat here yet today" : (n < 60 ? word(n) : n) + (n === 1 ? " person has" : " people have") + " sat in the room today" + (places > 1 ? ", from " + (places < 60 ? word(places) : places) + " places" : "");
-  say.textContent = (myStone() ? "yours is the orange one · " : "press the rug to leave a stone (it carries the city you're in) · ") + count;
+  const box = $("#rugStones"), say = $("#rugSay"); if (!box) { rugWas = ""; return; }
+  const html = stonesHTML(); if (html !== rugWas || !box.children.length) { rugWas = html; box.innerHTML = html; }
+  const now = (HERE.room || []).filter(k => k !== MEDOT).length + 1, n = STONES.length, places = new Set(STONES.map(st => st.from).filter(Boolean)).size, num = x => x < 60 ? word(x) : x;
+  const line = [hereSays(now, "room")]; if (now === 2) line.push("press their stone to nod"); else
+  if (!myStone()) line.push("press the rug to leave a stone for the day");
+  else if (n > 1) line.push(num(n) + " stones left today" + (places > 1 ? ", from " + num(places) + " places" : ""));
+  else line.push("your stone stays here all day");
+  const t = line.join("<br>"); if (say.innerHTML !== t) say.innerHTML = t;
 }
 async function leaveStone(x, y) {
   if (myStone()) return;
@@ -238,8 +247,10 @@ async function leaveStone(x, y) {
 }
 document.addEventListener("click", e => {
   const rug = e.target.closest("#rug"); if (!rug) return;
-  const r = rug.getBoundingClientRect();
-  leaveStone(Math.min(.97, Math.max(.03, (e.clientX - r.left) / r.width)), Math.min(.85, Math.max(.15, (e.clientY - r.top) / r.height)));
+  const nod = e.target.closest("[data-nod]");
+  if (nod) { checkIn("room", false, nod.dataset.nod); const me = $("#rug .stone.mine"); if (me) { me.classList.remove("sent"); void me.offsetWidth; me.classList.add("sent"); } return; }
+  const r = rug.getBoundingClientRect(), y = Math.min(.92, Math.max(.08, ((e.clientY - r.top) / r.height * 100 - 10) / 76));
+  leaveStone(Math.min(.95, Math.max(.05, .5 + ((e.clientX - r.left) / r.width - .5) / rugWide(y))), y);
 });
 document.addEventListener("keydown", e => { if (e.target.id === "rug" && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); leaveStone(.1 + Math.random() * .8, .25 + Math.random() * .5); } });
 
@@ -268,6 +279,7 @@ function hereSays(n, room) {
   return (room === "members" ? "a full members' room" : "the room's full tonight") + " \u00b7 " + n + " listening";
 }
 function paintHere() {
+  if (route === "room") { paintRug(); if (NODS.length) { NODS = []; const o = $("#rug [data-nod]"); if (o) { o.classList.add("nod"); setTimeout(() => o.classList.remove("nod"), 2600); } } return; } // on the home page everyone sits on the rug
   const box = $("#here"); if (!box) return;
   const room = route === "members" ? "members" : "room";
   const others = (HERE[room] || []).filter(k => k !== MEDOT).slice(-60), n = others.length + 1, ids = [MEDOT, ...others];

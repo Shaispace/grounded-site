@@ -48,6 +48,10 @@ document.addEventListener("click", e => {
     if (MIXNOW && MIXNOW.mix === m && mixWidget) mixWidget.seek(at); else playMix(m, at, false); return; }
   const mtag = e.target.closest("[data-mixtag]");
   if (mtag) { e.preventDefault(); const f = $("#mfind"); if (f) { f.value = mtag.dataset.mixtag; findMixes(f.value); f.scrollIntoView({ block: "center", behavior: "smooth" }); } else location.hash = "#look-" + encodeURIComponent(mtag.dataset.mixtag); return; }
+  const look = e.target.closest("[data-look]");
+  if (look) { e.preventDefault(); const f = $("#mfind"); if (f) { f.value = look.dataset.look; findMixes(f.value); f.scrollIntoView({ block: "center", behavior: "smooth" }); } else location.hash = "#look-" + encodeURIComponent(look.dataset.look); return; }
+  const vw = e.target.closest("[data-mixview]");
+  if (vw) { e.preventDefault(); mixView = vw.dataset.mixview; try { localStorage.setItem("grounded-view", mixView); } catch (_) {} go(true); return; }
   const mk = e.target.closest("[data-mixkind]");
   if (mk) { e.preventDefault(); mixKind = mk.dataset.mixkind; mixLimit = 20; go(true); return; }
   const mo = e.target.closest("[data-mopen]");
@@ -55,7 +59,7 @@ document.addEventListener("click", e => {
   if (e.target.closest("[data-bysound]")) { e.preventDefault(); bySound = !bySound; $(".filters").classList.toggle("by", bySound); return; }
   if (e.target.closest("[data-whatmixes]")) { e.preventDefault(); openPop("for members", `<p>Listening sessions recorded in the room at Shai, and mixes our guests made for us. Members can play all of them, with every tracklist. It's one of the ways we keep the doors open.</p>`, true); return; }
   if (e.target.closest("[data-mixmore]")) { e.preventDefault(); mixLimit += 20; const shown = mixShown(), list = $("#mixList");
-    list.insertAdjacentHTML("beforeend", shown.slice(mixLimit - 20, mixLimit).map(m => mixRow(m)).join("")); $("#mixMore").innerHTML = mixMoreHTML(shown.length); return; }
+    list.insertAdjacentHTML("beforeend", shown.slice(mixLimit - 20, mixLimit).map(m => mixItem(m)).join("")); $("#mixMore").innerHTML = mixMoreHTML(shown.length); return; }
   const ms = e.target.closest("[data-mixsound]");
   if (ms) { e.preventDefault(); mixSound = mixSound === ms.dataset.mixsound ? "" : ms.dataset.mixsound; mixLimit = 20; go(true); return; }
   if (e.target.closest("#mixClose")) { e.preventDefault(); stopMix(); return; }
@@ -86,17 +90,18 @@ $("#barBtn").addEventListener("click", e => {
 
 /* ---------- every second: move the room on ---------- */
 function paintBar() {
+  $("#barBtn").hidden = route === "room" && !playing && !MIXNOW; // on the home page the big circle is the one way to start
   if (MIXNOW) {
     const nx = MIXNOW.room ? (mixSlotsAfter(Date.now(), 1)[0] || {}).mix : null;
     const fromRoom = MIXNOW.via === "room", rn = fromRoom ? (slotsAfter(Date.now(), 1)[0] || {}).set : null;
-    $("#barState").innerHTML = '<i class="dot"></i>' + (MIXNOW.room ? "members" : "listening"); $("#barNow").textContent = MIXNOW.mix.title;
+    $("#barState").innerHTML = (MIXNOW.room || MIXNOW.via === "room" ? '<i class="dot"></i>' : "") + (MIXNOW.room ? "members" : "listening"); $("#barNow").textContent = MIXNOW.mix.title;
     $("#barNext").textContent = nx ? "next, " + (nx.who || nx.title) : rn ? "next, " + rn.artist : ""; $("#barBtn").textContent = MIXNOW.paused ? "listen" : "pause";
     return;
   }
   const r = roomAt(Date.now()), own = playing && current && !current.room;
   const s = playing && current ? current.set : r.set; // in the room, what you're hearing can end a little before or after the clock says
-  $("#barState").innerHTML = playing ? '<i class="dot"></i>listening' : '<i class="dot onair"></i>';
-  $("#barNow").textContent = s.artist + ", Grounded (" + s.n + ")";
+  $("#barState").innerHTML = playing ? (own ? "" : '<i class="dot"></i>') + "listening" : '<i class="dot onair"></i>';
+  $("#barNow").innerHTML = "<i>" + esc(s.artist) + "</i>, Grounded " + esc(s.n);
   const line = [r.set, ...slotsAfter(r.at, 2).map(x => x.set)], next = line[own ? 1 : line.indexOf(s) + 1];
   $("#barNext").textContent = next ? "next, " + next.artist : "";
   if (own && current.mroom) { const nm = (mixSlotsAfter(Date.now(), 1)[0] || {}).mix; $("#barState").innerHTML = '<i class="dot"></i>members'; $("#barNext").textContent = nm ? "next, " + roomName(nm) : ""; }
@@ -104,6 +109,7 @@ function paintBar() {
 }
 let roomKey = "";
 const BIGPLAY = '<svg class="bigplay" width="46" height="52" viewBox="0 0 16 18" aria-hidden="true"><path d="M1.57 5.1C1.6 4.76 1.62 4.23 1.69 3.88C1.76 3.54 1.87 3.26 2 3.03C2.13 2.81 2.28 2.66 2.47 2.55C2.66 2.44 2.87 2.39 3.12 2.39C3.38 2.39 3.67 2.43 4 2.55C4.33 2.66 4.82 2.91 5.11 3.05C5.4 3.19 5.54 3.28 5.76 3.39C5.97 3.51 6.19 3.62 6.4 3.73C6.62 3.85 6.83 3.96 7.05 4.08C7.26 4.19 7.48 4.31 7.69 4.42C7.91 4.54 8.12 4.66 8.33 4.78C8.54 4.91 8.75 5.03 8.96 5.16C9.16 5.29 9.37 5.42 9.58 5.55C9.78 5.68 9.99 5.81 10.19 5.95C10.39 6.08 10.6 6.22 10.8 6.35C11.01 6.48 11.12 6.54 11.42 6.74C11.71 6.94 12.25 7.28 12.56 7.54C12.87 7.81 13.09 8.06 13.25 8.33C13.41 8.59 13.5 8.84 13.51 9.11C13.52 9.38 13.46 9.65 13.32 9.93C13.18 10.21 12.95 10.49 12.65 10.77C12.35 11.05 11.8 11.4 11.5 11.6C11.21 11.8 11.08 11.84 10.87 11.96C10.66 12.07 10.44 12.19 10.23 12.3C10.02 12.41 9.8 12.52 9.59 12.64C9.37 12.75 9.16 12.86 8.95 12.98C8.74 13.1 8.53 13.22 8.32 13.34C8.11 13.47 7.91 13.6 7.7 13.73C7.5 13.86 7.3 13.99 7.1 14.13C6.9 14.27 6.7 14.41 6.5 14.54C6.3 14.68 6.1 14.82 5.9 14.95C5.7 15.08 5.57 15.19 5.29 15.35C5.01 15.5 4.55 15.75 4.22 15.86C3.89 15.97 3.59 16.03 3.32 16.02C3.06 16.01 2.82 15.93 2.63 15.8C2.44 15.68 2.3 15.5 2.19 15.27C2.07 15.05 1.99 14.78 1.94 14.45C1.88 14.12 1.86 13.62 1.85 13.29C1.83 12.96 1.84 12.75 1.83 12.48C1.82 12.21 1.8 11.93 1.78 11.66C1.76 11.39 1.74 11.11 1.71 10.84C1.69 10.57 1.66 10.29 1.64 10.02C1.62 9.75 1.59 9.47 1.57 9.2C1.56 8.93 1.54 8.66 1.53 8.38C1.52 8.11 1.51 7.84 1.51 7.56C1.51 7.29 1.51 7.01 1.52 6.74C1.52 6.47 1.53 6.19 1.54 5.92C1.55 5.65 1.55 5.44 1.57 5.1Z" fill="currentColor"/></svg>';
+const onAirSlot = () => { const p = $("#joinLive"); if (!p) return; const r = roomAt(Date.now()), on = +p.dataset.i === r.i; p.hidden = !on; if (on) p.querySelector("span").textContent = "join live, " + Math.floor(r.off / 60) + " min in"; };
 const ringSay = () => stillFrom ? "listening" : BIGPLAY;
 function tick() {
   if (!SETS.length) return;
@@ -115,7 +121,7 @@ function tick() {
     const t = player.getCurrentTime() || 0; $("#done").style.width = (t / current.set.secs * 100).toFixed(2) + "%";
     if (t > 60 && Math.floor(t) % 10 === 0) { MINE.pos[current.set.id] = Math.floor(t); saveMine(); } // so you can carry on later
   }
-  paintBar();
+  paintBar(); onAirSlot();
   if (route === "members") { // the members' room moves on like the room itself
     const mr = mixRoomAt(Date.now()), inRoom = inMroom();
     if (mr) {
@@ -185,7 +191,7 @@ const ACTS = [["[data-tease]", "what's this song"], ["[data-glimpse]", "members'
   ["#popJoin,a[data-window]", "become a member"], ["[data-mixroom]", "members' room"], ["#ring,[data-room]", "listen to the room"], ["[data-play]", "play a session"], ["[data-mix]", "play a mix"],
   ["[data-event]", "event card"], ["[data-keep]", "save"], ["[data-sendnow],[data-copylink]", "send a crate"], ["[data-playcrate]", "play a crate"], ["[data-into]", "add to a crate"], ["[data-theatre]", "watch bigger"], ["#mixPill", "mix pill"], ["#barBtn", "playbar"],
   [".pick .links a,.strip a", "the shelf"], ["a[href*='tickettailor']", "tickets"], ["a[href*='chat.whatsapp']", "join the circle"], ["#rug", "leave a stone"], ["[data-mixtag]", "genre tag"],
-  ["[data-mixkind],[data-mixsound]", "filter"]];
+  ["[data-mixkind],[data-mixsound],[data-mixview]", "filter"], ["[data-look]", "suggestion"]];
 document.addEventListener("click", e => { for (const [sel, a] of ACTS) if (e.target.closest(sel)) { note("act", { a }); return; } }, true);
 document.addEventListener("submit", e => { if (e.target.id === "noteForm") note("act", { a: "leave a note" }); if (e.target.id === "newCrate") note("act", { a: "make a crate" }); }, true);
 document.addEventListener("change", e => { if (e.target.id === "mfind") { const q = e.target.value.trim(); if (q.length > 1) note("find", { q }); } }, true); // what people look for

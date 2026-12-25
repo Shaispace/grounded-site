@@ -2,6 +2,7 @@
 /* ---------- tracklists: one word on each set page; members see the tracks, everyone else a note about membership ---------- */
 // which of our sets a Patreon post means: by number, and by the first word of the artist's name when two share a number
 function setFor(n, who) {
+  if (n === "054" && /^moses/i.test(who || "")) n = "057"; // Moses Day is 057; the Patreon tracklist was first titled 054
   const c = SETS.filter(x => x.n === n);
   return c.length < 2 ? c[0] || null : c.find(x => who && slug(x.artist).startsWith(who)) || null;
 }
@@ -66,9 +67,17 @@ const mixRow = (m, crate) => { // crate: the crate this row sits in, on the save
   const inC = crate ? ` data-crate="${esc(crate)}"` : "";
   const tl = set ? (tracksFor(set) ? `<button class="btn" data-tracklist="${i}">tracklist</button>` : "") : (m.count ? `<button class="btn" data-mixtl="${esc(m.id)}">tracklist</button>` : "");
   return `<div class="mix c${on ? " on" : ""}${open ? " open" : ""}" data-row="${esc((crate || "") + ":" + id)}"><button class="mplay${can ? " pb" : " out"}" ${set ? `data-play="${i}"` : `data-mix="${esc(m.id)}"`}${inC} aria-label="${on ? "Pause" : can ? "Play" : "Open on Patreon:"} ${esc(name)}">${on ? PAUSEICON : can ? PLAYICON() : "(patreon)"}</button>`
-    + `<button class="mname" data-mopen aria-expanded="${open}"><span class="v">${esc(name)}</span><span class="m"> \u00b7 ${esc(mixLine(m))}</span></button><span class="mlen">${crate ? `<button class="btn mout" data-out="${esc(crate)}|${esc(id)}" aria-label="Take ${esc(name)} out of this crate">take out</button>` : ""}${m.secs ? Math.round(m.secs / 60) + " min" : ""}</span>`
+    + `<button class="mname" data-mopen aria-expanded="${open}"><span class="v">${esc(name)}</span><span class="m"> \u00b7 ${esc(mixLine(m))}</span>${rowSound(m) ? `<span class="snd">${esc(rowSound(m))}</span>` : ""}</button><span class="mlen">${crate ? `<button class="btn mout" data-out="${esc(crate)}|${esc(id)}" aria-label="Take ${esc(name)} out of this crate">take out</button>` : ""}${m.secs ? Math.round(m.secs / 60) + " min" : ""}</span>`
     + `<div class="mx"><span class="mtags">${m.date ? `<span>${esc(fmtDate(m.date))}</span>` : ""}${genres.map(g => `<button data-mixtag="${esc(g)}">${esc(g)}</button>`).join("")}</span><span class="macts">${ME.member ? saveButtons(id) : ""}${tl}${set ? `<a class="btn" href="${setHref(i)}">session page</a>` : ""}</span></div></div>`;
 };
+const rowSound = m => (m.set ? String(m.about || "") : (m.genres || []).slice(0, 3).join(", ")).toLowerCase();
+/* the same list as pictures: a wall of faces */
+let mixView = "list"; try { if (localStorage.getItem("grounded-view") === "pictures") mixView = "pictures"; } catch (_) {}
+function wallTile(m, note) {
+  const i = m.set ? SETS.indexOf(m.set) : -1, name = m.set ? m.set.artist : rowName(m), pic = m.set ? thumb(m.set.id) : m.picture;
+  return `<${m.set ? `a href="${setHref(i)}"` : `button data-mix="${esc(m.id)}"`} class="face">${pic ? `<img src="${esc(pic)}" alt="" loading="lazy">` : `<span class="noface"></span>`}<span class="fname">${esc(name)}</span><span class="mute">${esc(note || rowSound(m) || mixLine(m))}</span></${m.set ? "a" : "button"}>`;
+}
+const mixItem = m => mixView === "pictures" ? wallTile(m) : mixRow(m);
 let mixLimit = 20; // twenty at a time, then "show more"
 const mixMoreHTML = n => n > mixLimit ? `<button class="btn" data-mixmore>show more</button><span class="m">${mixLimit} of ${n}</span>` : "";
 function showMixTracklist(m) { // members see every track, and pressing a time plays the mix from there
@@ -300,14 +309,54 @@ function roomTrackHTML(r) { // the song playing now in the room: its name for Li
 }
 const inMroom = () => !!((MIXNOW && MIXNOW.room) || (playing && current && current.mroom));
 const mroomPos = r => MIXNOW && MIXNOW.room ? MIXNOW.pos : playing && current && current.mroom && player && player.getCurrentTime ? player.getCurrentTime() || 0 : r ? r.off : 0;
+/* a few words for each sound: how it feels, what's in it, and three people whose music you'll find there */
+const SOUNDSAY = {
+  "drift": ["Slow, spacious music for doing very little. Ambient, harp, deep listening and long, quiet jazz.", ["Alice Coltrane", "Nala Sinephro", "Laraaji"]],
+  "soul-jazz": ["Warm, human and close. The heart of what we share. Soul, gospel, R&B and jazz in most of its forms.", ["D'Angelo", "Erykah Badu", "Lauryn Hill"]],
+  "lift": ["For when you want to move, or the room needs waking up. House, highlife, afrobeat, broken beat and hip hop.", ["Moodymann", "Kaytranada", "Larry Heard"]],
+  "rooted": ["Music that carries a place with it. Brazil, Ethiopia, Nigeria, the desert blues, and folk from all over.", ["Mulatu Astatke", "Tinariwen", "Fela Kuti"]],
+  "experimental": ["For when you want to be surprised. Dub, free jazz, spoken word, and things that don't sit neatly anywhere.", ["Klein", "Dean Blunt", "Sun Ra"]]
+};
+const listed = l => l.length < 2 ? l.join("") : l.slice(0, -1).join(", ") + " and " + l[l.length - 1];
+const lookBtn = a => `<button class="look" data-look="${esc(a)}">${esc(a)}</button>`;
+const soundSay = () => { const s = SOUNDSAY[mixSound]; return s ? `<div class="sound-say"><p>${esc(s[0])}</p><p class="mute">Good if you love ${listed(s[1].map(lookBtn))}.</p></div>` : ""; };
+/* the search box suggests one thing at a time; pressing return on an empty box looks for it */
+const TRY = ["a slow morning", "spiritual jazz", "desert blues", "Cleo Sol", "a late night", "gospel", "Alice Coltrane", "D'Angelo"];
+let tryAt = Math.floor(Math.random() * TRY.length);
+setInterval(() => { const f = $("#mfind"); if (!f || f.value || document.hidden || document.activeElement === f || matchMedia("(prefers-reduced-motion: reduce)").matches) return; tryAt = (tryAt + 1) % TRY.length; f.placeholder = TRY[tryAt]; }, 4000);
+/* "a slow morning", "late night": a time of day, answered from the parts of the day each session suits */
+const TIMES = [[/^(waking up|early morning|an? early start)$/, "waking"], [/^(an? )?(slow |sunday )?morning$/, "morning"], [/^(an? )?(slow |sunday )?afternoon$/, "afternoon"], [/^(an? |the )?(early )?evening$/, "golden"], [/^(an? )?late night$|^night$/, "late"], [/^(the )?small hours$/, "night"]];
+const timeOf = q => (TIMES.find(([re]) => re.test(norm(q))) || [])[1];
+/* you might also like: whoever turns up most often in the tracklists of the sessions just found */
+function alsoLike(q, rows) {
+  const found = new Set(rows.map(m => m.set).filter(Boolean)), nq = norm(q), out = [];
+  if (!found.size) return "";
+  Object.entries(TRACKS.artists || {}).forEach(([a, refs]) => {
+    if (/ ft\.?\b| feat|&|\/|,| x /i.test(a) || norm(a).includes(nq) || nq.includes(norm(a))) return;
+    const inn = new Set(refs.map(r => setFor(...String(r).split("|"))).filter(Boolean)), k = [...inn].filter(s => found.has(s)).length;
+    if (k && inn.size > 1) out.push([a, k, inn.size]);
+  });
+  const l = out.sort((a, b) => b[1] - a[1] || b[2] - a[2] || a[0].localeCompare(b[0])).slice(0, 3).map(x => x[0]);
+  return l.length > 1 ? `<p class="also">You might also like ${listed(l.map(lookBtn))}.</p>` : "";
+}
 let bySound = false, mfindTimer = null, mfindSeq = 0;
+const MOMENT = { waking: "an early start", morning: "a slow morning", afternoon: "a slow afternoon", golden: "this evening", late: "a late night", night: "the small hours" };
+function nothingFor() { // never a dead end: three sessions that suit this time of day (London time, like the room)
+  const h = +new Date().toLocaleString("en-GB", { timeZone: "Europe/London", hour: "2-digit", hour12: false }) % 24, away = p => Math.min(Math.abs(PARTS[p] - h), 24 - Math.abs(PARTS[p] - h));
+  const part = Object.keys(PARTS).sort((a, b) => away(a) - away(b))[0], some = allItems().filter(m => m.set && partsOf(m.set).includes(part)), from = new Date().getDate() * 3;
+  const three = some.length > 3 ? [0, 1, 2].map(k => some[(from + k) % some.length]) : some;
+  return `<p class="empty">Nothing by that name. Try one of these for ${MOMENT[part]}.</p>` + three.map(m => mixItem(m)).join("");
+}
+const meant0 = (q, fixed) => fixed || q;
 function findMixes(q) { // one search across artists, tracklists, genres and sounds, within whichever filter is on
   q = q.trim();
   const list = $("#mixList"), say = $("#mixSay"), more = $("#mixMore"), rest = $("#mixRest"); if (!list) return;
   const shown = mixShown(); mixQ = q;
   clearTimeout(mfindTimer); const mine = ++mfindSeq;
-  if (!q) { list.innerHTML = shown.slice(0, mixLimit).map(m => mixRow(m)).join("") || `<p class="empty">nothing here yet</p>`; more.innerHTML = mixMoreHTML(shown.length); say.textContent = ""; if (rest) rest.textContent = restLine(); return; }
+  if (!q) { list.innerHTML = shown.slice(0, mixLimit).map(m => mixItem(m)).join("") || `<p class="empty">nothing here yet</p>`; more.innerHTML = mixMoreHTML(shown.length); say.textContent = ""; if (rest) rest.textContent = restLine(); return; }
   more.innerHTML = ""; // a search shows every match
+  const time = timeOf(q);
+  if (time) { const rows = shown.filter(m => mixParts(m).includes(time)); list.innerHTML = rows.map(m => mixItem(m)).join("") || nothingFor(); say.textContent = rows.length + " for " + MOMENT[time]; if (rest) rest.textContent = restLine(); return; }
   const sd = new Map(setDocs().map(d => [d.s, d.words])), sounds = m => SOUNDS.filter(x => !x.newest && (m.set ? inSound(m.set, x) : inMixSound(m, x))).map(x => x.name).join(" ");
   const { hits, fixed } = fuzzy(q, shown.map(m => ({ m, words: new Set([...(m.set ? sd.get(m.set) || [] : []),
     ...norm([m.title, m.kind, m.about, sounds(m), ...(m.genres || []), ...(m.artists || []), ...(m.tracks || []).map(t => t.a + " " + t.s)].join(" ")).split(" ").filter(Boolean)]) })));
@@ -315,10 +364,10 @@ function findMixes(q) { // one search across artists, tracklists, genres and sou
   const paint = (films = [], ids = [], fixedThere = null) => { // what the full tracklists on the server found joins what's found here
     const there = shown.filter(m => !local.includes(m) && (m.set ? films.includes(m.set) : ids.includes(m.id)));
     const rows = shown.filter(m => local.includes(m) || there.includes(m)), hidden = ME.member ? 0 : MIXES.filter(m => !m.free && ids.includes(m.id)).length;
-    list.innerHTML = rows.length ? rows.map(m => mixRow(m)).join("") : `<p class="empty">nothing for \u201c${esc(q)}\u201d yet</p>`;
+    list.innerHTML = rows.length ? rows.map(m => mixItem(m)).join("") + alsoLike(meant0(q, fixed || fixedThere), rows) : nothingFor();
     const meant = fixed || fixedThere;
     say.textContent = rows.length + " found" + (meant ? " \u00b7 showing \u201c" + meant + "\u201d" : "");
-    if (rest) rest.textContent = hidden ? "and " + hidden + " more in the mixes for members" : restLine();
+    if (rest) rest.textContent = hidden ? "It's in the members' mixes too." : restLine();
   };
   paint();
   mfindTimer = setTimeout(async () => {
@@ -327,4 +376,4 @@ function findMixes(q) { // one search across artists, tracklists, genres and sou
     if (mine === mfindSeq && $("#mixList")) paint((f.tracks || []).map(t => setFor(t.n, t.who)).filter(Boolean), x.ids || [], f.fixed || x.fixed || null);
   }, 350);
 }
-const restLine = () => { const n = MIXES.filter(m => !m.free).length; return n ? "and " + n + " mixes for members" : ""; };
+const restLine = () => { const n = MIXES.filter(m => !m.free).length; return n ? "And for members, listening sessions from Shai Space and guest mixes." : ""; };

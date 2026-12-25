@@ -6,7 +6,7 @@ function upNext(r, n = 4) { // the next few sets and when they start, in the lis
 }
 const todayCaps = () => new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }).toUpperCase().replace(/^(\d+) (\w+) (\d+)$/, "$2 $1, $3");
 const ringSVG = () => `<svg viewBox="0 0 440 440" aria-hidden="true"><g class="turn"><path d="M352.1 44.3C354.8 46.8 363.2 53.7 368.4 58.7C373.7 63.7 378.8 68.8 383.5 74.3C388.3 79.7 392.9 85.3 397.1 91.1C401.4 97 405.3 103 409 109.3C412.6 115.5 415.9 121.9 418.9 128.5C421.9 135.1 424.6 141.8 426.9 148.6C429.2 155.5 431.1 162.4 432.7 169.5C434.3 176.5 435.6 183.6 436.5 190.7C437.3 197.9 437.9 205.1 438.1 212.3C438.2 219.5 438.1 226.7 437.5 233.8C437 241 436.2 248.2 435 255.2C433.8 262.3 432.2 269.4 430.4 276.3C428.5 283.2 426.3 290.1 423.8 296.8C421.3 303.6 418.5 310.2 415.4 316.7C412.3 323.1 408.8 329.5 405.1 335.6C401.4 341.8 397.3 347.8 393 353.5C388.7 359.3 384 364.8 379.2 370.1C374.3 375.4 369.1 380.5 363.7 385.3C358.3 390 352.6 394.6 346.7 398.7C340.9 402.9 334.7 406.8 328.5 410.4C322.2 414 315.7 417.2 309.1 420.1C302.5 423 295.7 425.6 288.9 427.8C282 430 275 431.9 268 433.5C260.9 435 253.8 436.2 246.6 437C239.5 437.9 232.3 438.4 225.1 438.5C217.9 438.7 210.6 438.4 203.4 437.9C196.3 437.3 189.1 436.4 182 435.2C174.9 434 167.8 432.4 160.9 430.4C154 428.5 147.1 426.2 140.4 423.6C133.7 421 127 418.1 120.6 414.9C114.2 411.6 107.9 408 101.8 404.1C95.8 400.3 89.8 396.1 84.2 391.6C78.6 387.1 73.1 382.3 68 377.3C62.8 372.3 57.9 367 53.3 361.4C48.7 355.9 44.3 350.1 40.3 344.1C36.3 338.2 32.6 331.9 29.3 325.6C25.9 319.3 22.8 312.7 20.1 306.1C17.4 299.5 15 292.7 13 285.8C10.9 279 9.2 272 7.8 265C6.4 258 5.4 250.9 4.7 243.8C3.9 236.7 3.5 229.5 3.5 222.4C3.4 215.2 3.7 208.1 4.3 200.9C4.9 193.8 5.8 186.7 7.1 179.7C8.3 172.7 9.9 165.7 11.8 158.8C13.8 151.9 16 145.1 18.6 138.4C21.2 131.8 24.2 125.2 27.4 118.8C30.7 112.4 34.3 106.2 38.2 100.2C42.1 94.1 46.3 88.3 50.8 82.7C55.3 77.1 60.1 71.7 65.1 66.6C70.2 61.5 75.5 56.6 81 52C86.6 47.5 92.4 43.2 98.3 39.2C104.3 35.2 110.5 31.5 116.9 28.2C123.2 24.8 129.7 21.8 136.4 19.1C143 16.3 149.8 14 156.7 11.9C163.5 9.9 170.5 8.2 177.6 6.8C184.6 5.4 191.7 4.4 198.8 3.7C206 3.1 213.1 2.8 220.3 2.8C227.4 2.8 234.6 3.1 241.8 3.8C248.9 4.5 256 5.6 263 6.9C270 8.3 277 10.1 283.9 12.1C290.7 14.2 297.5 16.6 304.1 19.4C310.7 22.1 317.2 25.3 323.5 28.7C329.8 32.1 338.8 38.1 341.9 39.9C345 41.7 345.2 41.4 342.2 39.4C339.2 37.5 330.1 31.6 323.8 28.2C317.5 24.7 311 21.6 304.4 18.8C297.8 16 291 13.5 284.1 11.3C277.3 9.2 270.3 7.4 263.2 5.9C256.2 4.5 249 3.4 241.9 2.6C234.7 1.9 227.5 1.5 220.3 1.5C213.1 1.4 205.9 1.8 198.7 2.5C191.5 3.1 184.4 4.2 177.3 5.5C170.2 6.9 163.2 8.6 156.3 10.7C149.4 12.7 142.5 15.1 135.9 17.8C129.2 20.5 122.6 23.6 116.2 26.9C109.8 30.3 103.6 34 97.5 38C91.5 42 85.7 46.3 80.1 50.9C74.5 55.5 69.2 60.4 64.1 65.6C59 70.7 54.2 76.1 49.7 81.8C45.1 87.4 40.9 93.3 37 99.4C33.1 105.4 29.5 111.7 26.2 118.2C22.9 124.6 19.9 131.2 17.3 137.9C14.7 144.6 12.4 151.5 10.4 158.4C8.5 165.3 6.8 172.4 5.5 179.4C4.2 186.5 3.3 193.7 2.6 200.8C2 208 1.7 215.2 1.8 222.4C1.8 229.6 2.2 236.8 2.9 243.9C3.6 251.1 4.7 258.2 6.1 265.3C7.4 272.4 9.2 279.4 11.2 286.3C13.3 293.2 15.7 300.1 18.5 306.8C21.2 313.5 24.3 320.1 27.7 326.5C31.1 332.8 34.8 339.1 38.8 345.1C42.8 351.2 47.2 357 51.8 362.6C56.5 368.2 61.4 373.6 66.6 378.7C71.8 383.8 77.3 388.6 83 393.1C88.7 397.6 94.7 401.9 100.8 405.7C106.9 409.6 113.3 413.2 119.8 416.5C126.3 419.8 133 422.7 139.8 425.3C146.5 427.9 153.5 430.1 160.5 432.1C167.5 434 174.6 435.6 181.7 436.8C188.9 438.1 196.1 439 203.3 439.5C210.5 440.1 217.8 440.3 225.1 440.2C232.3 440.1 239.6 439.6 246.8 438.8C254 438 261.3 436.8 268.4 435.3C275.5 433.8 282.5 431.9 289.5 429.7C296.4 427.4 303.2 424.8 309.9 421.9C316.6 419 323.1 415.7 329.4 412.1C335.8 408.5 342 404.6 347.9 400.4C353.8 396.2 359.6 391.6 365 386.8C370.5 382 375.8 376.9 380.7 371.6C385.7 366.2 390.4 360.6 394.8 354.8C399.2 349.1 403.3 343 407.1 336.8C410.9 330.6 414.4 324.2 417.5 317.7C420.7 311.2 423.5 304.5 426.1 297.7C428.6 290.9 430.8 283.9 432.6 276.9C434.5 269.9 436 262.8 437.2 255.6C438.4 248.5 439.2 241.2 439.7 234C440.2 226.8 440.3 219.5 440.1 212.2C440 205 439.4 197.7 438.5 190.5C437.6 183.3 436.4 176.1 434.8 169C433.2 161.9 431.2 154.8 428.9 147.9C426.7 141 424 134.2 421 127.6C418 120.9 414.7 114.4 411 108.1C407.4 101.8 403.4 95.6 399.1 89.7C394.8 83.8 390.2 78.1 385.4 72.6C380.5 67.2 375.3 62 369.9 57.1C364.4 52.3 355.6 45.8 352.7 43.7C349.7 41.5 349.5 41.8 352.1 44.3Z" fill="#141210"/><path id="arc" d="M352.4 44C356.1 47.2 367.6 56.2 374.5 63C381.5 69.8 388 77.2 393.9 84.8C399.9 92.5 405.4 100.7 410.2 109.1C415.1 117.5 419.4 126.3 423.1 135.3C426.7 144.2 429.8 153.6 432.2 162.9C434.7 172.3 436.4 181.9 437.6 191.5C438.8 201.1 439.3 210.9 439.2 220.6C439.1 230.2 438.3 239.9 437 249.5C435.6 259.1 433.7 268.6 431.1 277.9C428.6 287.2 425.5 296.5 421.8 305.4C418 314.3 413.7 323.1 408.9 331.5C404.1 339.8 398.7 348 392.8 355.7C386.9 363.3 380.4 370.7 373.5 377.5C366.6 384.3 359.2 390.7 351.4 396.6C343.7 402.4 335.4 407.7 326.9 412.4C318.4 417.1 309.5 421.2 300.5 424.7C291.5 428.2 282.1 431.1 272.7 433.4C263.3 435.6 253.6 437.2 244 438.2C234.3 439.2 224.6 439.6 214.9 439.3C205.2 439.1 195.5 438.2 186 436.7C176.4 435.2 166.9 433.1 157.6 430.4C148.3 427.7 139.1 424.3 130.2 420.4C121.4 416.5 112.7 412 104.5 406.9C96.2 401.8 88.2 396.2 80.7 390C73.2 383.9 66.1 377.1 59.6 370C53 362.9 46.9 355.2 41.4 347.3C35.9 339.4 30.9 331 26.5 322.3C22.2 313.7 18.4 304.8 15.2 295.7C12 286.6 9.5 277.2 7.5 267.8C5.5 258.4 4.1 248.8 3.3 239.3C2.6 229.7 2.4 220 2.8 210.5C3.2 200.9 4.3 191.3 5.9 181.8C7.5 172.4 9.7 162.9 12.6 153.8C15.4 144.6 18.8 135.5 22.8 126.8C26.8 118 31.4 109.4 36.6 101.3C41.8 93.2 47.5 85.3 53.7 78C60 70.6 66.8 63.6 73.9 57.2C81.1 50.8 88.8 44.8 96.8 39.4C104.8 34 113.2 29.1 121.9 24.8C130.5 20.6 139.5 16.9 148.6 13.8C157.7 10.7 167.1 8.2 176.5 6.3C186 4.5 195.6 3.2 205.2 2.6C214.8 2 224.5 2 234 2.6C243.6 3.2 253.3 4.5 262.7 6.3C272.1 8.2 281.5 10.7 290.6 13.9C299.6 17 308.6 20.7 317.2 25C325.8 29.3 337.9 37.2 342.1 39.7" pathLength="1376" fill="none" stroke="#141210" stroke-width="3" stroke-dasharray="0 1376"/><path id="ink" fill="#141210"/></g><circle id="calmArc" cx="220" cy="220" r="206" fill="none" stroke="#141210" stroke-width=".8" stroke-dasharray="0 1295" transform="rotate(-90 220 220)" opacity=".55"/></svg>`;
-const setTile = (s, i, note) => `<a class="set tile" href="${setHref(i)}" data-card="set:${i}"><img src="${thumb(s.id)}" alt="" loading="lazy"><span class="txt"><span class="t"><span class="n">(${esc(s.n)})</span><span class="cap">${esc(s.artist)}</span>${SEEN.has(s.id) ? '<i class="dot" title="you have been here"></i>' : ""}</span><span class="s">${note ? esc(note) : esc(s.sounds.toLowerCase())}</span></span></a>`;
+const setTile = (s, i, note) => `<a class="set tile" href="${setHref(i)}" data-card="set:${i}"><img src="${thumb(s.id)}" alt="" loading="lazy"><span class="txt"><span class="t"><span class="n">(${esc(s.n)})</span><span class="cap">${esc(s.artist)}</span>${SEEN.has(s.id) ? '<i class="been" title="you have been here"></i>' : ""}</span><span class="s">${note ? esc(note) : esc(s.sounds.toLowerCase())}</span></span></a>`;
 const fmtDay = iso => new Date(iso).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }).toUpperCase().replace(",", "");
 const fmtTime = iso => endPretty(new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })); // "19:00" -> "7pm"
 const upcoming = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return EVENTS.filter(e => new Date(e.start) >= d); };
@@ -15,26 +15,47 @@ const members = () => POSTS.filter(p => !p.public);
 const postRow = p => `<div class="lab ev"><span class="cap">${esc(p.kind)}${p.date ? " · " + esc(fmtDate(p.date)) : ""}</span><span class="v">${esc(p.title)}</span>${p.who && p.who.length ? `<span class="v m">with ${p.who.map(personLink).join(", ")}</span>` : ""}${p.excerpt ? `<span class="v m">${esc(p.excerpt)}</span>` : ""}<a class="v ${p.public ? "" : "lock"}" style="font-size:19px" href="${esc(p.url)}" target="_blank" rel="noopener">${p.public ? "(listen on patreon)" : "(for members — listen on patreon)"}</a></div>`;
 const personLink = n => PEOPLE.has(n) ? `<a href="#person-${slug(n)}" data-card="person:${esc(n)}">${esc(ALSO[n] || n)}</a>` : esc(n);
 
+const KEEPOPEN = () => `<div class="keepopen"><p class="kp-head">Keep the room open</p>
+<ul class="kp">${[["Every song, by name", "See what's playing, as it plays."], ["Every tracklist", "With timestamps, so you can find that one moment again."], ["More music from Shai Space", "Listening sessions from our events, and mixes our guests have made for us."]].map(([a, b]) => `<li><span>${a}. <span class="mute">${b}</span></span></li>`).join("")}</ul>
+<p>This is music we love, offered to anyone who wants to sit with it. Members are how we keep sharing it.</p><p class="kp-sign">Reuben and Sami</p>
+<p class="acts"><a class="btn" href="https://www.patreon.com/cw/ShaiSpace1" data-window>become a member</a><button class="btn" data-signin>sign in with patreon</button></p></div>`;
+/* one quiet line at the foot of the home page: the newest session and, for visitors in the UK, the next night at Shai */
+const NEARBY = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone === "Europe/London"; } catch (_) { return false; } })();
+function newsHTML() {
+  const s = SETS.filter(x => x.date).sort((a, b) => String(b.date).localeCompare(String(a.date)))[0], out = [];
+  if (s) out.push(`<span class="mute">${Date.now() - Date.parse(s.date) < 8 * 864e5 ? "New this week" : "The newest session"},</span> <a href="${setHref(SETS.indexOf(s))}"><i>${esc(s.artist)}</i></a>.`);
+  const e = NEARBY && EVENTS.filter(x => +new Date(x.start) > Date.now()).sort((a, b) => String(a.start).localeCompare(String(b.start)))[0];
+  if (e) { const d = new Date(e.start), soon = d - Date.now() < 6 * 864e5; out.push(`<span class="mute">In London ${soon ? "on " + d.toLocaleDateString("en-GB", { weekday: "long" }) : "on " + d.toLocaleDateString("en-GB", { day: "numeric", month: "long" })},</span> ${esc(e.title)}. <a class="btn" href="${esc(e.url)}">tickets</a>`); }
+  return out.length ? `<p class="news">${out.join(" ")}</p>` : "";
+}
+/* if you liked this: the sessions that share the most of its genres */
+function likeThis(s) {
+  const of = x => (TAGS[x.id] && TAGS[x.id].genres) || [], g = new Set(of(s));
+  return SETS.filter(x => x !== s && x.artist !== s.artist).map(x => ({ x, w: of(x).filter(v => g.has(v)) })).filter(o => o.w.length).sort((a, b) => b.w.length - a.w.length).slice(0, 3);
+}
+
 const views = {
   room() {
     const r = roomAt(Date.now());
     return { where: "the room (" + r.set.n + ")", html: `<section class="page room">
+<p class="first-line">Music passed from hand to hand, in a small room in Peckham, London.</p>
 <div class="left">
-<div class="lab"><span class="cap mute">on air now</span><span class="v name">${personLink(r.set.artist)}</span></div>
+<div class="lab"><span class="cap mute"><i class="dot onair"></i>live</span><span class="v name">${personLink(r.set.artist)}</span></div>
 <div class="lab" style="margin-left:clamp(20px,4vw,60px)"><span class="cap" id="rSounds">${esc(r.set.sounds)}</span><span class="line"><span id="rPos">${hms(r.off)}</span><i></i><span id="rLen">${hms(r.len)}</span></span><span class="v mtrack" id="rTrack">${roomTrackHTML(r)}</span></div>
-<figure class="room-film"><button class="stillbtn" data-room aria-label="Listen in to the room"><img class="still" data-slot="${r.set.id}" src="${thumb(r.set.id)}" alt="${esc(r.set.artist)} at the decks for Grounded"><span class="playring">${PLAYICON()}</span></button>
+<figure class="room-film"><button class="stillbtn" data-theatre="room" aria-label="Watch the film"><img class="still" data-slot="${r.set.id}" src="${thumb(r.set.id)}" alt="${esc(r.set.artist)} at the decks for Grounded"></button>
 <div class="acts"><button class="btn film" data-theatre="room">watch the film</button><a class="btn" href="${setHref(r.i)}">the session</a>${tracksFor(r.set) ? `<button class="btn" data-tracklist="${r.i}">tracklist</button>` : ""}<button class="btn" data-share="room">share</button></div></figure>
 </div>
 <div class="right">
 <a class="ring" id="ring" href="${yt(r.set.id, r.off)}" target="_blank" rel="noopener" aria-label="Listen in to the room">${ringSVG()}<span class="say" id="say">${ringSay()}</span><span class="calm" id="calm"></span></a>
+<div class="rug-wrap"><div class="rug" id="rug" role="button" tabindex="0" aria-label="Leave a stone on the rug">${rugSVG}<div id="rugStones">${stonesHTML()}</div></div><p class="rug-say extra" id="rugSay" aria-live="off"></p></div>
 </div>
 <div class="room-below">
 <div class="lab later"><span class="cap">later on</span>${upNext(r).map(u => `<a class="v" href="${setHref(u.i)}" data-card="set:${u.i}"><span class="t">${u.at}</span>${esc(u.set.artist)}</a>`).join("")}</div>
 ${glimpseHTML()}
-<div class="words"><p>Grounded is music filmed in a small room in Peckham, played all the way through, the way it was meant to be heard.</p><p>The room never closes. Whatever's playing now, everyone here is hearing it too.</p><p>Take your shoes off. Stay as long as you like.</p></div>
+<div class="words"><p>The room, our 24-hour broadcast, never closes. Whatever's playing now, everyone here is hearing it too.</p><p>Take your shoes off. Stay as long as you like.</p></div>
 </div>
-<div class="rug-wrap extra"><div class="rug-lab"><span class="cap">the rug</span><span id="rugSay" class="mute"></span></div><div class="rug" id="rug" role="button" tabindex="0" aria-label="Leave a stone on the rug">${stonesHTML()}</div></div>
 <p class="just"><button class="btn" data-just>${JUST ? "show the small things" : "just listen"}</button></p>
+${newsHTML()}
 </section>` };
   },
   sets() { // one list: every film and, for members, every mix
@@ -42,13 +63,15 @@ ${glimpseHTML()}
     const kinds = ME.member && MIXES.length ? [...new Set(["all", "grounded session", "listening session", "guest mix", ...MIXES.map(m => m.kind)])] : [];
     const name = k => k === "all" ? "all" : k.replace(/mix$/, "mixe") + "s";
     return { where: "sessions (" + total + ")", html: `<section class="page sessions">
-<label class="find big"><span class="cap">look for</span><input id="mfind" type="search" placeholder="${phone.matches ? "an artist, a track\u2026" : "an artist, a track, a genre, a sound\u2026"}" autocomplete="off"></label>
+<label class="find big"><span class="cap">look for</span><input id="mfind" type="search" placeholder="${esc(TRY[tryAt])}" autocomplete="off"></label>
 <div class="filters${bySound || mixSound ? " by" : ""}">
 ${kinds.length ? `<div class="kinds">${kinds.map(k => `<button data-mixkind="${esc(k)}"${k === mixKind ? " aria-current=true" : ""}>${esc(name(k))}</button>`).join("")}<button class="by-open" data-bysound>by sound</button></div>` : ""}
-<div class="sounds${kinds.length ? " tucks" : ""}"><span class="mute">by sound</span>${SOUNDS.map(x => `<button data-mixsound="${x.slug}"${x.slug === mixSound ? " aria-current=true" : ""}>${esc(x.name)}</button>`).join("")}</div>
-</div>
+<span class="cap by-head${kinds.length ? " tucks" : ""}">choose by sound</span>
+<div class="sounds${kinds.length ? " tucks" : ""}">${SOUNDS.map(x => `<button data-mixsound="${x.slug}"${x.slug === mixSound ? " aria-current=true" : ""}>${esc(x.name)}</button>`).join("")}</div>
+${soundSay()}</div>
+<div class="views" role="group" aria-label="Show as">${["list", "pictures"].map(v => `<button data-mixview="${v}" aria-pressed="${mixView === v}">${v}</button>`).join("")}</div>
 <p class="mute foot-note" id="mixSay" aria-live="polite"></p>
-<div class="mixes" id="mixList">${all.slice(0, mixLimit).map(m => mixRow(m)).join("") || `<p class="empty">nothing here yet</p>`}</div>
+<div class="mixes${mixView === "pictures" ? " wall" : ""}" id="mixList">${all.slice(0, mixLimit).map(m => mixItem(m)).join("") || `<p class="empty">nothing here yet</p>`}</div>
 <p class="mixmore" id="mixMore">${mixMoreHTML(all.length)}</p>
 ${!ME.member && restLine() ? `<p class="rest"><span id="mixRest">${restLine()}</span> <button class="btn" data-whatmixes>what's this</button></p>` : ""}
 </section>` };
@@ -70,8 +93,8 @@ ${pic ? `<figure class="room-film"><button class="stillbtn" data-mixroom aria-la
 </div>
 <div class="right">
 <a class="ring${inRoom ? "" : " resting"}" id="mring" href="#members" data-mixroom aria-label="Listen in to the members' room">${ringSVG().replace('id="arc"', 'id="marc"')}<span class="say" id="msay">${inRoom ? "listening" : BIGPLAY}</span></a>
-<div class="words"><p>Every session and mix we've recorded, playing day and night${ME.member ? ". Every member here hears the same thing." : ", for the people who keep Shai going."}</p>
-<p class="acts">${ME.member ? `<a class="btn" href="#sets">see all sessions</a><button class="btn quiet" data-signout>sign out</button>` : `<button class="btn" data-signin>sign in with patreon</button><a class="btn" href="https://www.patreon.com/cw/ShaiSpace1" data-window>become a member</a>`}</p></div>
+<div class="words">${ME.member ? `<p>Every session and mix we've recorded, playing day and night. Every member here hears the same thing.</p>
+<p class="acts"><a class="btn" href="#sets">see all sessions</a><button class="btn quiet" data-signout>sign out</button></p>` : KEEPOPEN()}</div>
 </div>` : `<div class="left"><p class="empty">${LIVE ? "(the members' room opens as soon as the first mixes are in)" : "(the members' room opens once the site is connected to Patreon)"}</p></div>`}
 </section>` };
   },
@@ -91,14 +114,15 @@ ${genres.length ? `<dt class="cap">tags</dt><dd class="tags">${genres.map(g => `
 ${tl && tl.count ? `<dt class="cap">tracks</dt><dd>${tl.count < 60 ? word(tl.count) : tl.count}</dd>` : ""}
 <dt class="cap">filmed</dt><dd>Shai Space, Peckham</dd>
 </dl>
-<div class="sp-acts"><a href="${yt(s.id)}" target="_blank" rel="noopener" data-play="${i}">(listen in)</a>${resume ? `<a href="${yt(s.id, resume)}" data-play="${i}" data-at="${resume}">(carry on from ${hms(resume)})</a>` : ""}${saveButtons(s.id)}<button data-share="${i}">(share)</button>${tracklistHTML(s, i)}</div>
+<div class="sp-acts"><a href="${yt(s.id)}" target="_blank" rel="noopener" data-play="${i}">(start from the beginning)</a><button class="btn" id="joinLive" data-room data-i="${i}" hidden><i class="dot onair"></i><span></span></button>${resume ? `<a href="${yt(s.id, resume)}" data-play="${i}" data-at="${resume}">(carry on from ${hms(resume)})</a>` : ""}${saveButtons(s.id)}<button data-share="${i}">(share)</button>${tracklistHTML(s, i)}</div>
 ${more.length ? `<div class="sp-more"><span class="cap">also from ${esc(s.artist)}</span>${more.map(x => `<a href="${setHref(SETS.indexOf(x))}" data-card="set:${SETS.indexOf(x)}">(${esc(x.n)}) ${esc(x.sounds.toLowerCase())}</a>`).join("")}</div>` : ""}
+${(l => l.length ? `<div class="sp-like"><span class="cap">if you liked this</span><div class="wall">${l.map(o => wallTile(setItem(o.x), "also " + o.w.slice(0, 2).join(" and "))).join("")}</div></div>` : "")(likeThis(s))}
 </section>` };
   },
   on() {
     const list = upcoming();
     return { where: "what's on", html: `<section class="page two">
-<div class="list">${(o => o ? `<div class="lab now-at-shai"><span class="cap"><i class="dot${o.live ? " onair" : ""}"></i>${o.live ? "on now at shai" : "next at shai"}</span><span class="v">${esc(o.e.title)}<span class="mute"> · ${o.live ? (o.e.end ? "until " + endPretty(o.e.end) : "tonight") : esc(fmtDay(o.e.start).toLowerCase()) + ", " + fmtTime(o.e.start)}</span></span></div>` : "")(onNow())}${list.length ? list.map((e, k) => `<div class="lab ev"><span class="cap">${k === 0 ? '<i class="dot"></i>' : ""}${fmtDay(e.start)}</span><span class="v" data-card="event:${EVENTS.indexOf(e)}" data-event="${EVENTS.indexOf(e)}">${esc(e.title)}</span><span class="v m">${esc(e.kind)}, ${esc(e.where)}${(e.who || e.with || []).length ? " · with " + (e.who || e.with).map(personLink).join(", ") : ""}</span><span class="v line" style="font-size:20px"><span>${fmtTime(e.start)}</span><i></i><span>${esc(e.end.replace(":00", "").replace(/^(\d+):?(\d*)$/, (m, h, mm) => (+h > 12 ? (+h - 12) + (mm ? "." + mm : "") + "pm" : +h + (mm ? "." + mm : "") + (+h < 12 ? "am" : "pm"))))}</span><a href="${esc(e.url)}" style="margin-left:18px">(tickets)</a></span></div>`).join("") : `<p class="empty">nothing listed just now</p>`}</div>
+<div class="list">${(o => o ? `<div class="lab now-at-shai"><span class="cap">${o.live ? '<i class="dot onair"></i>' : ""}${o.live ? "on now at shai" : "next at shai"}</span><span class="v">${esc(o.e.title)}<span class="mute"> · ${o.live ? (o.e.end ? "until " + endPretty(o.e.end) : "tonight") : esc(fmtDay(o.e.start).toLowerCase()) + ", " + fmtTime(o.e.start)}</span></span></div>` : "")(onNow())}${list.length ? list.map((e, k) => `<div class="lab ev"><span class="cap">${fmtDay(e.start)}</span><span class="v" data-card="event:${EVENTS.indexOf(e)}" data-event="${EVENTS.indexOf(e)}">${esc(e.title)}</span><span class="v m">${esc(e.kind)}, ${esc(e.where)}${(e.who || e.with || []).length ? " · with " + (e.who || e.with).map(personLink).join(", ") : ""}</span><span class="v line" style="font-size:20px"><span>${fmtTime(e.start)}</span><i></i><span>${esc(e.end.replace(":00", "").replace(/^(\d+):?(\d*)$/, (m, h, mm) => (+h > 12 ? (+h - 12) + (mm ? "." + mm : "") + "pm" : +h + (mm ? "." + mm : "") + (+h < 12 ? "am" : "pm"))))}</span><a href="${esc(e.url)}" style="margin-left:18px">(tickets)</a></span></div>`).join("") : `<p class="empty">nothing listed just now</p>`}</div>
 <div class="list past">${pastHTML()}</div>
 <div class="shai-strip-wrap"><div class="shai-strip" id="shaiStrip" aria-hidden="true">${[0, 1, 2, 3].map(k => `<figure><img src="${esc(PHOTOS[k % PHOTOS.length])}" alt="" loading="lazy"></figure>`).join("")}</div><p class="cap-note">come and listen with us — tea is on us, last entry when the music starts</p></div>
 </section>` };
@@ -209,7 +233,7 @@ function go(stay) {
   if (h === "notes") { location.replace("#room"); return; } // the notebook rests for now; its page comes back later
   const lk = h.match(/^(sound|look)-(.+)$/); // a sound or a word to look for opens the sessions page with it already chosen
   if (lk) { let a = lk[2]; try { a = decodeURIComponent(a); } catch (_) {} mixKind = "all"; mixLimit = 20; mixSound = lk[1] === "sound" ? a : ""; mixQ = lk[1] === "look" ? a : ""; history.replaceState(null, "", "#sets"); go(stay); return; }
-  const gk = h.match(/^grounded-(.+)$/), gi = gk ? SETS.findIndex(s => setKey(s) === gk[1].toLowerCase()) : -1;
+  const gk = h.replace(/^grounded-054-moses-day$/, "grounded-057").match(/^grounded-(.+)$/), gi = gk ? SETS.findIndex(s => setKey(s) === gk[1].toLowerCase()) : -1;
   if (gk && T0 && gi >= 0) { MINE.pos[SETS[gi].id] = T0; saveMine(); } // someone shared this moment: "carry on from" starts there
   if (T0 && SETS.length) { T0 = 0; history.replaceState(null, "", location.pathname + location.hash); }
   const m = gk ? [h, "set", String(gi)] : h.match(/^(set|person|shelf|crate)-(.+)$/) || (/^sets-/.test(h) ? [h, "sets", null] : null);
@@ -218,12 +242,12 @@ function go(stay) {
   route = views[name] ? name : "room";
   $("#view").innerHTML = v.html;
   $("#where").textContent = v.where;
-  document.querySelectorAll(".nav a").forEach(a => a.toggleAttribute("aria-current", a.getAttribute("href") === "#" + (route === "set" ? "sets" : route === "shelf" ? "shelf" : route === "person" ? "people" : route)));
+  document.querySelectorAll(".nav a:not(.home-mark)").forEach(a => a.toggleAttribute("aria-current", a.getAttribute("href") === "#" + (route === "set" ? "sets" : route === "shelf" ? "shelf" : route === "person" ? "people" : route)));
   document.querySelectorAll(".nav a[aria-current]").forEach(a => a.setAttribute("aria-current", "page"));
   clearTimeout(cardTimer); card.classList.remove("on");
   $("#back").hidden = route === "room";
   if (route === "room") paintRug();
-  const mfind = $("#mfind"); if (mfind) { mfind.addEventListener("input", () => findMixes(mfind.value)); if (mixQ) { mfind.value = mixQ; findMixes(mixQ); } } // a search survives the page redrawing
+  const mfind = $("#mfind"); if (mfind) { mfind.addEventListener("input", () => findMixes(mfind.value)); mfind.addEventListener("keydown", e => { if (e.key === "Enter" && !mfind.value) { mfind.value = mfind.placeholder; findMixes(mfind.value); } }); if (mixQ) { mfind.value = mixQ; findMixes(mixQ); } } // a search survives the page redrawing
   if (keep !== null) { $("#strip").scrollLeft = keep; } else scrollTo(0, stay ? y : 0);
   const strip = $("#strip"); if (strip) dragStrip(strip);
   if (route === "notes") loadNotes();
@@ -234,6 +258,7 @@ function go(stay) {
     const h = document.documentElement; h.classList.add("swap"); h.classList.toggle("in-members", route === "members"); setTimeout(() => h.classList.remove("swap"), 1600);
   }
   document.documentElement.classList.toggle("on-about", route === "about");
+  document.documentElement.classList.toggle("at-home", route === "room");
   moreOpen(["on", "shelf", "kept", "about", "circle"].includes(route));
   paintLight(); paintInk(); tick(); place(); hereFollow();
 }

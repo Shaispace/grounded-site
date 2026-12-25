@@ -1,17 +1,17 @@
 /* members: the members' room, search and the mixes (loaded by app.js) */
 .members-head{display:flex;flex-direction:column;gap:18px;margin-bottom:46px;max-width:640px}
 .members-head .m-say{margin:0;font-size:22px}
-.mroom{display:grid;grid-template-columns:minmax(0,1.2fr) auto minmax(0,1fr);gap:20px 48px;align-items:start;padding:28px 0;border-top:1px solid var(--ink);border-bottom:1px solid var(--soft);margin-bottom:44px}
+.mroom{display:grid;grid-template-columns:minmax(0,1.2fr) auto minmax(0,1fr);gap:20px 48px;align-items:start;padding:28px 0;margin-bottom:44px}
 .mroom .v{font-size:24px}
 .mroom .later .v{font-size:18px}
 .mroom .later .t{display:inline-block;min-width:58px;color:var(--mute)}
-.sounds button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;font-style:italic}
+.sounds button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;font-style:normal}
 .sounds button[aria-current]{color:var(--ink)}
 .sounds button[aria-current]::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);margin-right:8px;vertical-align:.15em}
 .mixes{display:flex;flex-direction:column;max-width:860px}
-.mix{display:grid;grid-template-columns:118px minmax(0,1fr);gap:20px;padding:22px 0;border-top:1px solid var(--soft)}
-.mix:last-child{border-bottom:1px solid var(--soft)}
-.mix .mplay{font:inherit;font-style:italic;font-size:20px;color:var(--ink);background:none;border:0;padding:0;text-align:left;cursor:pointer;align-self:start;margin-top:14px}
+.mix{display:grid;grid-template-columns:118px minmax(0,1fr);gap:20px;padding:22px 0;}
+.mix:last-child{}
+.mix .mplay{font:inherit;font-style:normal;font-size:20px;color:var(--ink);background:none;border:0;padding:0;text-align:left;cursor:pointer;align-self:start;margin-top:14px}
 .mix .mt{display:flex;flex-direction:column;gap:6px}
 .mix .mt .v{font-size:23px}
 .mix .mt .m{color:var(--mute);font-size:17px}
@@ -19,7 +19,7 @@
 .mixdock{position:fixed;left:16px;bottom:68px;z-index:19;width:min(440px,calc(100vw - 32px));background:var(--paper);box-shadow:0 10px 40px rgba(20,18,16,.18);padding:10px 12px 8px}
 .mixdock-top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:6px}
 .mixdock-top .cap{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mixdock-top button{font:inherit;font-style:italic;background:none;border:0;padding:0;cursor:pointer;color:var(--ink)}
+.mixdock-top button{font:inherit;font-style:normal;background:none;border:0;padding:0;cursor:pointer;color:var(--ink)}
 @media (max-width:760px){.mroom{grid-template-columns:1fr}.mix{grid-template-columns:1fr;gap:6px}.mix .mplay{margin-top:0}}
 .members-head .lab>.v,.mroom .lab>.v{margin-left:0}
 .mroom .later .v{display:grid;grid-template-columns:58px 1fr}
@@ -27,22 +27,22 @@
 
 /* the set page: liner notes on a laptop (option B), one column on a phone (option A) */
 .setp{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) minmax(150px,.6fr);grid-template-areas:"top top top" "pic facts acts" "more more more";gap:30px 44px;align-items:start}
-.sp-top{grid-area:top;border-bottom:1px solid var(--ink);padding-bottom:16px}
+.sp-top{grid-area:top;padding-bottom:16px}
 .sp-top .lab>.v{margin-left:0}
 .sp-pic{grid-area:pic;margin:0}
 .sp-pic .still{width:100%}
 .sp-facts{grid-area:facts;margin:0;display:grid;grid-template-columns:auto 1fr;gap:14px 22px;align-items:baseline}
 .sp-facts dt{white-space:nowrap}
-.sp-facts dd{margin:0;font-style:italic;font-size:20px}
+.sp-facts dd{margin:0;font-style:normal;font-size:20px}
 .sp-facts .tags{margin-top:0;font-size:18px!important}
-.sp-acts{grid-area:acts;display:flex;flex-direction:column;align-items:flex-start;gap:12px;font-style:italic;font-size:21px}
-.sp-acts button,.sp-acts summary{font:inherit;font-style:italic;color:var(--ink);background:none;border:0;padding:0;cursor:pointer;text-align:left}
+.sp-acts{grid-area:acts;display:flex;flex-direction:column;align-items:flex-start;gap:12px;font-style:normal;font-size:21px}
+.sp-acts button,.sp-acts summary{font:inherit;font-style:normal;color:var(--ink);background:none;border:0;padding:0;cursor:pointer;text-align:left}
 .sp-acts .crates{font-size:21px}
-.sp-more{grid-area:more;display:flex;flex-wrap:wrap;gap:8px 28px;align-items:baseline;padding-top:18px;border-top:1px solid var(--soft);font-style:italic;font-size:19px}
+.sp-more{grid-area:more;display:flex;flex-wrap:wrap;gap:8px 28px;align-items:baseline;padding-top:18px;font-style:normal;font-size:19px}
 @media (max-width:900px){
   .setp{grid-template-columns:1fr;grid-template-areas:"pic" "top" "facts" "acts" "more";gap:22px}
   .sp-top{border-bottom:0;padding-bottom:0}
-  .sp-top::after{content:"";display:block;width:56px;height:1px;background:var(--ink);margin-top:20px}
+  
   .sp-facts{display:block}
   .sp-facts dt{margin-top:14px}
   .sp-facts dt:first-child{margin-top:0}
@@ -53,9 +53,9 @@
 
 /* the members' room: the home page's twin in a rose light */
 html.swap,html.swap body{transition:background-color 1.4s ease!important}
-.members-room .mlist{margin-top:56px;padding-top:34px;border-top:1px solid var(--ink)}
+.members-room .mlist{margin-top:56px;padding-top:34px;}
 .members-room .mlist .sounds{margin-bottom:18px}
-.members-room .words button,.members-room .foot-note button{font:inherit;font-style:italic;color:var(--ink);background:none;border:0;padding:0;cursor:pointer}
+.members-room .words button,.members-room .foot-note button{font:inherit;font-style:normal;color:var(--ink);background:none;border:0;padding:0;cursor:pointer}
 
 /* the menu sits in the top bar, between "grounded" and the page's name, where the line was */
 .top .nav.in-top{flex:1;padding:0;font-size:22px}
@@ -77,7 +77,7 @@ html.swap,html.swap body{transition:background-color 1.4s ease!important}
 .pp-thread .lab{margin-bottom:18px}
 .th{list-style:none;margin:0;padding:0;max-width:860px}
 .th-row{display:grid;grid-template-columns:96px 24px minmax(0,1fr);column-gap:18px;align-items:start}
-.th-when{color:var(--mute);font-style:italic;font-size:18px;padding-top:18px;text-align:right}
+.th-when{color:var(--mute);font-style:normal;font-size:18px;padding-top:18px;text-align:right}
 .th-dot{position:relative;display:block;align-self:stretch}
 .th-dot::before{content:"";position:absolute;left:11px;top:0;bottom:0;width:1px;background:var(--soft)}
 .th-row:first-child .th-dot::before{top:26px}
@@ -87,10 +87,10 @@ html.swap,html.swap body{transition:background-color 1.4s ease!important}
 .th-shelf .th-dot::after{border-radius:2px}
 .th-soon .th-dot::after{border-style:dashed}
 .th-what{display:flex;flex-direction:column;gap:3px;padding:14px 0}
-.th-text{font:inherit;font-style:italic;font-size:21px;color:var(--ink);background:none;border:0;padding:0;text-align:left;cursor:pointer}
+.th-text{font:inherit;font-style:normal;font-size:21px;color:var(--ink);background:none;border:0;padding:0;text-align:left;cursor:pointer}
 span.th-text{cursor:default}
 .pp-play{display:flex;flex-direction:column;gap:20px}
-.pp-heard{display:flex;flex-wrap:wrap;gap:8px 26px;align-items:baseline;font-style:italic;font-size:19px;border-top:1px solid var(--soft);padding-top:18px}
+.pp-heard{display:flex;flex-wrap:wrap;gap:8px 26px;align-items:baseline;font-style:normal;font-size:19px;padding-top:18px}
 @media (max-width:760px){.pp-top{grid-template-columns:1fr;gap:20px}.th-row{grid-template-columns:72px 24px minmax(0,1fr);column-gap:10px}.th-when{font-size:16px}}
 
 /* the Mixcloud player's handle, the same as the small video's */
@@ -107,7 +107,7 @@ span.th-text{cursor:default}
 
 /* a mix's genres and its tracklist, under its title */
 .mix .mtags{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:17px}
-.mix .mtags button{font:inherit;font-style:italic;color:var(--mute);background:none;border:0;padding:0;cursor:pointer}
+.mix .mtags button{font:inherit;font-style:normal;color:var(--mute);background:none;border:0;padding:0;cursor:pointer}
 .mix .mtags button:hover{color:var(--ink)}
 .mix .mtags .mtl{color:var(--ink)}
 
@@ -128,11 +128,11 @@ span.th-text{cursor:default}
 /* the song playing now, on the home page too; for everyone else a soft invitation */
 .room .lab>.mtrack{margin-left:0;font-size:19px;color:var(--mute)}
 .room .mtrack:empty{display:none}
-.room .tease{font:inherit;font-style:italic;color:var(--mute);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-decoration-color:var(--soft);text-underline-offset:4px}
+.room .tease{font:inherit;font-style:normal;color:var(--mute);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-decoration-color:var(--soft);text-underline-offset:4px}
 .room .tease:hover{color:var(--ink)}
 
 /* what's on: what's happening at Shai right now, then each night opens a small card */
-.now-at-shai{padding-bottom:22px;margin-bottom:8px;border-bottom:1px solid var(--soft)}
+.now-at-shai{padding-bottom:22px;margin-bottom:8px;}
 .now-at-shai .v{font-size:26px;margin-left:0}
 .now-at-shai .v .mute{font-size:20px}
 .ev [data-event]{cursor:pointer}
@@ -159,17 +159,17 @@ span.th-text{cursor:default}
 }
 
 /* a glimpse of the members' room from the home page */
-.room .glimpse{margin:30px 0 0 clamp(20px,4vw,60px);padding-top:18px;border-top:1px solid var(--soft);max-width:420px;gap:2px}
+.room .glimpse{margin:30px 0 0 clamp(20px,4vw,60px);padding-top:18px;max-width:420px;gap:2px}
 .room .glimpse>.v{margin-left:0;font-size:20px}
 .room .glimpse>.m{font-size:18px}
-.room .glimpse button{font:inherit;font-style:italic;color:var(--mute);background:none;border:0;padding:0;cursor:pointer}
+.room .glimpse button{font:inherit;font-style:normal;color:var(--mute);background:none;border:0;padding:0;cursor:pointer}
 .room .glimpse button:hover,.room .glimpse a:hover{color:var(--ink)}
 
 /* what's on: past nights beside the listings, a slow strip of photos underneath */
 .list.past{gap:22px}
 .list.past .ev .v{font-size:21px}
 .list.past .ev .m{font-size:17px}
-.list.past .back-to{font:inherit;font-style:italic;font-size:18px!important;color:var(--ink);background:none;border:0;padding:0;cursor:pointer;text-align:left}
+.list.past .back-to{font:inherit;font-style:normal;font-size:18px!important;color:var(--ink);background:none;border:0;padding:0;cursor:pointer;text-align:left}
 .ev .m a{text-decoration:underline;text-decoration-color:var(--soft);text-underline-offset:4px}
 .shai-strip-wrap{grid-column:1/-1;margin-top:30px}
 .shai-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
@@ -187,7 +187,7 @@ span.th-text{cursor:default}
 .mixpill .disc{position:relative;width:40px;height:40px;flex:none;display:grid;place-items:center}
 .mixpill .disc>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .mixpill .pp{display:grid;place-items:center}.mixpill .pp svg{width:11px;height:12px}
-.mixpill .txt{display:flex;flex-direction:column;align-items:flex-start;min-width:0;font-style:italic;font-size:15px;line-height:1.15}
+.mixpill .txt{display:flex;flex-direction:column;align-items:flex-start;min-width:0;font-style:normal;font-size:15px;line-height:1.15}
 .mixpill .txt span{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mixpill .txt .mute{font-size:12px}
 .mixdock.dragging .mixpill{box-shadow:0 10px 28px rgba(20,18,16,.2)}
@@ -198,11 +198,11 @@ span.th-text{cursor:default}
 .mix.c .mplay.pb{width:32px;height:32px;margin:0;border-width:1px}.mix.c .mplay.pb svg{transform:scale(.72)}
 .mix.c .mplay.out{margin:0;font-size:13px;color:var(--mute)}
 .mix.c .mname{font:inherit;color:var(--ink);background:none;border:0;padding:0;text-align:left;cursor:pointer;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mix.c .mname .v{font-size:20px;font-style:italic}.mix.c .mname .m{color:var(--mute);font-size:16px;font-style:italic}
-.mix.c .mlen{color:var(--mute);font-size:15px;font-style:italic;white-space:nowrap}
-.mix.c .mx{grid-column:2/-1;display:none;flex-wrap:wrap;gap:2px 14px;padding:6px 0 4px;font-size:16px;font-style:italic;color:var(--mute)}
+.mix.c .mname .v{font-size:20px;font-style:normal}.mix.c .mname .m{color:var(--mute);font-size:16px;font-style:normal}
+.mix.c .mlen{color:var(--mute);font-size:15px;font-style:normal;white-space:nowrap}
+.mix.c .mx{grid-column:2/-1;display:none;flex-wrap:wrap;gap:2px 14px;padding:6px 0 4px;font-size:16px;font-style:normal;color:var(--mute)}
 .mix.c.open .mx{display:flex}.mix.c.open{background:rgba(255,255,255,.14)}
 .mix.c .mx button,.mix.c .mx a{font:inherit;color:var(--mute);background:none;border:0;padding:0;cursor:pointer;text-decoration:none}
 .mix.c .mx button:hover,.mix.c .mx a:hover,.mix.c .mx .mtl{color:var(--ink)}
 @media (max-width:760px){.mix.c{grid-template-columns:34px minmax(0,1fr) auto;gap:0 10px}.mix.c .mname .v{font-size:18px}.mix.c .mname .m{font-size:14px}}
-.mixmore{margin:14px 0 0;font-style:italic;font-size:19px}.mixmore button{font:inherit;color:var(--ink);background:none;border:0;padding:0;cursor:pointer}.mixmore .m{color:var(--mute)}
+.mixmore{margin:14px 0 0;font-style:normal;font-size:19px}.mixmore button{font:inherit;color:var(--ink);background:none;border:0;padding:0;cursor:pointer}.mixmore .m{color:var(--mute)}

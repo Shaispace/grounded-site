@@ -7,21 +7,21 @@
 .jz-box{background:var(--paper,#F0ECE3);color:var(--ink,#141210);width:min(560px,100%);max-height:calc(100vh - 32px);overflow:auto;border-radius:14px;box-shadow:0 18px 60px rgba(20,18,16,.25);padding:18px 18px 16px}
 .jz-top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:12px}
 .jz-top .cap{font-size:13px}
-.jz-x{font:inherit;font-style:italic;font-size:19px;background:none;border:0;padding:0;cursor:pointer;color:var(--ink,#141210)}
-.jz-sizes{display:flex;gap:16px;font-style:italic;font-size:17px;margin-bottom:12px}
+.jz-x{font:inherit;font-style:normal;font-size:19px;background:none;border:0;padding:0;cursor:pointer;color:var(--ink,#141210)}
+.jz-sizes{display:flex;gap:16px;font-style:normal;font-size:17px;margin-bottom:12px}
 .jz-sizes button{font:inherit;color:var(--mute,#7a7268);background:none;border:0;padding:0;cursor:pointer}
 .jz-sizes button[aria-pressed=true]{color:var(--ink,#141210)}
-.jz-sizes button[aria-pressed=true]::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--accent,#D9581F);margin-right:6px;vertical-align:.15em}
+.jz-sizes button[aria-pressed=true]{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px}
 .jz-grid{display:grid;gap:3px;aspect-ratio:1;width:100%;transition:gap .9s ease}
 .jz-grid.done{gap:0}
 .jz-t{appearance:none;border:0;padding:0;margin:0;border-radius:2px;background-repeat:no-repeat;cursor:pointer;position:relative;outline:none;transition:border-radius .9s ease,transform .15s ease}
 .jz-grid.done .jz-t{border-radius:0;cursor:default}
 .jz-t:focus-visible{box-shadow:0 0 0 2px var(--paper,#F0ECE3),0 0 0 4px var(--ink,#141210);z-index:2}
-.jz-t[aria-pressed=true]{box-shadow:0 0 0 2px var(--paper,#F0ECE3),0 0 0 4px var(--accent,#D9581F);transform:scale(.94);z-index:3}
-.jz-say{margin:12px 0 0;font-style:italic;font-size:17px;color:var(--mute,#7a7268);min-height:1.4em}
+.jz-t[aria-pressed=true]{box-shadow:0 0 0 2px var(--paper,#F0ECE3),0 0 0 4px var(--ink,#141210);transform:scale(.94);z-index:3}
+.jz-say{margin:12px 0 0;font-style:normal;font-size:17px;color:var(--mute,#7a7268);min-height:1.4em}
 .jz-done{margin:6px 0 0;font-size:18px}
 .jz-done a{color:var(--ink,#141210)}
-.jz-wait{aspect-ratio:1;display:grid;place-items:center;font-style:italic;color:var(--mute,#7a7268)}
+.jz-wait{aspect-ratio:1;display:grid;place-items:center;font-style:normal;color:var(--mute,#7a7268)}
 @keyframes jz-in{from{opacity:0}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){.jz-veil{animation:none}.jz-grid,.jz-t{transition:none}}`;
   if (!document.getElementById("jz-css")) { const s = document.createElement("style"); s.id = "jz-css"; s.textContent = css; document.head.appendChild(s); }
@@ -156,13 +156,12 @@
     } catch (_) { if (veil) veil.querySelector(".jz-grid").innerHTML = `<div class="jz-wait">(the puzzle isn't here today)</div>`; }
   };
 
-  /* the way in: a small jigsaw outline on the home page and in the members' room, nothing more */
-  const DOOR = `<button class="jz-door" aria-label="A puzzle to do while you listen" title="a puzzle, while you listen"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h4.2a2.4 2.4 0 1 1 4.6 0H18v4.2a2.4 2.4 0 1 1 0 4.6V19h-4.2a2.4 2.4 0 1 0-4.6 0H5v-4.2a2.4 2.4 0 1 0 0-4.6z" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/></svg></button>`;
-  const door = document.createElement("style"); door.textContent = `.jz-door{display:inline-grid;place-items:center;width:34px;height:34px;margin-top:6px;padding:0;background:none;border:0;cursor:pointer;color:var(--mute,#7a7268);opacity:.7;transition:opacity .3s,color .3s}.jz-door:hover,.jz-door:focus-visible{opacity:1;color:var(--ink,#141210)}`;
+  /* the way in: a small piece with a bite out of it at the end of the player bar, there only while something is playing */
+  const DOOR = `<button class="jz-door" hidden aria-label="A puzzle to do while you listen" title="a puzzle, while you listen"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v7a2.6 2.6 0 1 0 0 5v4H4z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg></button>`;
+  const door = document.createElement("style"); door.textContent = `.jz-door{display:inline-grid;place-items:center;width:44px;height:44px;margin:0 -10px 0 -4px;padding:0;background:none;border:0;cursor:pointer;color:inherit;opacity:.75;flex:none;transition:opacity .3s}.jz-door:hover,.jz-door:focus-visible{opacity:1}`;
   document.head.appendChild(door);
-  const addDoor = () => document.querySelectorAll(".room .words").forEach(w => { if (!w.querySelector(".jz-door")) w.insertAdjacentHTML("beforeend", DOOR); });
-  const view = document.getElementById("view");
-  if (view) new MutationObserver(addDoor).observe(view, { childList: true });
-  addDoor();
+  const bar = document.querySelector(".bar"); if (bar) bar.insertAdjacentHTML("beforeend", DOOR);
+  const show = () => { const d = document.querySelector(".jz-door"), on = !!(MIXNOW || playing); if (d && d.hidden === on) d.hidden = !on; };
+  setInterval(show, 1000); show();
   document.addEventListener("click", e => { if (e.target.closest(".jz-door")) { e.preventDefault(); openPuzzle(); } });
 })();

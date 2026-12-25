@@ -109,7 +109,7 @@ function cratePage(link) {
 <div class="saved-in">${c.note ? `<p class="cp-note">${esc(c.note).replace(/\n+/g, "<br>")}</p>` : ""}${items.length ? `<p class="acts"><button class="btn" data-playcrate="${esc(link)}">play the crate</button></p>` : ""}</div></div>
 ${film ? `<img class="still cp-pic" data-slot="${film.set.id}" src="${thumb(film.set.id)}" alt="${esc(film.set.artist)} at the decks for Grounded">` : ""}</div>
 <div class="mixes">${items.map(row).join("") || `<p class="empty">empty for now</p>`}</div>
-<p class="rest">Grounded is music filmed in a small room in Peckham. <a class="btn" href="#room">step into the room</a></p></section>` };
+<p class="rest">Music passed from hand to hand, in a small room in Peckham, London. <a class="btn" href="#room">step into the room</a></p></section>` };
 }
 function sharedItem(c, id) { // what this person can play of it: the whole thing, or a mix's one minute
   const m = itemById(id); if (m && (m.set || m.key)) return m;
