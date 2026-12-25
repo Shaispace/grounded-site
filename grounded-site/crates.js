@@ -49,7 +49,7 @@ function carryOn() { // sessions you left partway, on this device
 function savedPage() {
   if (!ME.member) return { where: "saved", html: `<section class="page saved"><div class="lab"><span class="cap">saved</span><span class="v big">yours to come back to</span></div>
 <div class="saved-in"><p>Members can save any session or mix, put them together in crates, and send a crate to someone with a note.${MINE.kept.length || MINE.crates.length ? " What you've already saved on this device is still here, and comes with you when you sign in." : ""}</p>
-<p class="acts"><button class="btn" data-signin>sign in with patreon</button><a class="btn" href="https://www.patreon.com/cw/ShaiSpace1" data-window>become a member</a></p></div>${carryOn()}</section>` };
+<p class="acts"><button class="btn" data-signin>sign in with patreon</button><a class="btn" href="#members" data-offer>become a member</a></p></div>${carryOn()}</section>` };
   if (openCrate === null && SAVED.crates.length) openCrate = SAVED.crates[0].id;
   const crates = SAVED.crates.map(c => {
     const items = c.ids.map(itemById).filter(Boolean), open = c.id === openCrate;

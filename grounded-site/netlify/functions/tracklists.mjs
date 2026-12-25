@@ -4,7 +4,8 @@
 //                                                  turn up in which sets (names only); the tracks stay private
 // GET /.netlify/functions/tracklists?q=words     -> which sets' tracklists match, forgiving of spelling
 //                                                  ("stevie wander" finds Stevie Wonder)
-// GET /.netlify/functions/tracklists?set=054&who=ken -> one set's full tracklist, for signed-in members on the $8 tier and up
+// GET /.netlify/functions/tracklists?set=054&who=ken -> one set's full tracklist, for signed-in members
+// GET /.netlify/functions/tracklists?free&set=054&who=ken&at=1200 -> the one song playing at that second, for anyone, once a day
 // GET /.netlify/functions/tracklists?export=csv  -> every tracklist in full as a spreadsheet; needs the
 //                                                  UPLOADER_KEY (as ?key= or an x-key header)
 // Uses the same Patreon settings on Netlify as the rest of the site. Read fresh at most once an hour.
@@ -110,6 +111,20 @@ export default async (req) => {
       data.sessions.forEach(s => s.tracks.forEach(t => rows.push(["session", "", s.title, clock(t.t), t.a, t.s, s.url])));
       return new Response(rows.map(r => r.map(csvCell).join(",")).join("\n"), { headers: {
         "content-type": "text/csv; charset=utf-8", "content-disposition": 'attachment; filename="grounded-tracklists.csv"' } });
+    }
+
+    if (q.has("free")) { // the first one's on us: one song's name a day. The day it was used is kept in a cookie, nothing else
+      const say = (x, more = {}) => Response.json(x, { headers: { "cache-control": "private, no-store", ...more } });
+      const day = new Date().toLocaleDateString("en-CA", { timeZone: "Europe/London" });
+      if ((req.headers.get("cookie") || "").split(/;\s*/).includes("grounded_song=" + day)) return say({ used: true });
+      const at = Number(q.get("at")), list = data.sets.filter(s => s.n === q.get("set"));
+      const one = list.length < 2 ? list[0] : list.find(s => s.who === (q.get("who") || "")) || list[0];
+      const timed = ((one && one.tracks) || []).filter(t => t.t != null).sort((a, b) => a.t - b.t);
+      const k = q.get("at") && Number.isFinite(at) ? timed.findLastIndex(t => t.t <= at + 5) : -1;
+      if (k < 0) return say({ none: true }); // no name for this moment, so it doesn't count as today's
+      const next = timed[k + 1];
+      return say({ song: { a: timed[k].a, s: timed[k].s, from: timed[k].t - 5, to: next ? next.t - 5 : null } },
+        { "set-cookie": `grounded_song=${day}; Path=/.netlify/functions/tracklists; Max-Age=86400; HttpOnly; Secure; SameSite=Lax` });
     }
 
     if (q.get("set")) {

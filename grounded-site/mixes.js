@@ -11,7 +11,14 @@ const tracksFor = s => TRACKS.sets.find(x => setFor(x.n, x.who) === s) || null;
 let ME = { member: false };
 async function refreshMember() { try { ME = await getJSON("/.netlify/functions/member?me"); } catch (_) { ME = { member: false }; } await loadSaved(); }
 const patreonWindow = url => open(url, "patreon", "width=520,height=760,menubar=no,toolbar=no");
-addEventListener("message", async e => { if (e.origin === location.origin && e.data && e.data.grounded === "member") { await refreshMember(); await loadMixes(); closePop(); go(true); } });
+addEventListener("message", async e => { if (e.origin === location.origin && e.data && e.data.grounded === "member") { await refreshMember(); await loadMixes(); closePop();
+  if (e.data.joined && ME.member) { if (route !== "members") location.hash = "#members"; else go(true); openPop("welcome", `<p>Thank you${ME.name ? ", " + esc(ME.name) : ""}. You're in. Every song, every tracklist and every mix is open to you now.</p>`, false); }
+  else go(true); } });
+/* "become a member", wherever it's pressed, leads to the offer on the members page; Patreon only opens to take the payment */
+function showOffer() {
+  closePop(); const there = () => { const k = $(".keepopen"); if (k) k.scrollIntoView({ block: "center", behavior: "smooth" }); };
+  if (route === "members") there(); else { location.hash = "#members"; setTimeout(there, 400); }
+}
 function tracklistHTML(s, i) {
   return `<button data-tracklist="${i}">(tracklist)</button>`;
 }
@@ -303,8 +310,26 @@ function glimpseHTML() { // from the home page, a look through the door of the m
   return `<div class="lab glimpse"><span class="cap">meanwhile in the members' room</span><span class="v"><span id="gWho">${esc(roomName(r.mix))}</span><span class="mute" id="gWhat"> \u00b7 ${esc(r.mix.set ? "grounded session" : r.mix.kind)}</span></span><span class="v m">${ME.member ? `<a href="#members">(go in)</a>` : `<button data-glimpse>(what's the members' room?)</button>`}</span></div>`;
 }
 const nowLine = t => t ? "now playing \u00b7 " + t : ""; // the song's name, with a quiet label in front
+/* everyone gets one song's name a day. It stays up for as long as that song plays */
+let FREE = null; try { FREE = JSON.parse(localStorage.getItem("grounded-free") || "null"); } catch (_) {}
+const freeNow = r => FREE && FREE.day === today() && FREE.id === r.set.id && r.off >= FREE.from && (FREE.to == null || r.off < FREE.to) ? FREE : null;
+const songOffer = first => openPop(ME.member ? "for listener members" : "for members", `<p>${first}${ME.member ? "The name of every song as it plays, and the full tracklist for every session, come with the Listener tier."
+  : "Members see the name of every song as it plays, every tracklist, and the members' room: every session and guest mix, all day and night."}</p>`, true);
+async function askSong() {
+  const used = "You've had today's song name. There's another tomorrow. ";
+  if (FREE && FREE.day === today()) return songOffer(used);
+  const r = roomAt(Date.now()), t = tracksFor(r.set); if (!t) return songOffer("");
+  try {
+    const x = await getJSON("/.netlify/functions/tracklists?free&set=" + encodeURIComponent(t.n) + "&who=" + encodeURIComponent(t.who || "") + "&at=" + Math.floor(r.off));
+    if (x.used) return songOffer(used);
+    if (!x.song) return openPop("what's this song", "<p>We don't have a name for this moment. Ask again when the next song starts.</p>", false);
+    FREE = { ...x.song, id: r.set.id, day: today() }; try { localStorage.setItem("grounded-free", JSON.stringify(FREE)); } catch (_) {}
+    const el = $("#rTrack"); if (el) el.innerHTML = roomTrackHTML(r);
+  } catch (_) { openPop("what's this song", "<p>That didn't work. Try again in a moment.</p>", false); }
+}
 function roomTrackHTML(r) { // the song playing now in the room: its name for Listener members, an invitation for everyone else
   if (ME.member && ME.tracklists) return esc(nowLine(nowTrack({ set: r.set }, r.off)));
+  const f = freeNow(r); if (f) return `${esc(nowLine(f.a + ", " + f.s))}<span class="onus">one a day, on us</span>`;
   return tracksFor(r.set) ? `<button class="tease" data-tease>(what's this song?)</button>` : "";
 }
 const inMroom = () => !!((MIXNOW && MIXNOW.room) || (playing && current && current.mroom));

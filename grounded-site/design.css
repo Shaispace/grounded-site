@@ -283,3 +283,5 @@ html .stone.mine{box-shadow:0 0 0 3px var(--paper),0 0 0 4px var(--ink)}
 @keyframes stone-sent{30%{transform:translate(-50%,-50%) scale(1.6)}}
 .page p.rug-say{margin:14px 0 0;font-size:17px;line-height:1.35;color:var(--mute)}
 @media (max-width:820px){.room:not(.members-room) .ring{width:min(230px,62vw)}.room .rug-wrap{margin-top:34px;width:min(290px,78vw)}}
+html .keepopen .kp-price{margin-top:30px}
+.onus{display:block;color:var(--mute);font-size:16px}

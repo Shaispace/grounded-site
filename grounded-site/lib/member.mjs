@@ -3,7 +3,8 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
 export const COOKIE = "grounded_member";
-export const TRACKLIST_CENTS = 800; // the $8 Listener tier and above get full tracklists
+export const JOIN_CENTS = 600; // membership is £6 a month
+export const TRACKLIST_CENTS = JOIN_CENTS; // and it comes with full tracklists, as do the older tiers above it
 const secret = () => process.env.MEMBER_SECRET || process.env.PATREON_CLIENT_SECRET || "";
 const b64 = s => Buffer.from(s).toString("base64url");
 const sign = data => createHmac("sha256", secret()).update(data).digest("base64url");

@@ -18,7 +18,8 @@ const personLink = n => PEOPLE.has(n) ? `<a href="#person-${slug(n)}" data-card=
 const KEEPOPEN = () => `<div class="keepopen"><p class="kp-head">Keep the room open</p>
 <ul class="kp">${[["Every song, by name", "See what's playing, as it plays."], ["Every tracklist", "With timestamps, so you can find that one moment again."], ["More music from Shai Space", "Listening sessions from our events, and mixes our guests have made for us."]].map(([a, b]) => `<li><span>${a}. <span class="mute">${b}</span></span></li>`).join("")}</ul>
 <p>This is music we love, offered to anyone who wants to sit with it. Members are how we keep sharing it.</p><p class="kp-sign">Reuben and Sami</p>
-<p class="acts"><a class="btn" href="https://www.patreon.com/cw/ShaiSpace1" data-window>become a member</a><button class="btn" data-signin>sign in with patreon</button></p></div>`;
+<p class="kp-price">£6 a month, through Patreon</p>
+<p class="acts"><button class="btn" data-join>become a member</button><button class="btn" data-signin>sign in with patreon</button></p></div>`;
 /* one quiet line at the foot of the home page: the newest session and, for visitors in the UK, the next night at Shai */
 const NEARBY = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone === "Europe/London"; } catch (_) { return false; } })();
 function newsHTML() {

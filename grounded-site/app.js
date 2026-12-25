@@ -36,9 +36,9 @@ document.addEventListener("click", e => {
     playMix(m, 0, false, mx.dataset.crate ? "crate:" + mx.dataset.crate : ""); return; }
   if (e.target.closest("[data-mixroom]")) { e.preventDefault(); listenMixRoom(); return; }
   if (e.target.closest("[data-glimpse]")) { e.preventDefault(); openPop("the members' room", `<p>Behind the room there's another one. It plays every Grounded session and every guest mix we've ever recorded, back to back, day and night, with the name of each song as it plays. It's for the people who keep Shai going.</p>`, true); return; }
-  if (e.target.closest("[data-tease]")) { e.preventDefault(); openPop(ME.member ? "for listener members" : "for members", ME.member
-    ? `<p>The name of every song as it plays, and the full tracklist for every session, come with the Listener tier.</p>`
-    : `<p>Members see the name of every song as it plays, every tracklist, and the members' room: every session and guest mix, all day and night.</p>`, true); return; }
+  if (e.target.closest("[data-tease]")) { e.preventDefault(); askSong(); return; }
+  if (e.target.closest("[data-offer]")) { e.preventDefault(); showOffer(); return; }
+  if (e.target.closest("[data-join]")) { e.preventDefault(); patreonWindow("/.netlify/functions/member?join"); return; }
   const ev = e.target.closest("[data-event]");
   if (ev && !fine.matches) { e.preventDefault(); const x = EVENTS[+ev.dataset.event]; if (x) openPop(fmtDay(x.start).toLowerCase(), eventCardHTML(x), false); return; }
   const mtl = e.target.closest("[data-mixtl]");
@@ -138,6 +138,7 @@ function tick() {
     const arc = $("#arc"); if (arc) arc.setAttribute("stroke-dasharray", (1376 * frac).toFixed(1) + " 1376");
     const pos = $("#rPos"); if (pos) pos.textContent = hms(r.off);
     const rt = $("#rTrack"); if (rt && ME.member && ME.tracklists) rt.textContent = nowLine(nowTrack({ set: r.set }, r.off));
+    else if (rt) { const h = roomTrackHTML(r); if (rt.said !== h) { if (rt.said !== undefined) rt.innerHTML = h; rt.said = h; } } // today's free name goes when its song ends
     const gw = $("#gWho"), gm = gw && mixRoomAt(Date.now()); if (gm) { gw.textContent = roomName(gm.mix); $("#gWhat").textContent = " \u00b7 " + (gm.mix.set ? "grounded session" : gm.mix.kind); }
     const ring = $("#ring"); if (ring) ring.href = yt(r.set.id, r.off);
     const key = String(r.at), ending = playing && current && current.room && current.set !== r.set && r.off < 60; // the last few seconds of a film are still playing: let it finish in its place
@@ -188,7 +189,7 @@ setInterval(() => flush(false), 15 * 60 * 1000);
 addEventListener("pagehide", () => flush(true));
 document.addEventListener("visibilitychange", () => { if (document.hidden) flush(true); });
 const ACTS = [["[data-tease]", "what's this song"], ["[data-glimpse]", "members' room glimpse"], ["[data-tracklist],[data-mixtl]", "tracklist"], ["[data-signin]", "sign in"],
-  ["#popJoin,a[data-window]", "become a member"], ["[data-mixroom]", "members' room"], ["#ring,[data-room]", "listen to the room"], ["[data-play]", "play a session"], ["[data-mix]", "play a mix"],
+  ["[data-join]", "become a member"], ["[data-mixroom]", "members' room"], ["#ring,[data-room]", "listen to the room"], ["[data-play]", "play a session"], ["[data-mix]", "play a mix"],
   ["[data-event]", "event card"], ["[data-keep]", "save"], ["[data-sendnow],[data-copylink]", "send a crate"], ["[data-playcrate]", "play a crate"], ["[data-into]", "add to a crate"], ["[data-theatre]", "watch bigger"], ["#mixPill", "mix pill"], ["#barBtn", "playbar"],
   [".pick .links a,.strip a", "the shelf"], ["a[href*='tickettailor']", "tickets"], ["a[href*='chat.whatsapp']", "join the circle"], ["#rug", "leave a stone"], ["[data-mixtag]", "genre tag"],
   ["[data-mixkind],[data-mixsound],[data-mixview]", "filter"], ["[data-look]", "suggestion"]];
