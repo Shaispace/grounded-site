@@ -120,13 +120,15 @@ function mixWeek(ws) {
   if (list.length) {
     const R = rng(Math.floor(ws / 1000) + 17), end = nextWeek(ws), plays = new Map();
     const again = lastWeek(ws, mixWeek, x => x.mix.id);
+    const who = x => slug(roomName(x)), apart = ws >= Date.UTC(2026, 11, 28, 5); // from this week on, nobody comes round again within three turns, even with a different recording
     let t = ws, last = null;
     while (t < end) {
+      const near = apart ? out.slice(-3).map(o => who(o.mix)) : [];
       const h = lonHour(t), rare = R() < .57; let best = null, bs = Infinity; // rare: this turn goes to something members-only
       for (const x of list) {
         const p = plays.get(x.id) || [], r = R();
         if (x === last || p.some(q => t - q.t < 20 * 3600e3 || circ(q.h, h) < 3)) continue;
-        const v = fromHome(mixParts(x), h) + again(x.id, h) + p.length * 3 + ((!x.set && !x.free) === rare ? 0 : 50) + r * 4;
+        const v = fromHome(mixParts(x), h) + again(x.id, h) + p.length * 3 + ((!x.set && !x.free) === rare ? 0 : 50) + (near.includes(who(x)) ? 80 : 0) + r * 4;
         if (v < bs) { bs = v; best = x; }
       }
       if (!best) { const free = list.filter(x => x !== last); best = free[Math.floor(R() * free.length)] || list[0]; }
@@ -226,8 +228,8 @@ async function playMix(m, at, room, via) {
   playing = false; current = null; THEATRE = false; if (!keepOn) stillFrom = null; place();
   const label = room ? "the members' room" : via === "room" ? "the room" : mixWho(m.title);
   $("#mixWhat").textContent = (room || via === "room" ? label + " \u00b7 " : "") + m.title;
-  $("#mpName").textContent = label;
-  const same = !!MIXNOW && MIXNOW.mix.key === m.key;
+  $("#mpName").textContent = label; $("#mixdock").classList.toggle("inroom", !!room);
+  const same = !!MIXNOW && MIXNOW.mix.key === m.key; HEARD = [];
   if (mixWidget && MIXNOW && $("#mixIframe") && (same || !(at > 5))) { // a player is already going: load the next one into it, which works with the screen locked
     MIXNOW = { mix: m, room, via, paused: false, pos: at || 0 };
     paintBar(); markMix(); if (route === "members") go(true);
@@ -249,10 +251,11 @@ async function playMix(m, at, room, via) {
     if (!MIXNOW || MIXNOW.mix !== m) return;
     mixWidget = w;
     w.events.ended.on(() => MIXNOW && mixEnded(MIXNOW.mix)); // the same player plays one thing after another, so these follow whatever is on now
-    w.events.pause.on(() => { if (MIXNOW) { MIXNOW.paused = true; paintBar(); markMix(); } });
+    w.events.buffering.on(() => { HEARD = []; });
+    w.events.pause.on(() => { HEARD = []; if (MIXNOW) { MIXNOW.paused = true; paintBar(); markMix(); filmClash(); silentFilm(); } });
     // once it's playing on a phone, the player tucks itself away into the pill
     w.events.play.on(() => { if (WELCOME) comeUp(x => { const p = w.setVolume(x); if (p && p.catch) p.catch(() => {}); }, 1); if (MIXNOW) { MIXNOW.paused = false; paintBar(); markMix(); } if (!tucked && pillEverywhere) { tucked = true; setTimeout(() => { if (MIXNOW && mixWidget === w) tuck(true); }, 1500); } quietBandcamp(); if (player && player.pauseVideo) try { player.pauseVideo(); } catch (_) {} });
-    w.events.progress.on(pos => { if (MIXNOW && mixWidget === w) { MIXNOW.pos = pos; tryCheck(pos); } });
+    w.events.progress.on(pos => { if (MIXNOW && mixWidget === w) { MIXNOW.pos = pos; heard(pos); tryCheck(pos); } });
     if (at > 5) await cueMix(w, m, at, !!(room || via === "room")); else await w.play();
   } catch (_) {}
 }
@@ -283,7 +286,7 @@ function mixEnded(m) {
 }
 function stopMix() {
   if (!MIXNOW) return;
-  MIXNOW = null; mixWidget = null;
+  MIXNOW = null; mixWidget = null; HEARD = []; silentFilm();
   $("#mixFrame").innerHTML = ""; $("#mixdock").hidden = true;
   paintBar(); if (route === "members") go(true);
 }
@@ -382,6 +385,7 @@ function findMixes(q) { // one search across artists, tracklists, genres and sou
   q = q.trim();
   const list = $("#mixList"), say = $("#mixSay"), more = $("#mixMore"), rest = $("#mixRest"); if (!list) return;
   const shown = mixShown(); mixQ = q;
+  list.closest(".sessions").classList.toggle("seeking", !!q); // on a phone the choices step aside, so what's found is right under the words
   clearTimeout(mfindTimer); const mine = ++mfindSeq;
   if (!q) { list.innerHTML = shown.slice(0, mixLimit).map(m => mixItem(m)).join("") || `<p class="empty">nothing here yet</p>`; more.innerHTML = mixMoreHTML(shown.length); say.textContent = ""; if (rest) rest.textContent = restLine(); return; }
   more.innerHTML = ""; // a search shows every match

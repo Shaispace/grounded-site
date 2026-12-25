@@ -82,17 +82,16 @@ ${!ME.member && restLine() ? `<p class="rest"><span id="mixRest">${restLine()}</
     const r = mixRoomAt(Date.now()), inRoom = inMroom();
     const now = MIXNOW && MIXNOW.room ? MIXNOW.mix : r && r.mix, full = now && (mixById(now.id) || now), off = mroomPos(r);
     const pic = now && (now.set ? thumb(now.set.id) : full.picture); // a set's own still, or the picture in the Patreon post; never Mixcloud's
-    const first = ME.member && ME.name ? esc(String(ME.name).trim().split(/\s+/)[0]) : "";
     const about = now && (now.set ? now.set.sounds : (full.genres || []).slice(0, 3).join(", "));
     const ni = now && now.set ? SETS.indexOf(now.set) : -1, film = ni >= 0 && !now.set.sound; // the same two quiet words as home; a mix has no page of its own, so it gets share
     const tl = ni >= 0 ? (tracksFor(now.set) ? `<button data-tracklist="${ni}">tracklist</button>` : "") : now && full.count ? `<button data-mixtl="${esc(full.id)}">tracklist</button>` : "";
     const acts = `<div class="acts quiet">${ni >= 0 ? `<a href="${setHref(ni)}">the session</a>${tl}` : `${tl}<button data-share="mroom">share</button>`}</div>`;
     return { where: "members", html: `<section class="page room members-room">
-${now ? `<p class="first-line">${ME.member ? `Welcome back${first ? ", " + first : ""}.<br>Every member here hears the same thing.` : "The members' room.<br>Everything we've recorded, day and night."}</p>
+${now ? `<p class="first-line">${ME.member ? `Welcome back.<br>Pull up a cushion, <em>${esc(roomName(now))}</em> ${/^(?!.*\b(with|set)\b).* (&|and) /i.test(roomName(now)) ? "are" : "is"} on.` : "The members' room.<br>Everything we've recorded, day and night."}</p>
 <div class="left">
 <div class="lab"><span class="cap mute"><i class="dot onair"></i>on air</span><span class="v name">${esc(roomName(now))}</span></div>
 <div class="lab"><span class="cap">${esc(about || now.kind)}</span><span class="line"><span id="mPos">${hms(off)}</span><i></i><span>${hms(now.secs)}</span></span><span class="v mtrack" id="mTrack">${esc(nowLine(nowTrack(now, off)))}</span></div>
-<figure class="room-film"><div class="filmbox"><button class="stillbtn" data-mixroom aria-label="Listen in to the members' room">${pic ? `<img class="still"${now.set ? ` data-slot="${now.set.id}"` : ""} src="${esc(pic)}" alt="${esc(now.title)}">` : '<span class="noface"></span>'}</button>${film ? BIGGER("mroom", "the film") : ""}</div>${acts}</figure>
+<figure class="room-film${pic ? "" : " nopic"}">${pic ? `<div class="filmbox"><button class="stillbtn" data-mixroom aria-label="Listen in to the members' room"><img class="still"${now.set ? ` data-slot="${now.set.id}"` : ""} src="${esc(pic)}" alt="${esc(now.title)}"></button>${film ? BIGGER("mroom", "the film") : ""}</div>` : ""}${acts}</figure>
 </div>
 <div class="right">
 <a class="ring${inRoom ? "" : " resting"}" id="mring" href="#members" data-mixroom aria-label="Listen in to the members' room">${ringSVG().replace('id="arc"', 'id="marc"')}<span class="say" id="msay">${inRoom ? "listening" : BIGPLAY}</span></a>
@@ -261,7 +260,7 @@ function go(stay) {
   clearTimeout(cardTimer); card.classList.remove("on");
   $("#back").hidden = route === "room";
   if (route === "room") paintRug();
-  const mfind = $("#mfind"); if (mfind) { mfind.addEventListener("input", () => findMixes(mfind.value)); mfind.addEventListener("keydown", e => { if (e.key === "Enter" && !mfind.value) { mfind.value = mfind.placeholder; findMixes(mfind.value); } }); if (mixQ) { mfind.value = mixQ; findMixes(mixQ); } } // a search survives the page redrawing
+  const mfind = $("#mfind"); if (mfind) { mfind.addEventListener("input", () => findMixes(mfind.value)); mfind.addEventListener("keydown", e => { if (e.key === "Enter" && !mfind.value) { mfind.value = mfind.placeholder; findMixes(mfind.value); } if (e.key === "Enter" && !fine.matches) mfind.blur(); }); if (mixQ) { mfind.value = mixQ; findMixes(mixQ); } } // a search survives the page redrawing
   if (keep !== null) { $("#strip").scrollLeft = keep; } else scrollTo(0, stay ? y : 0);
   const strip = $("#strip"); if (strip) dragStrip(strip);
   if (route === "notes") loadNotes();
@@ -274,7 +273,7 @@ function go(stay) {
   document.documentElement.classList.toggle("on-about", route === "about");
   document.documentElement.classList.toggle("at-home", route === "room");
   moreOpen(["on", "nights", "shelf", "kept", "about", "circle"].includes(route));
-  paintLight(); paintInk(); tick(); place(); hereFollow();
+  paintLight(); paintInk(); tick(); place(); silentFilm(); hereFollow();
 }
 function dragStrip(el) { // press and drag the row of records sideways
   let x0 = 0, s0 = 0, moved = false, down = false;

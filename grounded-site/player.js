@@ -51,7 +51,7 @@ function place() {
     screen.classList.add("away"); screen.classList.remove("inplace"); screen.removeAttribute("style"); // where and how small: design.css
   }
 }
-function theatre(on) { THEATRE = on; place(); }
+function theatre(on) { THEATRE = on; place(); silentFilm(); }
 $("#wayback").addEventListener("click", () => {
   if (!current) return; const { set, room, mroom } = current;
   location.hash = room ? "#room" : mroom ? "#members" : setHref(SETS.indexOf(set));
@@ -67,7 +67,7 @@ addEventListener("blur", () => setTimeout(() => {
   if (MIXNOW && mixWidget) try { mixWidget.pause(); } catch (_) {}
 }, 0));
 /* on phones and tablets a session plays its sound through Mixcloud where it's there, because YouTube stops the moment
-   the phone is locked or you switch apps, and Mixcloud keeps going. The picture comes back on a computer. */
+   the phone is locked or you switch apps, and Mixcloud keeps going. The film plays along without its sound (silentFilm, below). */
 let AUDIO = {}; // YouTube id -> { key, secs }: each session's sound on Mixcloud
 const pocket = matchMedia("(hover: none) and (pointer: coarse)");
 /* a session whose film YouTube has taken down keeps its sound: "sound" in data/sets.json is its Mixcloud address, and it plays there on every screen */
@@ -92,6 +92,79 @@ function start(set, at, room, crate, mroom) {
   } else player.loadVideoById({ videoId: set.id, startSeconds: Math.floor(at) });
   place(); paintBar(); return true;
 }
+/* on phones and tablets the film plays silently over the Mixcloud sound, where its picture is on the page. Both were made from the
+   same file, so they share one clock: the sound leads and the film follows it. When the phone is locked the film stops and the
+   sound carries on; when you come back the film catches up. A silent film doesn't interrupt other sound on an iPhone. */
+document.body.insertAdjacentHTML("beforeend", '<div class="screen hide" id="film"><div id="ytFilm"></div></div>');
+const filmBox = $("#film"), FILM = { p: null, ready: false, id: "", state: -1, want: false, kick: false, rested: false, began: 0, tried: 0, up: 0, loaded: 0, moved: 0, last: null, rate: 1, off: false, bad: new Set() };
+let HEARD = [], heardAt = -9, pageHid = 0, pressed = 0;
+/* being tried on Reuben's phone first: ?film=on turns it on for that phone, ?film=off turns it off */
+let FILMTRY = /[?&]film=on\b/.test(location.search);
+try { if (FILMTRY) localStorage.setItem("grounded-film", "1"); else if (/[?&]film=off\b/.test(location.search)) localStorage.removeItem("grounded-film"); else FILMTRY = localStorage.getItem("grounded-film") === "1"; } catch (_) {}
+const filmSay = t => { if (!FILMTRY) return; let el = $("#filmSay"); if (!el) { el = document.createElement("div"); el.id = "filmSay"; el.setAttribute("style", "position:fixed;left:8px;top:8px;z-index:99;background:#141210;color:#f0ece3;font:12px/1.4 Arial,sans-serif;padding:3px 8px;pointer-events:none"); document.body.appendChild(el); } if (el.textContent !== t) el.textContent = t; };
+function heard(pos) { // Mixcloud only says whole seconds, rounded: the moment it changes to 100, the sound is really at 99.5. It hears of that up to a quarter of a second late, so the most forward of the last few is the closest
+  const step = pos === heardAt + 1; heardAt = pos; if (!step) { HEARD = []; return; } // a jump, not a tick
+  const g = pos - .5 - Date.now() / 1000; if (HEARD.length && g < Math.max(...HEARD) - .4) HEARD = []; // the sound stopped to load
+  HEARD.push(g); if (HEARD.length > 8) HEARD.shift();
+}
+const soundAt = () => HEARD.length ? Math.max(...HEARD) + Date.now() / 1000 : null;
+function filmState(s) {
+  FILM.state = s; const at = Date.now();
+  if (s === 1) { FILM.kick = false; FILM.up = at; if (!FILM.began) FILM.began = at; if (!FILM.want && FILM.rested && MIXNOW && MIXNOW.paused && mixWidget) try { mixWidget.play(); } catch (_) {} } // play pressed on the film
+  if (s === 2) {
+    if (!FILM.want) { FILM.rested = true; return; }
+    setTimeout(() => { // pause pressed on the film, not the phone being locked or the page put away
+      if (FILM.state === 2 && FILM.want && !FILM.kick && !document.hidden && pageHid < at - 1000 && Date.now() - at < 3000 && mixWidget) try { mixWidget.pause(); } catch (_) {}
+    }, 900);
+  }
+}
+function filmClash() { // if a phone stops the sound the moment the film starts, the sound wins: no film for the rest of this visit
+  const now = Date.now(); if (!FILM.tried || !FILM.want || document.hidden || pressed > FILM.tried) return; // a press since then means a person paused it
+  if (FILM.up > FILM.tried ? now - FILM.up > 2500 : now - FILM.tried > 8000) return;
+  FILM.off = true; silentFilm(); filmSay("test: this phone won't play both, so sound only"); if (mixWidget) try { mixWidget.play(); } catch (_) {}
+}
+function silentFilm() {
+  const set = MIXNOW && FILMTRY && pocket.matches && !FILM.off && mode === "yt" ? MIXNOW.mix.set : null;
+  const slot = set && !set.sound && !FILM.bad.has(set.id) ? document.querySelector(`[data-slot="${set.id}"]`) : null, now = Date.now();
+  if (!slot) {
+    if (!filmBox.classList.contains("hide")) { filmBox.classList.add("hide"); filmBox.removeAttribute("style"); if (!playing) document.documentElement.classList.remove("film-here"); }
+    if (FILM.want) { FILM.want = false; FILM.rested = false; FILM.last = null; try { FILM.p.pauseVideo(); } catch (_) {} }
+    return;
+  }
+  const t = soundAt();
+  if (FILM.id !== set.id) { // wait for the sound to be going, so the press that started it is never spent on the film
+    if (MIXNOW.paused || t === null) return;
+    Object.assign(FILM, { id: set.id, state: -1, want: true, kick: true, rested: false, began: 0, tried: now, up: 0, loaded: now, moved: now, last: null, rate: 1 });
+    if (!FILM.p) FILM.p = new YT.Player("ytFilm", { videoId: set.id, playerVars: { start: Math.floor(t), autoplay: 1, mute: 1, rel: 0, modestbranding: 1, playsinline: 1 },
+      events: { onReady: () => { FILM.ready = true; try { FILM.p.mute(); FILM.p.playVideo(); } catch (_) {} }, onStateChange: e => filmState(e.data), onError: () => { FILM.bad.add(FILM.id); silentFilm(); } } });
+    else if (FILM.ready) { FILM.p.mute(); FILM.p.loadVideoById({ videoId: set.id, startSeconds: Math.floor(t) }); }
+    else FILM.id = ""; // still being made: try again in a moment
+  }
+  const r = slot.getBoundingClientRect(), up = FILM.began || now - FILM.loaded > 6000; // the picture stays until the film moves; if it can't start by itself, show it so it can be pressed
+  filmBox.classList.remove("hide", "away"); filmBox.classList.add("inplace"); filmBox.classList.toggle("waiting", !up);
+  if (up) document.documentElement.classList.add("film-here");
+  Object.assign(filmBox.style, { position: "absolute", left: (r.left + scrollX) + "px", top: (r.top + scrollY) + "px", width: r.width + "px", height: r.height + "px" });
+  if (!FILM.ready || FILM.id !== set.id) return;
+  const p = FILM.p;
+  try {
+    if (!p.isMuted()) p.mute(); // the sound is Mixcloud's: two at once would echo
+    if (MIXNOW.paused) { if (FILM.want) { FILM.want = false; FILM.rested = FILM.state === 2; if (!FILM.rested) p.pauseVideo(); } if (FILM.last) FILM.last.now = now; return; }
+    if (!FILM.want) { FILM.want = true; FILM.kick = FILM.state !== 1; FILM.tried = now; }
+    if (FILM.kick && FILM.state !== 1 && FILM.state !== 3) p.playVideo();
+    if (FILM.state !== 1 || t === null || document.hidden) { if (FILM.last) FILM.last.now = now; return; }
+    const at = p.getCurrentTime(), live = MIXNOW.room || MIXNOW.via === "room", L = FILM.last;
+    FILM.last = { at, now };
+    if (L && !live && now - FILM.moved > 4000 && (at < L.at - 3 || at > L.at + (now - L.now) / 1000 * 1.5 + 4)) { // someone moved along the film: the sound goes there too
+      HEARD = []; FILM.moved = now; if (mixWidget) mixWidget.seek(Math.floor(at)); return; }
+    const gap = t - at; filmSay("test: film " + Math.abs(gap).toFixed(1) + " s " + (gap > 0 ? "behind" : "ahead")); // more than 0: the film is behind
+    if (Math.abs(gap) > 2) { if (now - FILM.moved > 4000) { FILM.moved = now; FILM.last = null; FILM.rate = 1; p.setPlaybackRate(1); p.seekTo(t + .6, true); } return; }
+    const rate = Math.abs(gap) > .2 ? (gap > 0 ? 1.25 : .75) : FILM.rate !== 1 && gap * (FILM.rate - 1) > .02 ? FILM.rate : 1; // a small gap closes by itself: nobody hears a silent film run a little fast
+    if (rate !== FILM.rate) { FILM.rate = rate; p.setPlaybackRate(rate); }
+  } catch (_) {}
+}
+setInterval(silentFilm, 500);
+addEventListener("pointerdown", () => { pressed = Date.now(); }, true);
+document.addEventListener("visibilitychange", () => { pageHid = Date.now(); HEARD = []; FILM.last = null; if (!document.hidden && FILM.want) { FILM.kick = true; FILM.tried = pageHid; } });
 let backTimer = 0;
 function filmFailed() { // YouTube won't play this film (taken down, blocked, a claim): the room carries on with a session whose sound is on Mixcloud, then comes back when the next one is due
   if (!current) return;

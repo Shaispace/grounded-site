@@ -96,8 +96,8 @@ function paintBar() {
   if (MIXNOW) {
     const nx = MIXNOW.room ? (mixSlotsAfter(Date.now(), 1)[0] || {}).mix : null;
     const fromRoom = MIXNOW.via === "room", rn = fromRoom ? (slotsAfter(Date.now(), 1)[0] || {}).set : null;
-    $("#barState").innerHTML = (MIXNOW.room || MIXNOW.via === "room" ? '<i class="dot"></i>' : "") + (MIXNOW.room ? "members" : "listening"); $("#barNow").textContent = MIXNOW.mix.title;
-    $("#barNext").textContent = nx ? "next, " + (nx.who || nx.title) : rn ? "next, " + rn.artist : ""; $("#barBtn").textContent = MIXNOW.paused ? "listen" : "pause";
+    $("#barState").innerHTML = (MIXNOW.room || MIXNOW.via === "room" ? '<i class="dot"></i>' : "") + (MIXNOW.room ? "members" : "listening"); if (MIXNOW.room) $("#barNow").innerHTML = "<i>" + esc(roomName(MIXNOW.mix)) + "</i>"; else $("#barNow").textContent = MIXNOW.mix.title;
+    $("#barNext").textContent = nx ? "next, " + roomName(nx) : rn ? "next, " + rn.artist : ""; $("#barBtn").textContent = MIXNOW.paused ? "listen" : "pause";
     return;
   }
   const r = roomAt(Date.now()), own = playing && current && !current.room;
@@ -246,7 +246,7 @@ async function boot() {
   sayHello(); setTimeout(() => flush(false), 20 * 1000); // the first count goes soon, so today's numbers fill in
 }
 addEventListener("hashchange", () => { if (stepping) { stepping = false; depth = Math.max(0, depth - 1); } else depth++; go(); });
-addEventListener("resize", () => { place(); placeDock(); });
+addEventListener("resize", () => { place(); silentFilm(); placeDock(); });
 paintLight();
 loadYT();
 boot().catch(() => { $("#view").innerHTML = '<p class="empty">(the room could not open just now — try again in a moment)</p>'; });
