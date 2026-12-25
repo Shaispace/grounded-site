@@ -84,20 +84,21 @@ ${!ME.member && restLine() ? `<p class="rest"><span id="mixRest">${restLine()}</
     const pic = now && (now.set ? thumb(now.set.id) : full.picture); // a set's own still, or the picture in the Patreon post; never Mixcloud's
     const first = ME.member && ME.name ? esc(String(ME.name).trim().split(/\s+/)[0]) : "";
     const about = now && (now.set ? now.set.sounds : (full.genres || []).slice(0, 3).join(", "));
-    const ni = now && now.set ? SETS.indexOf(now.set) : -1; // under the picture, like the home page: the tracklist and share
-    const acts = now ? `<div class="acts">${ni >= 0 ? `<button class="btn" data-tracklist="${ni}">tracklist</button>` : full.count ? `<button class="btn" data-mixtl="${esc(full.id)}">tracklist</button>` : ""}<button class="btn" data-share="mroom">share</button></div>` : "";
+    const ni = now && now.set ? SETS.indexOf(now.set) : -1, film = ni >= 0 && !now.set.sound; // the same two quiet words as home; a mix has no page of its own, so it gets share
+    const tl = ni >= 0 ? (tracksFor(now.set) ? `<button data-tracklist="${ni}">tracklist</button>` : "") : now && full.count ? `<button data-mixtl="${esc(full.id)}">tracklist</button>` : "";
+    const acts = `<div class="acts quiet">${ni >= 0 ? `<a href="${setHref(ni)}">the session</a>${tl}` : `${tl}<button data-share="mroom">share</button>`}</div>`;
     return { where: "members", html: `<section class="page room members-room">
-${now ? `<div class="left">
-<div class="lab"><span class="cap">${ME.member ? "welcome back" + (first ? ", " + first : "") : "the members' room"} \u00b7 listening with</span><span class="v name">${esc(roomName(now))}</span></div>
-<div class="lab in"><span class="cap">${esc(about || now.kind)}</span><span class="line"><span id="mPos">${hms(off)}</span><i></i><span>${hms(now.secs)}</span></span><span class="v mtrack" id="mTrack">${esc(nowLine(nowTrack(now, off)))}</span></div>
-${pic ? `<figure class="room-film"><button class="stillbtn" data-mixroom aria-label="Listen in to the members' room"><img class="still"${now.set ? ` data-slot="${now.set.id}"` : ""} src="${esc(pic)}" alt="${esc(now.title)}"></button><figcaption class="cap-note">(now) ${esc(now.title)}</figcaption>${acts}</figure>` : `<div class="in"><p class="cap-note">(now) ${esc(now.title)}</p>${acts}</div>`}
-<div class="lab later in"><span class="cap">later in the members' room</span>${mixSlotsAfter(r ? r.at : Date.now(), 3).map(x => `<span class="v"><span class="t">${clock(x.at)}</span>${esc(roomName(x.mix))}</span>`).join("")}</div>
+${now ? `<p class="first-line">${ME.member ? `Welcome back${first ? ", " + first : ""}.<br>Every member here hears the same thing.` : "The members' room.<br>Everything we've recorded, day and night."}</p>
+<div class="left">
+<div class="lab"><span class="cap mute"><i class="dot onair"></i>live</span><span class="v name">${esc(roomName(now))}</span></div>
+<div class="lab"><span class="cap">${esc(about || now.kind)}</span><span class="line"><span id="mPos">${hms(off)}</span><i></i><span>${hms(now.secs)}</span></span><span class="v mtrack" id="mTrack">${esc(nowLine(nowTrack(now, off)))}</span></div>
+<figure class="room-film"><div class="filmbox"><button class="stillbtn" data-mixroom aria-label="Listen in to the members' room">${pic ? `<img class="still"${now.set ? ` data-slot="${now.set.id}"` : ""} src="${esc(pic)}" alt="${esc(now.title)}">` : '<span class="noface"></span>'}</button>${film ? BIGGER("mroom", "the film") : ""}</div>${acts}</figure>
 </div>
 <div class="right">
 <a class="ring${inRoom ? "" : " resting"}" id="mring" href="#members" data-mixroom aria-label="Listen in to the members' room">${ringSVG().replace('id="arc"', 'id="marc"')}<span class="say" id="msay">${inRoom ? "listening" : BIGPLAY}</span></a>
-<div class="words">${ME.member ? `<p>Every session and mix we've recorded, playing day and night. Every member here hears the same thing.</p>
-<p class="acts"><a class="btn" href="#sets">see all sessions</a><button class="btn quiet" data-signout>sign out</button></p>` : KEEPOPEN()}</div>
-</div>` : `<div class="left"><p class="empty">${LIVE ? "(the members' room opens as soon as the first mixes are in)" : "(the members' room opens once the site is connected to Patreon)"}</p></div>`}
+</div>
+<div class="lab later"><span class="cap">later on</span>${mixSlotsAfter(r ? r.at : Date.now(), 4).map(x => `<span class="v"><span class="t">${clock(x.at)}</span>${esc(roomName(x.mix))}</span>`).join("")}</div>
+<div class="room-below under"><div class="words${ME.member ? " mine" : ""}">${ME.member ? `<p class="acts"><a class="btn" href="#sets">see all sessions</a><button class="btn quiet" data-signout>sign out</button></p>` : KEEPOPEN()}</div></div>` : `<div class="left"><p class="empty">${LIVE ? "(the members' room opens as soon as the first mixes are in)" : "(the members' room opens once the site is connected to Patreon)"}</p></div>`}
 </section>` };
   },
   set(arg) { // liner notes on a laptop: the name across the top, then picture, details and what you can do; one column on a phone
