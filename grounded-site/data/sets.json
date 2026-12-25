@@ -1,5 +1,38 @@
 [
 {
+"id": "yQ14jOkK0J8",
+"n": "058",
+"artist": "Rian Peters",
+"mood": "Late Night Soul",
+"sounds": "Spiritual Jazz & Quiet Storm",
+"tags": [
+"Spiritual Jazz",
+"Quiet Storm"
+],
+"secs": 4508,
+"guess": 5400,
+"from": "2026-12-28",
+"age": "new",
+"date": "2026-12-22"
+},
+{
+"id": "KDbxfkCPRIY",
+"n": "055",
+"artist": "Shakti Jazz",
+"mood": "A Devotional Hour",
+"sounds": "Spiritual Jazz & Harp",
+"tags": [
+"Spiritual Jazz",
+"Harp"
+],
+"secs": 3285,
+"guess": 5400,
+"from": "2026-12-28",
+"age": "new",
+"date": "2026-11-16",
+"sound": "/shaispace/shakti-jazz-grounded-055/"
+},
+{
 "id": "uXro8rs6RQ0",
 "n": "057",
 "artist": "Moses Day",

@@ -42,7 +42,7 @@ function heardIn(name, t) { // sets where someone else played this person's musi
 }
 /* ---------- the members' mixes: sessions and guest mixes from Patreon, played here through Mixcloud ---------- */
 let MIXES = [], mixKind = "all", mixSound = "", mixQ = "";
-const inMixSound = (m, snd) => !snd || (snd.newest ? MIXES.indexOf(m) < snd.newest : snd.re.test((m.genres || []).join(" ") + " " + m.title + " " + (m.about || "")));
+const inMixSound = (m, snd) => !snd || (snd.newest ? isNew(m, snd.newest) : snd.re.test((m.genres || []).join(" ") + " " + m.title + " " + (m.about || "")));
 const setItem = s => ({ id: "yt-" + s.id, set: s, title: s.artist + ", Grounded (" + s.n + ")", who: s.artist, kind: "grounded session", date: s.date, secs: s.secs, here: true, genres: (TAGS[s.id] && TAGS[s.id].genres) || [], about: s.sounds });
 const keyOf = m => m.set ? m.set.id : m.id; // how a session or mix is remembered when it's saved
 const itemById = id => { const s = SETS.find(x => x.id === id); return s ? setItem(s) : mixById(id) || null; };
@@ -54,7 +54,7 @@ function allItems() {
 }
 function mixShown() {
   const snd = SOUNDS.find(x => x.slug === mixSound), all = allItems();
-  if (snd && snd.newest) return all.slice(0, snd.newest).filter(m => mixKind === "all" || m.kind === mixKind);
+  if (snd && snd.newest) { const k = all.filter(m => isNew(m, snd.newest)); return (k.length ? k : all.slice(0, 3)).filter(m => mixKind === "all" || m.kind === mixKind); } // a quiet spell still shows the latest few
   return all.filter(m => (mixKind === "all" || m.kind === mixKind) && (!snd || (m.set ? inSound(m.set, snd) : inMixSound(m, snd))));
 }
 async function loadMixes() { try { const r = await getJSON("/.netlify/functions/mixes"); MIXES = Array.isArray(r.mixes) ? r.mixes : []; MWEEKS = new Map(); MPARTS = new Map(); } catch (_) {} }
@@ -126,7 +126,7 @@ function mixWeek(ws) {
         if (v < bs) { bs = v; best = x; }
       }
       if (!best) { const free = list.filter(x => x !== last); best = free[Math.floor(R() * free.length)] || list[0]; }
-      const secs = Math.min(best.secs, (end - t) / 1000);
+      const secs = Math.min(lenIn(best.set || best, ws), (end - t) / 1000);
       out.push({ mix: best, at: t, secs }); last = best;
       if (!plays.has(best.id)) plays.set(best.id, []);
       plays.get(best.id).push({ t, h });
@@ -215,6 +215,7 @@ function placeDock() {
 const mixcloudApi = () => mixApi || (mixApi = new Promise((ok, no) => { const s = document.createElement("script"); s.src = "https://widget.mixcloud.com/media/js/widgetApi.js"; s.onload = () => ok(window.Mixcloud); s.onerror = no; document.head.appendChild(s); }));
 async function playMix(m, at, room, via) {
   if (!m || !m.key) return;
+  if (!playing && !MIXNOW) welcome();
   if (player && player.pauseVideo) try { player.pauseVideo(); } catch (_) {}
   quietBandcamp();
   const keepOn = !!(stillFrom && via === "room");
@@ -246,7 +247,7 @@ async function playMix(m, at, room, via) {
     w.events.ended.on(() => MIXNOW && mixEnded(MIXNOW.mix)); // the same player plays one thing after another, so these follow whatever is on now
     w.events.pause.on(() => { if (MIXNOW) { MIXNOW.paused = true; paintBar(); markMix(); } });
     // once it's playing on a phone, the player tucks itself away into the pill
-    w.events.play.on(() => { if (MIXNOW) { MIXNOW.paused = false; paintBar(); markMix(); } if (!tucked && pillEverywhere) { tucked = true; setTimeout(() => { if (MIXNOW && mixWidget === w) tuck(true); }, 1500); } quietBandcamp(); if (player && player.pauseVideo) try { player.pauseVideo(); } catch (_) {} });
+    w.events.play.on(() => { if (WELCOME) comeUp(x => { const p = w.setVolume(x); if (p && p.catch) p.catch(() => {}); }, 1); if (MIXNOW) { MIXNOW.paused = false; paintBar(); markMix(); } if (!tucked && pillEverywhere) { tucked = true; setTimeout(() => { if (MIXNOW && mixWidget === w) tuck(true); }, 1500); } quietBandcamp(); if (player && player.pauseVideo) try { player.pauseVideo(); } catch (_) {} });
     w.events.progress.on(pos => { if (MIXNOW && mixWidget === w) { MIXNOW.pos = pos; tryCheck(pos); } });
     if (at > 5) await cueMix(w, m, at, !!(room || via === "room")); else await w.play();
   } catch (_) {}

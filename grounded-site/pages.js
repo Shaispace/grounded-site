@@ -35,6 +35,7 @@ function likeThis(s) {
   return SETS.filter(x => x !== s && x.artist !== s.artist).map(x => ({ x, w: of(x).filter(v => g.has(v)) })).filter(o => o.w.length).sort((a, b) => b.w.length - a.w.length).slice(0, 3);
 }
 
+const BIGGER = (w, name) => `<button class="bigger" data-theatre="${w}" aria-label="Watch ${name} bigger" title="watch bigger"><svg viewBox="0 0 20 20" width="24" height="24" aria-hidden="true"><path d="M12.2 2.6C14 2.4 15.8 2.5 17.5 2.4C17.6 4.2 17.5 6 17.6 7.7M17.2 2.8C15.3 4.8 13.4 6.6 11.6 8.4M7.8 17.5C6 17.6 4.2 17.5 2.5 17.6C2.4 15.8 2.5 14 2.4 12.3M2.8 17.2C4.7 15.2 6.6 13.4 8.4 11.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
 const views = {
   room() {
     const r = roomAt(Date.now());
@@ -43,15 +44,15 @@ const views = {
 <div class="left">
 <div class="lab"><span class="cap mute"><i class="dot onair"></i>live</span><span class="v name">${personLink(r.set.artist)}</span></div>
 <div class="lab" style="margin-left:clamp(20px,4vw,60px)"><span class="cap" id="rSounds">${esc(r.set.sounds)}</span><span class="line"><span id="rPos">${hms(r.off)}</span><i></i><span id="rLen">${hms(r.len)}</span></span><span class="v mtrack" id="rTrack">${roomTrackHTML(r)}</span></div>
-<figure class="room-film"><button class="stillbtn" data-theatre="room" aria-label="Watch the film"><img class="still" data-slot="${r.set.id}" src="${thumb(r.set.id)}" alt="${esc(r.set.artist)} at the decks for Grounded"></button>
-<div class="acts"><button class="btn film" data-theatre="room">watch the film</button><a class="btn" href="${setHref(r.i)}">the session</a>${tracksFor(r.set) ? `<button class="btn" data-tracklist="${r.i}">tracklist</button>` : ""}<button class="btn" data-share="room">share</button></div></figure>
+<figure class="room-film"><div class="filmbox"><button class="stillbtn" data-room aria-label="${r.set.sound ? "Listen" : "Play the film"}"><img class="still" data-slot="${r.set.id}" src="${thumb(r.set.id)}" alt="${esc(r.set.artist)} at the decks for Grounded"></button>${r.set.sound ? "" : BIGGER("room", "the film")}</div>
+<div class="acts quiet"><a href="${setHref(r.i)}">the session</a>${tracksFor(r.set) ? `<button data-tracklist="${r.i}">tracklist</button>` : ""}</div></figure>
 </div>
 <div class="right">
 <a class="ring" id="ring" href="${yt(r.set.id, r.off)}" target="_blank" rel="noopener" aria-label="Listen in to the room">${ringSVG()}<span class="say" id="say">${ringSay()}</span><span class="calm" id="calm"></span></a>
-<div class="rug-wrap"><div class="rug" id="rug" role="button" tabindex="0" aria-label="Leave a stone on the rug">${rugSVG}<div id="rugStones">${stonesHTML()}</div></div><p class="rug-say extra" id="rugSay" aria-live="off"></p></div>
+<div class="rug-wrap"><div class="rug" id="rug" role="button" tabindex="0" aria-label="Leave a stone on the rug">${rugSVG}<div id="rugStones">${stonesHTML()}</div></div></div>
 </div>
-<div class="room-below">
 <div class="lab later"><span class="cap">later on</span>${upNext(r).map(u => `<a class="v" href="${setHref(u.i)}" data-card="set:${u.i}"><span class="t">${u.at}</span>${esc(u.set.artist)}</a>`).join("")}</div>
+<div class="room-below">
 ${glimpseHTML()}
 <div class="words"><p>The room, our 24-hour broadcast, never closes. Whatever's playing now, everyone here is hearing it too.</p><p>Take your shoes off. Stay as long as you like.</p></div>
 </div>
@@ -107,25 +108,36 @@ ${pic ? `<figure class="room-film"><button class="stillbtn" data-mixroom aria-la
     const genres = (TAGS[s.id] && TAGS[s.id].genres) || [], tl = tracksFor(s);
     return { where: "grounded (" + s.n + ")", html: `<section class="page setp">
 <header class="sp-top"><div class="lab"><span class="cap">grounded (${esc(s.n)}) · listening with</span><span class="v big">${personLink(s.artist)}</span></div></header>
-<figure class="sp-pic"><button class="stillbtn" data-play="${i}" aria-label="Play ${esc(s.artist)}'s session here"><img class="still" data-slot="${s.id}" src="${thumb(s.id)}" alt="${esc(s.artist)} at the decks for Grounded"><span class="playring">${PLAYICON()}</span></button><figcaption class="cap-note">(${esc(s.n)}) filmed at Shai Space <button class="wide-only" data-theatre="${i}">(watch the film)</button></figcaption></figure>
+<figure class="sp-pic"><div class="filmbox"><button class="stillbtn" data-play="${i}" aria-label="Play ${esc(s.artist)}'s session here"><img class="still" data-slot="${s.id}" src="${thumb(s.id)}" alt="${esc(s.artist)} at the decks for Grounded"><span class="playring">${PLAYICON()}</span></button>${s.sound ? "" : BIGGER(i, "the film")}</div><figcaption class="cap-note">(${esc(s.n)}) ${s.sound ? "recorded at Shai Space, sound only" : "filmed at Shai Space"}</figcaption></figure>
 <dl class="sp-facts">
 <dt class="cap">sounds</dt><dd>${esc(s.sounds.toLowerCase())}${s.mood ? `<span class="mute">, ${esc(s.mood.toLowerCase())}</span>` : ""}</dd>
 ${genres.length ? `<dt class="cap">tags</dt><dd class="tags">${genres.map(g => `<a href="#look-${encodeURIComponent(g)}">${esc(g)}</a>`).join("")}</dd>` : ""}
 <dt class="cap">length</dt><dd>${length(s.secs)}</dd>
 ${tl && tl.count ? `<dt class="cap">tracks</dt><dd>${tl.count < 60 ? word(tl.count) : tl.count}</dd>` : ""}
-<dt class="cap">filmed</dt><dd>Shai Space, Peckham</dd>
+<dt class="cap">${s.sound ? "recorded" : "filmed"}</dt><dd>Shai Space, Peckham</dd>
 </dl>
 <div class="sp-acts"><a href="${yt(s.id)}" target="_blank" rel="noopener" data-play="${i}">(start from the beginning)</a><button class="btn" id="joinLive" data-room data-i="${i}" hidden><i class="dot onair"></i><span></span></button>${resume ? `<a href="${yt(s.id, resume)}" data-play="${i}" data-at="${resume}">(carry on from ${hms(resume)})</a>` : ""}${saveButtons(s.id)}<button data-share="${i}">(share)</button>${tracklistHTML(s, i)}</div>
 ${more.length ? `<div class="sp-more"><span class="cap">also from ${esc(s.artist)}</span>${more.map(x => `<a href="${setHref(SETS.indexOf(x))}" data-card="set:${SETS.indexOf(x)}">(${esc(x.n)}) ${esc(x.sounds.toLowerCase())}</a>`).join("")}</div>` : ""}
 ${(l => l.length ? `<div class="sp-like"><span class="cap">if you liked this</span><div class="wall">${l.map(o => wallTile(setItem(o.x), "also " + o.w.slice(0, 2).join(" and "))).join("")}</div></div>` : "")(likeThis(s))}
 </section>` };
   },
-  on() {
-    const list = upcoming();
-    return { where: "what's on", html: `<section class="page two">
-<div class="list">${(o => o ? `<div class="lab now-at-shai"><span class="cap">${o.live ? '<i class="dot onair"></i>' : ""}${o.live ? "on now at shai" : "next at shai"}</span><span class="v">${esc(o.e.title)}<span class="mute"> · ${o.live ? (o.e.end ? "until " + endPretty(o.e.end) : "tonight") : esc(fmtDay(o.e.start).toLowerCase()) + ", " + fmtTime(o.e.start)}</span></span></div>` : "")(onNow())}${list.length ? list.map((e, k) => `<div class="lab ev"><span class="cap">${fmtDay(e.start)}</span><span class="v" data-card="event:${EVENTS.indexOf(e)}" data-event="${EVENTS.indexOf(e)}">${esc(e.title)}</span><span class="v m">${esc(e.kind)}, ${esc(e.where)}${(e.who || e.with || []).length ? " · with " + (e.who || e.with).map(personLink).join(", ") : ""}</span><span class="v line" style="font-size:20px"><span>${fmtTime(e.start)}</span><i></i><span>${esc(e.end.replace(":00", "").replace(/^(\d+):?(\d*)$/, (m, h, mm) => (+h > 12 ? (+h - 12) + (mm ? "." + mm : "") + "pm" : +h + (mm ? "." + mm : "") + (+h < 12 ? "am" : "pm"))))}</span><a href="${esc(e.url)}" style="margin-left:18px">(tickets)</a></span></div>`).join("") : `<p class="empty">nothing listed just now</p>`}</div>
-<div class="list past">${pastHTML()}</div>
-<div class="shai-strip-wrap"><div class="shai-strip" id="shaiStrip" aria-hidden="true">${[0, 1, 2, 3].map(k => `<figure><img src="${esc(PHOTOS[k % PHOTOS.length])}" alt="" loading="lazy"></figure>`).join("")}</div><p class="cap-note">come and listen with us — tea is on us, last entry when the music starts</p></div>
+  on() { // for anyone curious about Shai: the photos, then every night that's booked. Name and date; the night itself opens its tickets
+    const now = onNow(), first = now && now.e, rest = upcoming().filter(e => e !== first && +new Date(e.start) > Date.now()), n = nights().length;
+    const row = (e, big) => `<a class="nt${big ? " nt-next" : ""}" href="${esc(e.url)}" data-event="${EVENTS.indexOf(e)}" data-card="event:${EVENTS.indexOf(e)}"><span class="nt-d">${big && now.live ? '<i class="dot onair"></i>on now' : shortDay(e.start)}</span><span class="nt-n">${esc(nightName(e.title))}${away(e) ? `<span class="nt-w">at ${esc(away(e))}</span>` : ""}</span><span class="nt-t">tickets</span></a>`;
+    return { where: "what's on", html: `<section class="page on-page">
+<div class="shai-strip" id="shaiStrip" aria-hidden="true">${[0, 1, 2, 3].map(k => `<figure><img src="${esc(PHOTOS[k % PHOTOS.length])}" alt=""></figure>`).join("")}</div>
+<p class="on-say">Come and listen with us at Shai Space, Peckham, London. Tea is on us.</p>
+${first ? `<div class="nts">${row(first, true)}${rest.map(e => row(e)).join("")}</div>` : '<p class="empty">nothing booked just now</p>'}
+${n ? `<p class="on-past"><a href="#nights">past nights you can listen back to</a></p>` : ""}
+</section>` };
+  },
+  nights() { // past nights: only the ones that were recorded, newest first
+    const all = nights(), years = [...new Set(all.map(x => x.at.getFullYear()))];
+    return { where: "past nights", html: `<section class="page on-page nights">
+<h1 class="nights-h">Past nights</h1>
+<p class="on-say">Recorded live on the night.${ME.member ? "" : ` Members can listen back to every one. <button class="btn" data-offer>become a member</button>`}</p>
+${years.map(y => `<div class="yr"><span class="cap">${y}</span>${all.filter(x => x.at.getFullYear() === y).map(({ m, at }) => { const on = !!(MIXNOW && MIXNOW.mix.id === m.id && !MIXNOW.paused);
+      return `<div class="mix c night${on ? " on" : ""}"><button class="mplay pb" data-mix="${esc(m.id)}" aria-label="Listen back to ${esc(rowName(m))}">${on ? PAUSEICON : PLAYICON()}</button><button class="night-n" data-mix="${esc(m.id)}"><i>${esc(rowName(m))}</i></button><span class="nt-d">${at.toLocaleDateString("en-GB", { day: "numeric", month: "long" })}</span></div>`; }).join("")}</div>`).join("") || '<p class="empty">(opening the recordings)</p>'}
 </section>` };
   },
   shelf(arg) {
@@ -243,7 +255,7 @@ function go(stay) {
   route = views[name] ? name : "room";
   $("#view").innerHTML = v.html;
   $("#where").textContent = v.where;
-  document.querySelectorAll(".nav a:not(.home-mark)").forEach(a => a.toggleAttribute("aria-current", a.getAttribute("href") === "#" + (route === "set" ? "sets" : route === "shelf" ? "shelf" : route === "person" ? "people" : route)));
+  document.querySelectorAll(".nav a:not(.home-mark)").forEach(a => a.toggleAttribute("aria-current", a.getAttribute("href") === "#" + (route === "nights" ? "on" : route === "set" ? "sets" : route === "shelf" ? "shelf" : route === "person" ? "people" : route)));
   document.querySelectorAll(".nav a[aria-current]").forEach(a => a.setAttribute("aria-current", "page"));
   clearTimeout(cardTimer); card.classList.remove("on");
   $("#back").hidden = route === "room";
@@ -260,7 +272,7 @@ function go(stay) {
   }
   document.documentElement.classList.toggle("on-about", route === "about");
   document.documentElement.classList.toggle("at-home", route === "room");
-  moreOpen(["on", "shelf", "kept", "about", "circle"].includes(route));
+  moreOpen(["on", "nights", "shelf", "kept", "about", "circle"].includes(route));
   paintLight(); paintInk(); tick(); place(); hereFollow();
 }
 function dragStrip(el) { // press and drag the row of records sideways

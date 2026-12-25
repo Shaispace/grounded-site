@@ -132,22 +132,26 @@ function onNow() { // from Ticket Tailor: what's happening at Shai right now, or
   const next = EVENTS.find(e => +new Date(e.start) > now);
   return next ? { live: false, e: next } : null;
 }
-/* past nights: the last few events, each with the session recorded that night when it's up */
-function recordedAt(e) {
-  const t0 = +new Date(e.start), within = d => { const x = +new Date(d); return x >= t0 - 864e5 && x <= t0 + 150 * 864e5; };
-  for (const n of (e.played && e.played.length ? e.played : e.who || [])) {
-    const s = thread(n).sets.filter(x => x.date && within(x.date)).sort((a, b) => String(a.date).localeCompare(String(b.date)))[0];
-    if (s) return { set: s };
-    const m = MIXES.filter(x => x.date && within(x.date) && (mentions(x.title, n) || mixWho(x.title).toLowerCase() === n.toLowerCase())).sort((a, b) => String(a.date).localeCompare(String(b.date)))[0];
-    if (m) return { mix: m };
-  }
-  return null;
+/* a night's name and date, as short as they go */
+const shortDay = iso => new Date(iso).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }).replace(",", "");
+const nightName = t => String(t).replace(/^shai space presents:?\s+/i, "").replace(/\s+/g, " ").trim();
+const away = e => /shai space/i.test(e.where || "Shai Space") ? "" : e.where; // only said when it isn't at Shai
+/* past nights: every recording made at a night at Shai, with the night it was made. The date in a recording's title is sometimes
+   mistyped, so a night on Ticket Tailor with the same name wins, unless something was on that very day */
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+function titleDay(t) {
+  const a = String(t).match(/(\d{1,2})(?:st|nd|rd|th)?\s+([a-z]{3})[a-z]*\s+(\d{4})/i), b = String(t).match(/(\d{1,2})\/(\d{1,2})\/(\d{2})\b/);
+  if (a && MONTHS.includes(a[2].toLowerCase())) return new Date(+a[3], MONTHS.indexOf(a[2].toLowerCase()), +a[1], 19);
+  return b ? new Date(2000 + +b[3], +b[2] - 1, +b[1], 19) : null;
 }
-function pastHTML(n = 6) {
-  const now = Date.now(), past = EVENTS.filter(e => +new Date(e.start) < now - 6 * 36e5).sort((a, b) => String(b.start).localeCompare(String(a.start))).slice(0, n);
-  if (!past.length) return "";
-  return `<div class="lab"><span class="cap">past nights</span></div>` + past.map(e => { const rec = recordedAt(e), who = e.who || e.with || [];
-    return `<div class="lab ev"><span class="cap">${fmtDay(e.start)}</span><span class="v">${esc(e.title)}</span>${who.length ? `<span class="v m">with ${who.map(personLink).join(", ")}</span>` : ""}${rec ? rec.set ? `<a class="v back-to" href="${setHref(SETS.indexOf(rec.set))}" data-card="set:${SETS.indexOf(rec.set)}">(listen back)</a>` : `<button class="v back-to" data-mix="${esc(rec.mix.id)}">(listen back)</button>` : ""}</div>`; }).join("");
+function nights() {
+  const same = (x, y) => x.toDateString() === y.toDateString(), low = s => String(s).toLowerCase();
+  return MIXES.filter(m => /grounded live|shai by day|\|\s*listening session/i.test(m.title) && !/worldwide fm|barbican/i.test(m.title)).map(m => {
+    const d = titleDay(m.title), up = new Date(m.date), day = /shai by day/i.test(m.title), who = low(mixWho(m.title));
+    const near = EVENTS.filter(e => { const t = new Date(e.start); return t <= up && up - t < 150 * 864e5; }), named = near.filter(e => low(e.title).includes(who));
+    const e = d && (day ? near : named).find(x => same(new Date(x.start), d)) || !day && named.sort((x, y) => String(y.start).localeCompare(String(x.start)))[0];
+    return { m, at: e ? new Date(e.start) : d && d <= up ? d : up };
+  }).sort((x, y) => y.at - x.at);
 }
 /* a slow strip of photos from Shai on the what's on page: one picture changes every few seconds, no captions */
 let PHOTOS = ["img/rugs-film.jpg", "img/friends.jpg", "img/hands.jpg", "img/red-room.jpg", "img/stillness.jpg", "img/speaker.jpg"], photoNext = 4, photoSlot = 0;
@@ -229,14 +233,8 @@ function stonesHTML() {
 }
 let rugWas = "";
 function paintRug() {
-  const box = $("#rugStones"), say = $("#rugSay"); if (!box) { rugWas = ""; return; }
+  const box = $("#rugStones"); if (!box) { rugWas = ""; return; }
   const html = stonesHTML(); if (html !== rugWas || !box.children.length) { rugWas = html; box.innerHTML = html; }
-  const now = (HERE.room || []).filter(k => k !== MEDOT).length + 1, n = STONES.length, places = new Set(STONES.map(st => st.from).filter(Boolean)).size, num = x => x < 60 ? word(x) : x;
-  const line = [hereSays(now, "room")]; if (now === 2) line.push("press their stone to nod"); else
-  if (!myStone()) line.push("press the rug to leave a stone for the day");
-  else if (n > 1) line.push(num(n) + " stones left today" + (places > 1 ? ", from " + num(places) + " places" : ""));
-  else line.push("your stone stays here all day");
-  const t = line.join("<br>"); if (say.innerHTML !== t) say.innerHTML = t;
 }
 async function leaveStone(x, y) {
   if (myStone()) return;

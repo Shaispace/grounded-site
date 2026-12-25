@@ -23,7 +23,8 @@ document.addEventListener("click", e => {
   if (p) { const s = SETS[+p.dataset.play], at = +p.dataset.at || 0; e.preventDefault(); if (p.closest("#pop")) closePop(); if (!start(s, at, false, p.dataset.crate || null, false)) open(yt(s.id, at), "_blank", "noopener"); return; }
   const big = e.target.closest("[data-theatre]");
   if (big) { // start it if it isn't already playing, then make it big
-    e.preventDefault(); const w = big.dataset.theatre;
+    e.preventDefault(); const w = big.dataset.theatre, no = w === "room" ? roomAt(Date.now()).set : SETS[+w];
+    if (no && no.sound) { if (w === "room") { stillStart(); listenRoom(); } else start(no, MINE.pos[no.id] || 0, false); return; } // no film to make big
     const already = playing && current && (w === "room" ? current.room : current.set === SETS[+w]);
     if (!already) { if (w === "room") listenRoom(); else start(SETS[+w], MINE.pos[SETS[+w].id] || 0, false); }
     theatre(true); return;

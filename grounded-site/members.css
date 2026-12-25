@@ -166,10 +166,6 @@ span.th-text{cursor:default}
 .room .glimpse button:hover,.room .glimpse a:hover{color:var(--ink)}
 
 /* what's on: past nights beside the listings, a slow strip of photos underneath */
-.list.past{gap:22px}
-.list.past .ev .v{font-size:21px}
-.list.past .ev .m{font-size:17px}
-.list.past .back-to{font:inherit;font-style:normal;font-size:18px!important;color:var(--ink);background:none;border:0;padding:0;cursor:pointer;text-align:left}
 .ev .m a{text-decoration:underline;text-decoration-color:var(--soft);text-underline-offset:4px}
 .shai-strip-wrap{grid-column:1/-1;margin-top:30px}
 .shai-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}

@@ -74,12 +74,6 @@ body.quiet .bar .now{color:#CFC8BC}
 .veil-top{position:absolute;top:34px;display:flex;align-items:center;gap:18px;font-size:24px}
 .veil-top .lab{gap:0}
 .veil-top button{font-size:20px;color:var(--mute);margin-left:18px}
-.screen .grip{display:none}
-.screen.mini .grip{display:flex;justify-content:center;align-items:center;position:absolute;left:0;right:0;top:-18px;height:18px;background:var(--ink);cursor:grab;touch-action:none}
-.screen.mini .grip i{width:28px;height:2px;border-radius:1px;background:#8E8578;box-shadow:0 -4px 0 #8E8578}
-.screen.dragging{transition:none}
-.screen.dragging .grip{cursor:grabbing}
-.screen.dragging iframe{pointer-events:none}
 /* the menu in two tiers: the four main rooms, then a quieter line */
 .nav{flex-direction:column;align-items:center;gap:12px}
 .nav-main,.nav-more{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 36px}

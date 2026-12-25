@@ -12,51 +12,51 @@ function loadYT() {
   setTimeout(() => { if (mode === "loading") { mode = "link"; if (pending) { const p = pending; pending = null; p(); } } }, 8000);
   document.head.appendChild(s);
 }
+/* the first time you press play each day: the page dims for a moment and the music comes up slowly, like sitting down */
+let WELCOME = null;
+function welcome() {
+  const today = new Date().toDateString();
+  try { if (localStorage.getItem("grounded-welcome") === today) return; localStorage.setItem("grounded-welcome", today); } catch (_) { return; }
+  WELCOME = {}; const w = WELCOME; setTimeout(() => { if (WELCOME === w) WELCOME = null; }, 30000); // if the sound takes longer than this, it just starts
+}
+function comeUp(set, full) { // set: takes a volume from 0 to 1. Timed by the clock, so it always ends at full
+  if (!WELCOME) return; WELCOME = null; const t0 = Date.now(), long = 3200;
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) { const d = document.createElement("div"); d.className = "lowlight"; document.body.appendChild(d); setTimeout(() => d.remove(), 3600); }
+  const step = () => { const k = Math.min(1, (Date.now() - t0) / long); try { set(full * k * k); } catch (_) {} if (k < 1) setTimeout(step, 60); }; step();
+}
+const filmUp = () => { if (!WELCOME || !player || !player.setVolume) return; let v = 100; try { v = player.getVolume(); } catch (_) {} comeUp(x => player.setVolume(Math.round(x)), v > 0 ? v : 100); };
 /* where the video sits: on the page beside its picture; big in the middle ("watch bigger", on wide screens);
-   or small in a corner when you move to another page, where it can be dragged anywhere and stays put */
+   or, on every other page, a small circle in the corner that keeps playing and takes you back to it */
 let THEATRE = false;
-let MINI = null; try { MINI = JSON.parse(localStorage.getItem("grounded-mini") || "null"); } catch (_) {}
 const wide = matchMedia("(min-width: 900px)");
-screen.insertAdjacentHTML("afterbegin", '<div class="grip" title="drag to move"><i></i></div>');
+screen.insertAdjacentHTML("beforeend", '<button class="wayback" id="wayback" aria-label="Back to the film" title="back to the film"></button>');
 document.body.insertAdjacentHTML("beforeend", `<div class="veil" id="veil" hidden><div class="veil-top"><svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true"><circle cx="20" cy="20" r="18.5" fill="none" stroke="#141210" stroke-width="1"/><circle cx="20" cy="1.5" r="2.6" fill="#D9581F"/></svg><span class="lab"><span class="cap">listening with</span><span class="v" id="veilName"></span></span><button id="veilClose">(smaller)</button></div></div>`);
-function miniSize() { const w = Math.min(356, innerWidth - 32); return { w, h: Math.max(200, w * 9 / 16) }; }
 function place() {
-  const veil = $("#veil");
+  const veil = $("#veil"); document.documentElement.classList.remove("film-here");
   if (!playing) { screen.classList.add("hide"); veil.hidden = true; return; }
   screen.classList.remove("hide");
   if (THEATRE && wide.matches) {
     const top = 116, room = innerHeight - 56 - top - 28, w = Math.min(innerWidth * .8, room * 16 / 9);
     Object.assign(screen.style, { position: "fixed", left: ((innerWidth - w) / 2) + "px", top: top + "px", width: w + "px", height: (w * 9 / 16) + "px" });
-    screen.classList.remove("mini"); veil.hidden = false; $("#veilName").textContent = current.set.artist;
+    screen.classList.remove("away", "inplace"); veil.hidden = false; $("#veilName").textContent = current.set.artist;
     return;
   }
   veil.hidden = true;
   const slot = current && document.querySelector(`[data-slot="${current.set.id}"]`);
   if (slot) { // sits on the page itself, so it scrolls with the picture instead of chasing it
     const r = slot.getBoundingClientRect();
-    screen.classList.remove("mini");
+    screen.classList.remove("away"); screen.classList.add("inplace"); document.documentElement.classList.add("film-here"); // the arrows step off the film, clear of its own controls
     Object.assign(screen.style, { position: "absolute", left: (r.left + scrollX) + "px", top: (r.top + scrollY) + "px", width: r.width + "px", height: r.height + "px" });
   } else {
-    const { w, h } = miniSize(), maxX = innerWidth - w - 8, maxY = innerHeight - 56 - h - 8;
-    const x = MINI ? MINI.x * maxX : innerWidth - w - 16, y = MINI ? Math.max(24, MINI.y * maxY) : innerHeight - 56 - 16 - h;
-    screen.classList.add("mini");
-    Object.assign(screen.style, { position: "fixed", left: Math.min(maxX, Math.max(8, x)) + "px", top: Math.min(maxY, Math.max(24, y)) + "px", width: w + "px", height: h + "px" });
+    screen.classList.add("away"); screen.classList.remove("inplace"); screen.removeAttribute("style"); // where and how small: design.css
   }
 }
 function theatre(on) { THEATRE = on; place(); }
-{ // drag the small player by its handle
-  const grip = screen.querySelector(".grip"); let from = null;
-  grip.addEventListener("pointerdown", e => { e.preventDefault(); grip.setPointerCapture(e.pointerId); screen.classList.add("dragging"); from = { x: e.clientX - screen.offsetLeft, y: e.clientY - screen.offsetTop }; });
-  grip.addEventListener("pointermove", e => { if (!from) return; screen.style.left = (e.clientX - from.x) + "px"; screen.style.top = (e.clientY - from.y) + "px"; });
-  const done = () => {
-    if (!from) return; from = null; screen.classList.remove("dragging");
-    const { w, h } = miniSize(), maxX = innerWidth - w - 8, maxY = innerHeight - 56 - h - 8;
-    MINI = { x: Math.min(1, Math.max(0, screen.offsetLeft / maxX)), y: Math.min(1, Math.max(0, screen.offsetTop / maxY)) };
-    try { localStorage.setItem("grounded-mini", JSON.stringify(MINI)); } catch (_) {}
-    place();
-  };
-  grip.addEventListener("pointerup", done); grip.addEventListener("pointercancel", done);
-}
+$("#wayback").addEventListener("click", () => {
+  if (!current) return; const { set, room, mroom } = current;
+  location.hash = room ? "#room" : mroom ? "#members" : setHref(SETS.indexOf(set));
+  setTimeout(() => { const f = document.querySelector(`[data-slot="${set.id}"]`); if (f && f.getBoundingClientRect().bottom > innerHeight - 56) f.scrollIntoView({ block: "center" }); place(); }, 120);
+});
 /* one player at a time: whatever starts, the others stop. Bandcamp can't be told to pause, so its player is reloaded,
    and pressing inside a Bandcamp player (seen as the page losing focus to it) pauses the room and any mix */
 function quietBandcamp() { document.querySelectorAll("iframe.bc[data-on]").forEach(f => { delete f.dataset.on; f.src = f.src; }); }
@@ -70,12 +70,15 @@ addEventListener("blur", () => setTimeout(() => {
    the phone is locked or you switch apps, and Mixcloud keeps going. The picture comes back on a computer. */
 let AUDIO = {}; // YouTube id -> { key, secs }: each session's sound on Mixcloud
 const pocket = matchMedia("(hover: none) and (pointer: coarse)");
-const viaMixcloud = set => pocket.matches && !!(AUDIO[set.id] && AUDIO[set.id].key);
+/* a session whose film YouTube has taken down keeps its sound: "sound" in data/sets.json is its Mixcloud address, and it plays there on every screen */
+const soundOf = set => AUDIO[set.id] && AUDIO[set.id].key ? AUDIO[set.id] : set.sound ? { key: set.sound, secs: set.secs } : null;
+const viaMixcloud = set => (pocket.matches || !!set.sound) && !!soundOf(set);
 function start(set, at, room, crate, mroom) {
+  if (!playing && !MIXNOW) welcome();
   if (viaMixcloud(set)) {
     seen(set.id);
     if (player && player.pauseVideo) try { player.pauseVideo(); } catch (_) {}
-    playMix({ id: "yt-" + set.id, title: set.artist + ", Grounded (" + set.n + ")", key: AUDIO[set.id].key, secs: AUDIO[set.id].secs || set.secs, set }, at, !!mroom, room ? "room" : crate ? "crate:" + crate : "");
+    playMix({ id: "yt-" + set.id, title: set.artist + ", Grounded (" + set.n + ")", key: soundOf(set).key, secs: soundOf(set).secs || set.secs, set }, at, !!mroom, room ? "room" : crate ? "crate:" + crate : "");
     return true;
   }
   stopMix(); quietBandcamp();
@@ -85,7 +88,7 @@ function start(set, at, room, crate, mroom) {
   playing = true;
   if (!player) {
     player = new YT.Player("yt", { videoId: set.id, playerVars: { start: Math.floor(at), autoplay: 1, rel: 0, modestbranding: 1, playsinline: 1 },
-      events: { onError: () => filmFailed(), onStateChange: e => { if (e.data === 0) advance(); if (e.data === 1) { quietBandcamp(); if (MIXNOW && mixWidget) try { mixWidget.pause(); } catch (_) {} } } } });
+      events: { onError: () => filmFailed(), onStateChange: e => { if (e.data === 0) advance(); if (e.data === 1) { filmUp(); quietBandcamp(); if (MIXNOW && mixWidget) try { mixWidget.pause(); } catch (_) {} } } } });
   } else player.loadVideoById({ videoId: set.id, startSeconds: Math.floor(at) });
   place(); paintBar(); return true;
 }
