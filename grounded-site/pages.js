@@ -42,7 +42,7 @@ const views = {
     return { where: "the room (" + r.set.n + ")", html: `<section class="page room">
 <p class="first-line">Music passed from hand to hand, in a small room in Peckham, London.</p>
 <div class="left">
-<div class="lab"><span class="cap mute"><i class="dot onair"></i>live</span><span class="v name">${personLink(r.set.artist)}</span></div>
+<div class="lab"><span class="cap mute"><i class="dot onair"></i>on air</span><span class="v name">${personLink(r.set.artist)}</span></div>
 <div class="lab" style="margin-left:clamp(20px,4vw,60px)"><span class="cap" id="rSounds">${esc(r.set.sounds)}</span><span class="line"><span id="rPos">${hms(r.off)}</span><i></i><span id="rLen">${hms(r.len)}</span></span><span class="v mtrack" id="rTrack">${roomTrackHTML(r)}</span></div>
 <figure class="room-film"><div class="filmbox"><button class="stillbtn" data-room aria-label="${r.set.sound ? "Listen" : "Play the film"}"><img class="still" data-slot="${r.set.id}" src="${thumb(r.set.id)}" alt="${esc(r.set.artist)} at the decks for Grounded"></button>${r.set.sound ? "" : BIGGER("room", "the film")}</div>
 <div class="acts quiet"><a href="${setHref(r.i)}">the session</a>${tracksFor(r.set) ? `<button data-tracklist="${r.i}">tracklist</button>` : ""}</div></figure>
@@ -90,7 +90,7 @@ ${!ME.member && restLine() ? `<p class="rest"><span id="mixRest">${restLine()}</
     return { where: "members", html: `<section class="page room members-room">
 ${now ? `<p class="first-line">${ME.member ? `Welcome back${first ? ", " + first : ""}.<br>Every member here hears the same thing.` : "The members' room.<br>Everything we've recorded, day and night."}</p>
 <div class="left">
-<div class="lab"><span class="cap mute"><i class="dot onair"></i>live</span><span class="v name">${esc(roomName(now))}</span></div>
+<div class="lab"><span class="cap mute"><i class="dot onair"></i>on air</span><span class="v name">${esc(roomName(now))}</span></div>
 <div class="lab"><span class="cap">${esc(about || now.kind)}</span><span class="line"><span id="mPos">${hms(off)}</span><i></i><span>${hms(now.secs)}</span></span><span class="v mtrack" id="mTrack">${esc(nowLine(nowTrack(now, off)))}</span></div>
 <figure class="room-film"><div class="filmbox"><button class="stillbtn" data-mixroom aria-label="Listen in to the members' room">${pic ? `<img class="still"${now.set ? ` data-slot="${now.set.id}"` : ""} src="${esc(pic)}" alt="${esc(now.title)}">` : '<span class="noface"></span>'}</button>${film ? BIGGER("mroom", "the film") : ""}</div>${acts}</figure>
 </div>
