@@ -65,7 +65,7 @@ ${newsHTML()}
     const kinds = ME.member && MIXES.length ? [...new Set(["all", "grounded session", "listening session", "guest mix", ...MIXES.map(m => m.kind)])] : [];
     const name = k => k === "all" ? "all" : k.replace(/mix$/, "mixe") + "s";
     return { where: "sessions (" + total + ")", html: `<section class="page sessions">
-<label class="find big"><span class="cap">look for</span><input id="mfind" type="search" placeholder="${esc(TRY[tryAt])}" autocomplete="off"></label>
+<label class="find big"><span class="cap">look for</span><span class="typing"><input id="mfind" type="search" placeholder="${esc(TRY[tryAt])}" autocomplete="off"><i class="caret" aria-hidden="true"></i></span></label>
 <div class="filters${bySound || mixSound ? " by" : ""}">
 ${kinds.length ? `<div class="kinds">${kinds.map(k => `<button data-mixkind="${esc(k)}"${k === mixKind ? " aria-current=true" : ""}>${esc(name(k))}</button>`).join("")}<button class="by-open" data-bysound>by sound</button></div>` : ""}
 <span class="cap by-head${kinds.length ? " tucks" : ""}">choose by sound</span>
