@@ -1,7 +1,7 @@
 /* Grounded, 8 of 8: presses, the clock, the counting, and starting up. Loaded last. */
 /* ---------- back: one step back through the pages, or up a level if arriving fresh ---------- */
 let depth = 0, stepping = false;
-const parent = () => route === "set" ? "#sets" : route === "person" ? "#people" : "#room";
+const parent = () => route === "set" || route === "in" ? "#sets" : route === "person" ? "#people" : "#room";
 $("#back").addEventListener("click", e => { e.preventDefault(); if (depth > 0) { stepping = true; history.back(); } else location.hash = parent(); });
 
 /* ---------- links out (tickets, Bandcamp, Patreon) open in a new tab, so the room keeps playing ---------- */
@@ -116,7 +116,7 @@ function seekTo(t) {
   b.addEventListener("pointerup", up); b.addEventListener("pointercancel", up);
   b.addEventListener("keydown", e => { const d = { ArrowRight: 30, ArrowLeft: -30 }[e.key], o = d && seekOver(); if (o) { e.preventDefault(); seekTo(o.pos + d); } });
 }
-function paintBar() { paintBarWords(); paintSeek(); }
+function paintBar() { paintBarWords(); paintSeek(); paintCard(); paintIn(); }
 function paintBarWords() {
   $(".bar").classList.toggle("has-player", !!MIXNOW);
   $("#barBtn").hidden = route === "room" && !playing && !MIXNOW; // on the home page the big circle is the one way to start
@@ -150,7 +150,7 @@ function tick() {
     const t = player.getCurrentTime() || 0; $("#done").style.width = (t / current.set.secs * 100).toFixed(2) + "%";
     if (t > 60 && Math.floor(t) % 10 === 0) { MINE.pos[current.set.id] = Math.floor(t); saveMine(); } // so you can carry on later
   }
-  paintBar(); onAirSlot();
+  paintBar(); onAirSlot(); paintIn();
   if (route === "members") { // the members' room moves on like the room itself
     const mr = mixRoomAt(Date.now()), inRoom = inMroom();
     if (mr) {
@@ -220,7 +220,7 @@ addEventListener("pagehide", () => flush(true));
 document.addEventListener("visibilitychange", () => { if (document.hidden) flush(true); });
 const ACTS = [["[data-tease]", "what's this song"], ["[data-glimpse]", "members' room glimpse"], ["[data-tracklist],[data-mixtl]", "tracklist"], ["[data-signin]", "sign in"],
   ["[data-join]", "become a member"], ["[data-mixroom]", "members' room"], ["#ring,[data-room]", "listen to the room"], ["[data-play]", "play a session"], ["[data-mix]", "play a mix"],
-  ["[data-event]", "event card"], ["[data-keep]", "save"], ["[data-sendnow],[data-copylink]", "send a crate"], ["[data-playcrate]", "play a crate"], ["[data-into]", "add to a crate"], ["[data-theatre]", "watch bigger"], ["#mixPill", "mix pill"], ["#barBtn", "playbar"],
+  ["[data-event]", "event card"], ["[data-keep]", "save"], ["[data-sendnow],[data-copylink]", "send a crate"], ["[data-playcrate]", "play a crate"], ["[data-into]", "add to a crate"], ["[data-theatre]", "watch bigger"], ["[data-full],#barFull", "full screen"], ["#mixPill", "mix pill"], ["#barBtn", "playbar"],
   [".pick .links a,.strip a", "the shelf"], ["a[href*='tickettailor']", "tickets"], ["a[href*='chat.whatsapp']", "join the circle"], ["#rug", "leave a stone"], ["[data-mixtag]", "genre tag"],
   ["[data-mixkind],[data-mixsound],[data-mixview]", "filter"], ["[data-look]", "suggestion"]];
 document.addEventListener("click", e => { for (const [sel, a] of ACTS) if (e.target.closest(sel)) { note("act", { a }); return; } }, true);

@@ -37,7 +37,8 @@ function likeThis(s) {
   return SETS.filter(x => x !== s && x.artist !== s.artist).map(x => ({ x, w: of(x).filter(v => g.has(v)) })).filter(o => o.w.length).sort((a, b) => b.w.length - a.w.length).slice(0, 3);
 }
 
-const BIGGER = (w, name) => `<button class="bigger" data-theatre="${w}" aria-label="Watch ${name} bigger" title="watch bigger"><svg viewBox="0 0 20 20" width="24" height="24" aria-hidden="true"><path d="M12.2 2.6C14 2.4 15.8 2.5 17.5 2.4C17.6 4.2 17.5 6 17.6 7.7M17.2 2.8C15.3 4.8 13.4 6.6 11.6 8.4M7.8 17.5C6 17.6 4.2 17.5 2.5 17.6C2.4 15.8 2.5 14 2.4 12.3M2.8 17.2C4.7 15.2 6.6 13.4 8.4 11.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
+const FULLICON = `<svg viewBox="0 0 20 20" width="24" height="24" aria-hidden="true"><path d="M12.2 2.6C14 2.4 15.8 2.5 17.5 2.4C17.6 4.2 17.5 6 17.6 7.7M17.2 2.8C15.3 4.8 13.4 6.6 11.6 8.4M7.8 17.5C6 17.6 4.2 17.5 2.5 17.6C2.4 15.8 2.5 14 2.4 12.3M2.8 17.2C4.7 15.2 6.6 13.4 8.4 11.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const BIGGER = (w, name) => `<button class="bigger" data-theatre="${w}" aria-label="Watch ${name} bigger" title="watch bigger">${FULLICON}</button>`;
 const views = {
   room() {
     const r = roomAt(Date.now());
@@ -118,7 +119,7 @@ ${genres.length ? `<dt class="cap">tags</dt><dd class="tags">${genres.map(g => `
 ${tl && tl.count ? `<dt class="cap">tracks</dt><dd>${tl.count < 60 ? word(tl.count) : tl.count}</dd>` : ""}
 <dt class="cap">${s.sound ? "recorded" : "filmed"}</dt><dd>Shai Space, Peckham</dd>
 </dl>
-<div class="sp-acts"><a href="${yt(s.id)}" target="_blank" rel="noopener" data-play="${i}">(start from the beginning)</a><button class="btn" id="joinLive" data-room data-i="${i}" hidden><i class="dot onair"></i><span></span></button>${resume ? `<a href="${yt(s.id, resume)}" data-play="${i}" data-at="${resume}">(carry on from ${hms(resume)})</a>` : ""}${saveButtons(s.id)}<button data-share="${i}">(share)</button>${tracklistHTML(s, i)}</div>
+<div class="sp-acts"><a href="${yt(s.id)}" target="_blank" rel="noopener" data-play="${i}">(start from the beginning)</a><button class="btn" id="joinLive" data-room data-i="${i}" hidden><i class="dot onair"></i><span></span></button>${resume ? `<a href="${yt(s.id, resume)}" data-play="${i}" data-at="${resume}">(carry on from ${hms(resume)})</a>` : ""}${saveButtons(s.id)}<button data-share="${i}">(share)</button>${tracklistHTML(s, i)}<button data-full="${s.id}">(full screen)</button></div>
 ${more.length ? `<div class="sp-more"><span class="cap">also from ${esc(s.artist)}</span>${more.map(x => `<a href="${setHref(SETS.indexOf(x))}" data-card="set:${SETS.indexOf(x)}">(${esc(x.n)}) ${esc(x.sounds.toLowerCase())}</a>`).join("")}</div>` : ""}
 ${(l => l.length ? `<div class="sp-like"><span class="cap">if you liked this</span><div class="wall">${l.map(o => wallTile(setItem(o.x), "also " + o.w.slice(0, 2).join(" and "))).join("")}</div></div>` : "")(likeThis(s))}
 </section>` };
@@ -251,13 +252,13 @@ function go(stay) {
   const gk = h.replace(/^grounded-054-moses-day$/, "grounded-057").match(/^grounded-(.+)$/), gi = gk ? SETS.findIndex(s => setKey(s) === gk[1].toLowerCase()) : -1;
   if (gk && T0 && gi >= 0) { MINE.pos[SETS[gi].id] = T0; saveMine(); } // someone shared this moment: "carry on from" starts there
   if (T0 && SETS.length) { T0 = 0; history.replaceState(null, "", location.pathname + location.hash); }
-  const m = gk ? [h, "set", String(gi)] : h.match(/^(set|person|shelf|crate)-(.+)$/) || (/^sets-/.test(h) ? [h, "sets", null] : null);
+  const m = gk ? [h, "set", String(gi)] : h.match(/^(set|person|shelf|crate|in)-(.+)$/) || (/^sets-/.test(h) ? [h, "sets", null] : null);
   const name = m ? m[1] : h, arg = m ? m[2] : null;
   const v = (views[name] || views.room)(arg);
   route = views[name] ? name : "room";
   $("#view").innerHTML = v.html;
   $("#where").textContent = v.where;
-  document.querySelectorAll(".nav a:not(.home-mark)").forEach(a => a.toggleAttribute("aria-current", a.getAttribute("href") === "#" + (route === "nights" ? "on" : route === "set" ? "sets" : route === "shelf" ? "shelf" : route === "person" ? "people" : route)));
+  document.querySelectorAll(".nav a:not(.home-mark)").forEach(a => a.toggleAttribute("aria-current", a.getAttribute("href") === "#" + (route === "nights" ? "on" : route === "set" || route === "in" ? "sets" : route === "shelf" ? "shelf" : route === "person" ? "people" : route)));
   document.querySelectorAll(".nav a[aria-current]").forEach(a => a.setAttribute("aria-current", "page"));
   clearTimeout(cardTimer); card.classList.remove("on");
   $("#back").hidden = route === "room";

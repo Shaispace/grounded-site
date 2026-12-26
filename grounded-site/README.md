@@ -47,7 +47,7 @@ tracks of a set; the rest open for members. To download every tracklist as a spr
 Listeners' notes wait to be read at `#notes-admin` (it asks for the UPLOADER_KEY once per visit).
 
 ## The site's code
-`index.html` loads eight small files in order: `base.js`, `player.js`, `room.js`, `mixes.js`, `pages.js`, `search.js`,
+`index.html` loads ten small files in order: `base.js`, `player.js`, `room.js`, `mixes.js`, `nowplaying.js`, `pages.js`, `mixroom.js`, `search.js`,
 `crates.js`, `app.js`. They share everything, so the order matters. A change usually means sending one of them, not all.
 
 ## Saved sessions and crates

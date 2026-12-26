@@ -227,9 +227,9 @@ function stoneSpan(st, kind) { // kind: "" left earlier today, "now" here now, "
 }
 function stonesHTML() {
   const mine = myStone(), own = mine && STONES.find(st => st.x === mine.x && st.y === mine.y);
-  const others = (HERE.room || []).filter(k => k !== MEDOT).slice(-60), at = k => { const h = hsh(k); return { x: .08 + (h % 997) / 997 * .84, y: .1 + ((h >>> 11) % 991) / 991 * .8, s: h % 1000 }; };
-  const left = STONES.filter(st => st !== own).map(st => stoneSpan(st, "")).join("");
-  return left + others.map(k => stoneSpan({ ...at(k), nod: others.length === 1 ? k : "" }, "now")).join("") + stoneSpan(mine ? { ...mine, from: own && own.from } : at(MEDOT), "mine");
+  const own1 = route === "in", others = (HERE[own1 ? hereRoom : "room"] || []).filter(k => k !== MEDOT).slice(-60), at = k => { const h = hsh(k); return { x: .08 + (h % 997) / 997 * .84, y: .1 + ((h >>> 11) % 991) / 991 * .8, s: h % 1000 }; };
+  const left = own1 ? "" : STONES.filter(st => st !== own).map(st => stoneSpan(st, "")).join("");
+  return left + others.map(k => stoneSpan({ ...at(k), nod: others.length === 1 ? k : "" }, "now")).join("") + stoneSpan(mine && !own1 ? { ...mine, from: own && own.from } : at(MEDOT), "mine");
 }
 let rugWas = "";
 function paintRug() {
@@ -244,9 +244,10 @@ async function leaveStone(x, y) {
   if (STONES_LIVE) try { const r = await fetch("/.netlify/functions/stones", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(st) }); if (r.ok) { STONES = (await r.json()).stones || STONES; paintRug(); } } catch (_) {}
 }
 document.addEventListener("click", e => {
-  const rug = e.target.closest("#rug"); if (!rug) return;
+  const rug = e.target.closest(".rug"); if (!rug) return;
   const nod = e.target.closest("[data-nod]");
-  if (nod) { checkIn("room", false, nod.dataset.nod); const me = $("#rug .stone.mine"); if (me) { me.classList.remove("sent"); void me.offsetWidth; me.classList.add("sent"); } return; }
+  if (nod) { checkIn(hereRoom || "room", false, nod.dataset.nod); const me = $(".rug .stone.mine"); if (me) { me.classList.remove("sent"); void me.offsetWidth; me.classList.add("sent"); } return; }
+  if (rug.id !== "rug") return; // the day's stones are left at home
   const r = rug.getBoundingClientRect(), y = Math.min(.92, Math.max(.08, ((e.clientY - r.top) / r.height * 100 - 10) / 76));
   leaveStone(Math.min(.95, Math.max(.05, .5 + ((e.clientX - r.left) / r.width - .5) / rugWide(y))), y);
 });
@@ -277,7 +278,7 @@ function hereSays(n, room) {
   return (room === "members" ? "a full members' room" : "the room's full tonight") + " \u00b7 " + n + " listening";
 }
 function paintHere() {
-  if (route === "room") { paintRug(); if (NODS.length) { NODS = []; const o = $("#rug [data-nod]"); if (o) { o.classList.add("nod"); setTimeout(() => o.classList.remove("nod"), 2600); } } return; } // on the home page everyone sits on the rug
+  if (route === "room" || route === "in") { paintRug(); if (NODS.length) { NODS = []; const o = $(".rug [data-nod]"); if (o) { o.classList.add("nod"); setTimeout(() => o.classList.remove("nod"), 2600); } } return; } // on the home page, and with a mix full screen, everyone sits on the rug
   const box = $("#here"); if (!box) return;
   const room = route === "members" ? "members" : "room";
   const others = (HERE[room] || []).filter(k => k !== MEDOT).slice(-60), n = others.length + 1, ids = [MEDOT, ...others];
@@ -296,8 +297,8 @@ document.addEventListener("click", e => {
   if (d) { e.preventDefault(); checkIn(hereRoom || "room", false, d.dataset.nod); const me = $("#here .me"); if (me) { me.classList.remove("sent"); void me.offsetWidth; me.classList.add("sent"); } return; }
   const h = e.target.closest("#here"); if (h) h.classList.toggle("tell");
 });
-function hereFollow() { // walking between the room and the members' room moves your dot with you
-  const room = route === "members" ? "members" : "room";
+function hereFollow() { // walking between the room and the members' room moves your dot with you; so does opening a mix full screen
+  const room = route === "members" ? "members" : route === "in" && IN ? "mix-" + keyOf(IN) : "room";
   if (room !== hereRoom) { if (hereRoom) checkIn(hereRoom, true); hereRoom = room; checkIn(room).then(hereLoop); }
   paintHere();
 }
