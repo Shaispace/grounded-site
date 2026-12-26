@@ -415,8 +415,13 @@ const lookBtn = a => `<button class="look" data-look="${esc(a)}">${esc(a)}</butt
 const soundSay = () => { const s = SOUNDSAY[mixSound]; return s ? `<div class="sound-say"><p>${esc(s[0])}</p><p class="mute">Good if you love ${listed(s[1].map(lookBtn))}.</p></div>` : ""; };
 /* the search box suggests one thing at a time; pressing return on an empty box looks for it */
 const TRY = ["a slow morning", "spiritual jazz", "desert blues", "Cleo Sol", "a late night", "gospel", "Alice Coltrane", "D'Angelo"];
-let tryAt = Math.floor(Math.random() * TRY.length);
-setInterval(() => { const f = $("#mfind"); if (!f || f.value || document.hidden || document.activeElement === f || matchMedia("(prefers-reduced-motion: reduce)").matches) return; tryAt = (tryAt + 1) % TRY.length; f.placeholder = TRY[tryAt]; }, 4000);
+let tryAt = Math.floor(Math.random() * TRY.length), tryFrom = 0;
+function firstTry() { // each time the page opens it starts with what suits the listener's own time of day; in between, wherever it had got to
+  const h = new Date().getHours(), k = TRY.indexOf(h >= 5 && h < 12 ? "a slow morning" : h >= 21 || h < 5 ? "a late night" : "");
+  if (k >= 0) tryAt = k;
+  tryFrom = Date.now(); return TRY[tryAt];
+}
+setInterval(() => { const f = $("#mfind"); if (!f || Date.now() - tryFrom < 3500 || f.value || document.hidden || document.activeElement === f || matchMedia("(prefers-reduced-motion: reduce)").matches) return; tryAt = (tryAt + 1) % TRY.length; f.placeholder = TRY[tryAt]; }, 4000);
 /* "a slow morning", "late night": a time of day, answered from the parts of the day each session suits */
 const TIMES = [[/^(waking up|early morning|an? early start)$/, "waking"], [/^(an? )?(slow |sunday )?morning$/, "morning"], [/^(an? )?(slow |sunday )?afternoon$/, "afternoon"], [/^(an? |the )?(early )?evening$/, "golden"], [/^(an? )?late night$|^night$/, "late"], [/^(the )?small hours$/, "night"]];
 const timeOf = q => (TIMES.find(([re]) => re.test(norm(q))) || [])[1];
