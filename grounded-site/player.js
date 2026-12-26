@@ -134,7 +134,7 @@ function filmState(s) {
 function filmClash() { // if a phone stops the sound the moment the film starts, the sound wins: no film for the rest of this visit
   const now = Date.now(); if (!FILM.tried || !FILM.want || document.hidden || pressed > FILM.tried) return; // a press since then means a person paused it
   if (FILM.up > FILM.tried ? now - FILM.up > 2500 : now - FILM.tried > 8000) return;
-  FILM.off = true; silentFilm(); filmSay("test: this phone won't play both, so sound only"); if (mixWidget) try { mixWidget.play(); } catch (_) {}
+  FILM.off = true; silentFilm(); filmSay("film test: this phone won't play both, so sound only"); if (mixWidget) try { mixWidget.play(); } catch (_) {}
 }
 function silentFilm() {
   const set = MIXNOW && FILMTRY && pocket.matches && !FILM.off && mode === "yt" ? MIXNOW.mix.set : null;
@@ -149,11 +149,11 @@ function silentFilm() {
     if (MIXNOW.paused || t === null) return;
     Object.assign(FILM, { id: set.id, state: -1, want: true, kick: true, rested: false, began: 0, tried: now, up: 0, loaded: now, moved: now, last: null, rate: 1 });
     if (!FILM.p) FILM.p = new YT.Player("ytFilm", { videoId: set.id, playerVars: { start: Math.floor(t), autoplay: 1, mute: 1, rel: 0, modestbranding: 1, playsinline: 1 },
-      events: { onReady: () => { FILM.ready = true; try { FILM.p.mute(); FILM.p.playVideo(); } catch (_) {} }, onStateChange: e => filmState(e.data), onError: () => { FILM.bad.add(FILM.id); silentFilm(); } } });
+      events: { onReady: () => { FILM.ready = true; try { FILM.p.mute(); FILM.p.playVideo(); } catch (_) {} }, onStateChange: e => filmState(e.data), onError: e => { FILM.err = e.data; FILM.bad.add(FILM.id); silentFilm(); } } });
     else if (FILM.ready) { FILM.p.mute(); FILM.p.loadVideoById({ videoId: set.id, startSeconds: Math.floor(t) }); }
     else FILM.id = ""; // still being made: try again in a moment
   }
-  const r = slot.getBoundingClientRect(), up = FILM.began || now - FILM.loaded > 6000; // the picture stays until the film moves; if it can't start by itself, show it so it can be pressed
+  const r = slot.getBoundingClientRect(), up = true; // seen from the start: a phone, and YouTube, may not begin a film nobody can see
   filmBox.classList.remove("hide", "away"); filmBox.classList.add("inplace"); filmBox.classList.toggle("waiting", !up);
   if (up) document.documentElement.classList.add("film-here");
   Object.assign(filmBox.style, { position: "absolute", left: (r.left + scrollX) + "px", top: (r.top + scrollY) + "px", width: r.width + "px", height: r.height + "px" });
@@ -169,13 +169,27 @@ function silentFilm() {
     FILM.last = { at, now };
     if (L && !live && now - FILM.moved > 4000 && (at < L.at - 3 || at > L.at + (now - L.now) / 1000 * 1.5 + 4)) { // someone moved along the film: the sound goes there too
       HEARD = []; FILM.moved = now; if (mixWidget) mixWidget.seek(Math.floor(at)); return; }
-    const gap = t - at; filmSay("test: film " + Math.abs(gap).toFixed(1) + " s " + (gap > 0 ? "behind" : "ahead")); // more than 0: the film is behind
+    const gap = t - at; filmSay("film test: " + Math.abs(gap).toFixed(1) + " s " + (gap > 0 ? "behind" : "ahead")); // more than 0: the film is behind
     if (Math.abs(gap) > 2) { if (now - FILM.moved > 4000) { FILM.moved = now; FILM.last = null; FILM.rate = 1; p.setPlaybackRate(1); p.seekTo(t + .6, true); } return; }
     const rate = Math.abs(gap) > .2 ? (gap > 0 ? 1.25 : .75) : FILM.rate !== 1 && gap * (FILM.rate - 1) > .02 ? FILM.rate : 1; // a small gap closes by itself: nobody hears a silent film run a little fast
     if (rate !== FILM.rate) { FILM.rate = rate; p.setPlaybackRate(rate); }
   } catch (_) {}
 }
 setInterval(silentFilm, 500);
+function filmTell() { // only on a phone trying the test: always says what the film is doing, so a screenshot is enough to find a fault
+  if (!FILMTRY || FILM.off) return; const set = MIXNOW && MIXNOW.mix.set;
+  if (!pocket.matches) return filmSay("film test on: this isn't a phone, so nothing changes here");
+  if (mode !== "yt") return filmSay("film test on: YouTube's player hasn't loaded (" + mode + ")");
+  if (playing) return filmSay("film test on: this one plays from YouTube, as before");
+  if (!MIXNOW) return filmSay("film test on: play Alex Nut");
+  if (set && FILM.bad.has(set.id)) return filmSay("film test: YouTube error " + FILM.err);
+  if (!set || set.sound) return filmSay("film test: this one has no film");
+  if (!document.querySelector(`[data-slot="${set.id}"]`)) return filmSay("film test: the film shows on this session's own page");
+  if (MIXNOW.paused) return filmSay("film test: paused");
+  if (!HEARD.length) return filmSay("film test: waiting for the sound");
+  if (FILM.state !== 1) filmSay("film test: sound is on, film hasn't started (" + (FILM.ready ? "" : "not ready, ") + FILM.state + ")");
+}
+setInterval(filmTell, 700);
 addEventListener("pointerdown", () => { pressed = Date.now(); }, true);
 document.addEventListener("visibilitychange", () => { pageHid = Date.now(); HEARD = []; FILM.last = null; if (!document.hidden && FILM.want) { FILM.kick = true; FILM.tried = pageHid; } });
 let backTimer = 0;
