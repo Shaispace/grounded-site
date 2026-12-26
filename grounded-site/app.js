@@ -257,9 +257,10 @@ async function boot() {
   cancelled(); PEOPLE = buildPeople();
   go(); setInterval(tick, 1000); setInterval(paintLight, 60 * 1000); setInterval(paintInk, 200);
   // then everything else, side by side, filling in as it arrives
-  const [posts, tickets, stones, tracks, audio] = await Promise.all([opt("/.netlify/functions/patreon"), opt("/.netlify/functions/tickets"), opt("/.netlify/functions/stones"), opt("/.netlify/functions/tracklists"), opt("/.netlify/functions/mixes?sessions"), refreshMember(), loadMixes()]);
+  const sound = opt("/.netlify/functions/mixes?sessions").then(audio => { AUDIO = (audio && audio.sessions) || {}; SETDOCS = null; // on phones, both players are made ready for the first press, the one the room needs now first
+    const [one, two] = viaMixcloud(roomAt(Date.now()).set) ? [warmMix, warmFilm] : [warmFilm, warmMix]; one(); setTimeout(two, 1500); });
+  const [posts, tickets, stones, tracks] = await Promise.all([opt("/.netlify/functions/patreon"), opt("/.netlify/functions/tickets"), opt("/.netlify/functions/stones"), opt("/.netlify/functions/tracklists"), sound, refreshMember(), loadMixes()]);
   if (tracks && Array.isArray(tracks.sets)) TRACKS = tracks;
-  AUDIO = (audio && audio.sessions) || {}; SETDOCS = null;
   if (stones && Array.isArray(stones.stones)) { STONES = stones.stones; STONES_LIVE = true; }
   if (Array.isArray(posts)) { POSTS = posts; LIVE = true; }
   if (Array.isArray(tickets) && tickets.length) {

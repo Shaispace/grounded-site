@@ -202,3 +202,5 @@ span.th-text{cursor:default}
 .mix.c .mx button:hover,.mix.c .mx a:hover,.mix.c .mx .mtl{color:var(--ink)}
 @media (max-width:760px){.mix.c{grid-template-columns:34px minmax(0,1fr) auto;gap:0 10px}.mix.c .mname .v{font-size:18px}.mix.c .mname .m{font-size:14px}}
 .mixmore{margin:14px 0 0;font-style:normal;font-size:19px}.mixmore button{font:inherit;color:var(--ink);background:none;border:0;padding:0;cursor:pointer}.mixmore .m{color:var(--mute)}
+/* on phones the player waits here before the first press and between mixes. It has to be laid out, not display:none, or it never gets ready */
+.mixdock.waiting[hidden]{display:block!important;opacity:0;pointer-events:none;z-index:-1}.mixdock.waiting[hidden] .mixpill{visibility:hidden}

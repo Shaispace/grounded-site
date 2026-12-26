@@ -219,6 +219,62 @@ function placeDock() {
   phone.addEventListener("change", placeDock);
 }
 const mixcloudApi = () => mixApi || (mixApi = new Promise((ok, no) => { const s = document.createElement("script"); s.src = "https://widget.mixcloud.com/media/js/widgetApi.js"; s.onload = () => ok(window.Mixcloud); s.onerror = no; document.head.appendChild(s); }));
+/* one press is enough on a phone. A phone only lets a player make sound if it's there and ready at the moment of the press, and Mixcloud
+   never starts by itself on a phone. So on phones and tablets one Mixcloud player is made quietly when the page opens, a press wakes it
+   straight away, and it's kept for everything after: each mix is loaded into it, and stopping only puts it out of sight */
+let BOX = null; // on phones: { w: the player once it's ready, ready: a promise of it, key: what's in it, woken: pressed at least once, going: what's in it has begun, cueing: on its way to starting }
+const mixSrc = (key, auto) => `https://player-widget.mixcloud.com/widget/iframe/?hide_cover=1&mini=1&light=1&hide_artwork=1${auto ? "&autoplay=1" : ""}&feed=${encodeURIComponent(key)}`;
+function mixBox(key) {
+  if (BOX) return BOX;
+  const b = BOX = { w: null, key, woken: false, going: false, cueing: false };
+  $("#mixdock").classList.add("waiting"); $("#mixdock").inert = !MIXNOW;
+  $("#mixFrame").innerHTML = `<iframe id="mixIframe" title="Mixcloud" width="100%" height="60" frameborder="0" allow="autoplay" src="${mixSrc(key)}"></iframe>`;
+  b.ready = (async () => {
+    const MC = await mixcloudApi(), w = MC.PlayerWidget($("#mixIframe")); await w.ready;
+    const toggle = w.togglePlay; w.togglePlay = () => b.cueing ? Promise.resolve() : toggle(); // a second press while it's getting ready changes nothing
+    hearMix(w, b); b.w = w; return w;
+  })();
+  b.ready.catch(() => { if (BOX === b) { BOX = null; mixApi = null; } }); // Mixcloud couldn't be reached: the next press tries again
+  return b;
+}
+function warmMix() { // with what's in the room, if its sound is on Mixcloud, as that's the likeliest press
+  if (!pocket.matches || BOX || MIXNOW) return;
+  const now = soundOf(roomAt(Date.now()).set), any = now || Object.values(AUDIO).find(a => a && a.key); if (any) mixBox(any.key);
+}
+async function boxPlay(m, at, live) {
+  const b = mixBox(m.key), mine = ++cueNow, t0 = Date.now(); b.cueing = true;
+  const go = w => {
+    mixWidget = w;
+    if (b.key === m.key && b.going) { b.cueing = false; w.seek(Math.floor(at || 0)); return w.play(); }
+    if (b.key === m.key && !(at > 5)) { b.woken = true; b.cueing = false; return w.play(); }
+    if (!b.woken) { w.play(); w.pause(); b.woken = true; } // the press wakes the player; the sound itself starts once the right mix, and the right minute, is in it
+    else if (at > 5 || !b.going) w.pause();
+    if (b.key !== m.key) { b.key = m.key; b.going = false; w.load(m.key, true); }
+    return cueMix(w, m, at, live, mine).finally(() => { if (mine === cueNow) b.cueing = false; });
+  };
+  try {
+    const early = !b.w, w = b.w || await b.ready; if (mine !== cueNow || !MIXNOW || MIXNOW.mix !== m) return;
+    if (early && live) at += (Date.now() - t0) / 1000; // the room moved on while the player was being made
+    await go(w); if (early) b.woken = false; // pressed before the player was there: the phone may not have counted it
+    await waitFor(1500);
+    if (mine === cueNow && MIXNOW && MIXNOW.mix === m && !MIXNOW.paused && await w.getIsPaused()) { b.woken = false; MIXNOW.paused = true; paintBar(); markMix(); } // it didn't start: say so, so the next press starts it
+  } catch (_) { b.cueing = false; }
+}
+let tuckSoon = false; // the player tucks itself away into the pill once it's playing
+function hearMix(w, b) { // the same player plays one thing after another, so these follow whatever is on now
+  const on = () => MIXNOW && mixWidget === w;
+  w.events.ended.on(() => { if (on() && !(b && b.cueing)) { if (b) b.going = false; mixEnded(MIXNOW.mix); } });
+  w.events.buffering.on(() => { HEARD = []; });
+  w.events.pause.on(() => { HEARD = []; if (on() && !(b && b.cueing)) { MIXNOW.paused = true; paintBar(); markMix(); filmClash(); silentFilm(); } });
+  w.events.play.on(() => {
+    if (b && (b.cueing || !on())) return;
+    if (WELCOME) comeUp(x => { const p = w.setVolume(x); if (p && p.catch) p.catch(() => {}); }, 1);
+    if (MIXNOW) { MIXNOW.paused = false; paintBar(); markMix(); }
+    if (tuckSoon && pillEverywhere) { tuckSoon = false; setTimeout(() => { if (on()) tuck(true); }, 1500); }
+    quietBandcamp(); if (player && player.pauseVideo) try { player.pauseVideo(); } catch (_) {}
+  });
+  w.events.progress.on((pos, len) => { if (!on() || (b && b.cueing)) return; if (b && pos > 0 && len > 0) { b.going = true; b.woken = true; } MIXNOW.pos = pos; heard(pos); tryCheck(pos); });
+}
 async function playMix(m, at, room, via) {
   if (!m || !m.key) return;
   if (!playing && !MIXNOW) welcome();
@@ -230,6 +286,13 @@ async function playMix(m, at, room, via) {
   $("#mixWhat").textContent = (room || via === "room" ? label + " \u00b7 " : "") + m.title;
   $("#mpName").textContent = label; $("#mixdock").classList.toggle("inroom", !!room);
   const same = !!MIXNOW && MIXNOW.mix.key === m.key; HEARD = [];
+  if (pocket.matches) {
+    if (!MIXNOW) { $("#mixdock").classList.remove("tucked"); tuckSoon = true; }
+    MIXNOW = { mix: m, room, via, paused: false, pos: at || 0 };
+    const going = boxPlay(m, at, !!(room || via === "room")); // first, while the press still counts
+    $("#mixdock").hidden = false; $("#mixdock").inert = false; placeDock(); paintBar(); markMix(); if (route === "members") go(true);
+    return going;
+  }
   if (mixWidget && MIXNOW && $("#mixIframe") && (same || !(at > 5))) { // a player is already going: load the next one into it, which works with the screen locked
     MIXNOW = { mix: m, room, via, paused: false, pos: at || 0 };
     paintBar(); markMix(); if (route === "members") go(true);
@@ -241,8 +304,8 @@ async function playMix(m, at, room, via) {
     } catch (_) { mixWidget = null; } // if that fails, start a fresh player below
   }
   MIXNOW = { mix: m, room, via, paused: false, pos: at || 0 }; mixWidget = null;
-  $("#mixdock").classList.remove("tucked"); let tucked = false;
-  $("#mixFrame").innerHTML = `<iframe id="mixIframe" title="${esc(m.title)} on Mixcloud" width="100%" height="60" frameborder="0" allow="autoplay" src="https://player-widget.mixcloud.com/widget/iframe/?hide_cover=1&mini=1&light=1&hide_artwork=1${at > 5 ? "" : "&autoplay=1"}&feed=${encodeURIComponent(m.key)}"></iframe>`;
+  $("#mixdock").classList.remove("tucked"); tuckSoon = true;
+  $("#mixFrame").innerHTML = `<iframe id="mixIframe" title="${esc(m.title)} on Mixcloud" width="100%" height="60" frameborder="0" allow="autoplay" src="${mixSrc(m.key, !(at > 5))}"></iframe>`;
   $("#mixdock").hidden = false; placeDock();
   paintBar(); if (route === "members") go(true);
   try {
@@ -250,12 +313,7 @@ async function playMix(m, at, room, via) {
     await w.ready;
     if (!MIXNOW || MIXNOW.mix !== m) return;
     mixWidget = w;
-    w.events.ended.on(() => MIXNOW && mixEnded(MIXNOW.mix)); // the same player plays one thing after another, so these follow whatever is on now
-    w.events.buffering.on(() => { HEARD = []; });
-    w.events.pause.on(() => { HEARD = []; if (MIXNOW) { MIXNOW.paused = true; paintBar(); markMix(); filmClash(); silentFilm(); } });
-    // once it's playing on a phone, the player tucks itself away into the pill
-    w.events.play.on(() => { if (WELCOME) comeUp(x => { const p = w.setVolume(x); if (p && p.catch) p.catch(() => {}); }, 1); if (MIXNOW) { MIXNOW.paused = false; paintBar(); markMix(); } if (!tucked && pillEverywhere) { tucked = true; setTimeout(() => { if (MIXNOW && mixWidget === w) tuck(true); }, 1500); } quietBandcamp(); if (player && player.pauseVideo) try { player.pauseVideo(); } catch (_) {} });
-    w.events.progress.on(pos => { if (MIXNOW && mixWidget === w) { MIXNOW.pos = pos; heard(pos); tryCheck(pos); } });
+    hearMix(w);
     if (at > 5) await cueMix(w, m, at, !!(room || via === "room")); else await w.play();
   } catch (_) {}
 }
@@ -263,12 +321,13 @@ async function playMix(m, at, room, via) {
    has begun (never, on an iPhone). So wait for the length, jump, and only then press play: the opening is never heard */
 const waitFor = ms => new Promise(ok => setTimeout(ok, ms));
 let cueNow = 0;
-async function cueMix(w, m, at, live) { // live: a room keeps moving while the player gets ready
-  const mine = ++cueNow, t0 = Date.now(), on = () => mine === cueNow && mixWidget === w && !!MIXNOW && MIXNOW.mix === m;
+async function cueMix(w, m, at, live, turn) { // live: a room keeps moving while the player gets ready
+  const mine = turn || ++cueNow, t0 = Date.now(), b = BOX && BOX.w === w ? BOX : null, on = () => mine === cueNow && mixWidget === w && !!MIXNOW && MIXNOW.mix === m;
   const known = async ms => { for (const end = Date.now() + ms; on() && Date.now() < end; await waitFor(60)) if (await w.getCurrentKey() === m.key && await w.getDuration() > 0) return on(); return false; };
   const jump = () => Promise.race([w.seek(Math.floor(at + (live ? (Date.now() - t0) / 1000 : 0))), waitFor(2500)]);
-  if (await known(5000)) { await jump(); if (on()) await w.play(); }
-  else if (on()) { await w.play(); if (await known(15000)) await jump(); } // a browser that won't load any sound until play is pressed
+  const begin = () => { if (b) b.cueing = false; return w.play(); };
+  if (await known(5000)) { if (at > 5) await jump(); if (on()) await begin(); }
+  else if (on()) { await begin(); if (await known(15000) && at > 5) await jump(); } // a browser that won't load any sound until play is pressed
   if (on() && m.tryAt !== undefined) { let pos = 0; try { pos = await w.getPosition(); } catch (_) {} MIXNOW.tryFrom = pos; } // a members' mix in a shared crate: its minute starts now
 }
 function markMix() { // the mix's own button shows play or pause, without redrawing the page
@@ -286,8 +345,9 @@ function mixEnded(m) {
 }
 function stopMix() {
   if (!MIXNOW) return;
-  MIXNOW = null; mixWidget = null; HEARD = []; silentFilm();
-  $("#mixFrame").innerHTML = ""; $("#mixdock").hidden = true;
+  MIXNOW = null; mixWidget = null; HEARD = []; silentFilm(); cueNow++;
+  if (BOX) { BOX.cueing = false; if (BOX.w) BOX.w.pause(); $("#mixdock").inert = true; } else $("#mixFrame").innerHTML = ""; // on phones it's kept, ready for the next press
+  $("#mixdock").hidden = true;
   paintBar(); if (route === "members") go(true);
 }
 function listenMixRoom() {

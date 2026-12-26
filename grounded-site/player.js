@@ -73,6 +73,18 @@ const pocket = matchMedia("(hover: none) and (pointer: coarse)");
 /* a session whose film YouTube has taken down keeps its sound: "sound" in data/sets.json is its Mixcloud address, and it plays there on every screen */
 const soundOf = set => AUDIO[set.id] && AUDIO[set.id].key ? AUDIO[set.id] : set.sound ? { key: set.sound, secs: set.secs } : null;
 const viaMixcloud = set => (pocket.matches || !!set.sound) && !!soundOf(set);
+/* the film player too is made before it's needed on phones, so a press on a session that only plays through YouTube starts it straight away */
+let filmReady = false, filmNext = null; // filmNext: what was pressed while the player was still being made
+const filmEvents = { onReady: () => { filmReady = true; const n = filmNext; filmNext = null; if (n && playing) filmLoad(n.id, n.at); }, onError: () => filmFailed(),
+  onStateChange: e => { if (!playing) return; if (e.data === 0) advance(); if (e.data === 1) { filmUp(); quietBandcamp(); if (MIXNOW && mixWidget) try { mixWidget.pause(); } catch (_) {} } } };
+const filmLoad = (id, at) => { if (!filmReady) { filmNext = { id, at }; return; } player.loadVideoById({ videoId: id, startSeconds: Math.floor(at) }); player.playVideo(); };
+function warmFilm() {
+  if (!pocket.matches || player || playing) return;
+  if (mode === "loading") { setTimeout(warmFilm, 500); return; }
+  if (mode !== "yt") return;
+  const here = document.querySelector("[data-slot]"), set = SETS.find(s => here && s.id === here.dataset.slot && !s.sound) || roomAt(Date.now()).set;
+  player = new YT.Player("yt", { videoId: set.id, playerVars: { rel: 0, modestbranding: 1, playsinline: 1 }, events: filmEvents });
+}
 function start(set, at, room, crate, mroom) {
   if (!playing && !MIXNOW) welcome();
   if (viaMixcloud(set)) {
@@ -86,11 +98,12 @@ function start(set, at, room, crate, mroom) {
   if (mode === "loading") { pending = () => { if (!start(set, at, room, crate, mroom)) open(yt(set.id, at), "_blank", "noopener"); }; return true; }
   if (mode !== "yt") return false;
   playing = true;
+  place();
   if (!player) {
     player = new YT.Player("yt", { videoId: set.id, playerVars: { start: Math.floor(at), autoplay: 1, rel: 0, modestbranding: 1, playsinline: 1 },
-      events: { onError: () => filmFailed(), onStateChange: e => { if (e.data === 0) advance(); if (e.data === 1) { filmUp(); quietBandcamp(); if (MIXNOW && mixWidget) try { mixWidget.pause(); } catch (_) {} } } } });
-  } else player.loadVideoById({ videoId: set.id, startSeconds: Math.floor(at) });
-  place(); paintBar(); return true;
+      events: filmEvents });
+  } else filmLoad(set.id, at);
+  paintBar(); return true;
 }
 /* on phones and tablets the film plays silently over the Mixcloud sound, where its picture is on the page. Both were made from the
    same file, so they share one clock: the sound leads and the film follows it. When the phone is locked the film stops and the
