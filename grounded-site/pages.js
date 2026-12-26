@@ -43,7 +43,7 @@ const views = {
   room() {
     const r = roomAt(Date.now());
     return { where: "the room (" + r.set.n + ")", html: `<section class="page room">
-<p class="first-line">Music passed from hand to hand,<br>from our small room<span class="ptime"><span id="ptime">${peckham()}</span>, Peckham time</span></p>
+<p class="first-line">Music passed from hand to hand<span class="ptime"><span id="ptime">${peckham()}</span>, Peckham time</span></p>
 <div class="left">
 <div class="lab"><span class="cap mute"><i class="dot onair"></i>on air</span><span class="v name">${personLink(r.set.artist)}</span></div>
 <div class="lab" style="margin-left:clamp(20px,4vw,60px)"><span class="cap" id="rSounds">${esc(r.set.sounds)}</span><span class="line"><span id="rPos">${hms(r.off)}</span><i></i><span id="rLen">${hms(r.len)}</span></span><span class="v mtrack" id="rTrack">${roomTrackHTML(r)}</span></div>

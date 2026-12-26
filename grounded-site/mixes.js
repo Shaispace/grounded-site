@@ -326,8 +326,16 @@ async function cueMix(w, m, at, live, turn) { // live: a room keeps moving while
   const known = async ms => { for (const end = Date.now() + ms; on() && Date.now() < end; await waitFor(60)) if (await w.getCurrentKey() === m.key && await w.getDuration() > 0) return on(); return false; };
   const jump = () => Promise.race([w.seek(Math.floor(at + (live ? (Date.now() - t0) / 1000 : 0))), waitFor(2500)]);
   const begin = () => { if (b) b.cueing = false; return w.play(); };
+  // now and then Mixcloud says it knows the length while the old sound is still in place, and the jump goes with it: once it's playing, look where it is, and jump again if it's at the beginning
+  const landed = async () => { for (let k = 0, good = 0; on() && k < 60 && good < 12; k++, await waitFor(100)) {
+    if (MIXNOW.paused || await w.getIsPaused()) { good = 0; continue; }
+    const pos = await w.getPosition(); if (!on()) return;
+    if (pos < 10) { good = 0; if (k % 5 === 0) await jump(); } else good++;
+  } };
   if (await known(5000)) { if (at > 5) await jump(); if (on()) await begin(); }
   else if (on()) { await begin(); if (await known(15000) && at > 5) await jump(); } // a browser that won't load any sound until play is pressed
+  const there = at > 15 ? landed().catch(() => {}) : null;
+  if (there && m.tryAt !== undefined) await there;
   if (on() && m.tryAt !== undefined) { let pos = 0; try { pos = await w.getPosition(); } catch (_) {} MIXNOW.tryFrom = pos; } // a members' mix in a shared crate: its minute starts now
 }
 function markMix() { // the mix's own button shows play or pause, without redrawing the page
