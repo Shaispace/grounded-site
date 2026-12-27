@@ -169,10 +169,10 @@ function tick() {
     }
   }
   if (route === "room") {
-    const arc = $("#arc"); if (arc) arc.setAttribute("stroke-dasharray", (1376 * frac).toFixed(1) + " 1376");
+    const arc = $("#arc"); if (arc) arc.setAttribute("stroke-dasharray", (1376 * Math.min(1, (roomHeard(r).off ?? r.off) / r.len)).toFixed(1) + " 1376");
     const pt = $("#ptime"), pn = pt && peckham(); if (pt && pt.textContent !== pn) pt.textContent = pn;
-    const pos = $("#rPos"); if (pos) pos.textContent = hms(r.off);
-    const rt = $("#rTrack"); if (rt && ME.member && ME.tracklists) rt.textContent = nowLine(nowTrack({ set: r.set }, r.off));
+    const h = roomHeard(r), pos = $("#rPos"); if (pos) pos.textContent = hms(h.off === null ? r.off : h.off);
+    const rt = $("#rTrack"); if (rt && ME.member && ME.tracklists) rt.textContent = h.off === null ? "" : nowLine(nowTrack({ set: r.set }, h.off));
     else if (rt) { const h = roomTrackHTML(r); if (rt.said !== h) { if (rt.said !== undefined) rt.innerHTML = h; rt.said = h; } } // today's free name goes when its song ends
     const gw = $("#gWho"), gm = gw && mixRoomAt(Date.now()); if (gm) { gw.textContent = roomName(gm.mix); $("#gWhat").textContent = " \u00b7 " + (gm.mix.set ? "grounded session" : gm.mix.kind); }
     const ring = $("#ring"); if (ring) ring.href = yt(r.set.id, r.off);

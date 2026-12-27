@@ -385,6 +385,15 @@ function glimpseHTML() { // from the home page, a look through the door of the m
   const r = mixRoomAt(Date.now()); if (!r) return "";
   return `<div class="lab glimpse"><span class="cap">meanwhile in the members' room</span><span class="v"><span id="gWho">${esc(roomName(r.mix))}</span><span class="mute" id="gWhat"> \u00b7 ${esc(r.mix.set ? "grounded session" : r.mix.kind)}</span></span><span class="v m">${ME.member ? `<a href="#members">(go in)</a>` : `<button data-glimpse>(what's the members' room?)</button>`}</span></div>`;
 }
+/* the room as this listener hears it. A film paused for a while, or a laptop that slept, falls behind the clock, and the time and the
+   song's name go with what's playing, not with the clock. off is null while something other than the session on air is playing */
+function roomHeard(r) {
+  const film = !MIXNOW && playing && current && current.room, mix = MIXNOW && MIXNOW.via === "room", set = film ? current.set : mix ? MIXNOW.mix.set : null;
+  if (!set) return r;
+  if (set !== r.set) return { ...r, off: null };
+  let t = 0; try { t = film ? player.getCurrentTime() : MIXNOW.pos; } catch (_) {}
+  return t > 0 ? { ...r, off: Math.min(t, r.len) } : r; // not going yet: the clock
+}
 const nowLine = t => t ? "now playing \u00b7 " + t : ""; // the song's name, with a quiet label in front
 /* everyone gets one song's name a day. It stays up for as long as that song plays */
 let FREE = null; try { FREE = JSON.parse(localStorage.getItem("grounded-free") || "null"); } catch (_) {}
@@ -394,7 +403,7 @@ const songOffer = first => openPop(ME.member ? "for listener members" : "for mem
 async function askSong() {
   const used = "You've had today's song name. There's another tomorrow. ";
   if (FREE && FREE.day === today()) return GIFT.offer(() => songOffer(used));
-  const r = roomAt(Date.now()), t = tracksFor(r.set); if (!t) return songOffer("");
+  const r = roomHeard(roomAt(Date.now())), t = tracksFor(r.set); if (!t || r.off === null) return songOffer("");
   try {
     const x = await getJSON("/.netlify/functions/tracklists?free&set=" + encodeURIComponent(t.n) + "&who=" + encodeURIComponent(t.who || "") + "&at=" + Math.floor(r.off));
     if (x.used) return GIFT.offer(() => songOffer(used));
@@ -403,7 +412,8 @@ async function askSong() {
     const el = $("#rTrack"); if (el) el.innerHTML = roomTrackHTML(r);
   } catch (_) { openPop("what's this song", "<p>That didn't work. Try again in a moment.</p>", false); }
 }
-function roomTrackHTML(r) { // the song playing now in the room: its name for Listener members, an invitation for everyone else
+function roomTrackHTML(at) { // the song playing now in the room: its name for Listener members, an invitation for everyone else
+  const r = roomHeard(at); if (r.off === null) return "";
   if (ME.member && ME.tracklists) return esc(nowLine(nowTrack({ set: r.set }, r.off)));
   const f = freeNow(r); if (f) return `${esc(nowLine(f.a + ", " + f.s))}<span class="onus">one a day, on us</span>`;
   return tracksFor(r.set) ? `<button class="tease" data-tease>(what's this song?)</button>` : "";
