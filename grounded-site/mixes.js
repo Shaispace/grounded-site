@@ -10,7 +10,7 @@ const tracksFor = s => TRACKS.sets.find(x => setFor(x.n, x.who) === s) || null;
 /* members: signed in with Patreon in a small window, so they never leave the site */
 let ME = { member: false };
 async function refreshMember() { try { ME = await getJSON("/.netlify/functions/member?me"); } catch (_) { ME = { member: false }; } await loadSaved(); }
-const patreonWindow = url => open(url, "patreon", "width=520,height=760,menubar=no,toolbar=no");
+const patreonWindow = url => FROMICON ? location.assign(url) : open(url, "patreon", "width=520,height=760,menubar=no,toolbar=no");
 addEventListener("message", async e => { if (e.origin === location.origin && e.data && e.data.grounded === "member") { await refreshMember(); await loadMixes(); closePop();
   if (e.data.joined && ME.member) { if (route !== "members") location.hash = "#members"; else go(true); openPop("welcome", `<p>Thank you${ME.name ? ", " + esc(ME.name) : ""}. You're in. Every song, every tracklist and every mix is open to you now.</p>`, false); }
   else go(true); } });

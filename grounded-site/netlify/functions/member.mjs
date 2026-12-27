@@ -29,7 +29,7 @@ const closing = (ok, origin, joined = false) => new Response(`<!doctype html><me
 <p style="font:700 14px Arial,sans-serif;text-transform:uppercase">grounded</p>
 <p>${ok ? "You're in. This window will close by itself." : "That didn't work. Close this window and try again."}</p>
 <p><a href="/" style="color:inherit">(back to the room)</a></p>
-<script>try{window.opener&&window.opener.postMessage({grounded:"member",joined:${joined}},${JSON.stringify(origin)});}catch(e){}${ok ? "setTimeout(function(){window.close()},600);" : ""}</script>`,
+<script>try{window.opener&&window.opener.postMessage({grounded:"member",joined:${joined}},${JSON.stringify(origin)});}catch(e){}${ok ? "setTimeout(function(){window.close();if(!window.opener)setTimeout(function(){location.replace('/#members')},400)},600);" : ""}</script>`,
   { headers: { "content-type": "text/html; charset=utf-8" } });
 
 export default async (req) => {

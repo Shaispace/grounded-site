@@ -48,6 +48,8 @@ export default async (req) => {
     if (first) pic = `https://i.ytimg.com/vi/${first.id}/maxresdefault.jpg`;
     to = "/#crate-" + encodeURIComponent(key);
   }
+  const from = (url.searchParams.get("from") || "").replace(/[^a-z0-9-]/gi, "").slice(0, 24); // /s/058?from=youtube: the name shows up in the numbers
+  if (from) to = to.replace(/^\/(\?[^#]*)?/, (m, q) => "/" + (q ? q + "&" : "?") + "from=" + from);
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${esc(title)}</title>
 <meta name="description" content="${esc(line)}">
 <meta property="og:site_name" content="Grounded"><meta property="og:type" content="website">
