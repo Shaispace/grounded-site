@@ -1,5 +1,5 @@
 /* The design pass (Dec 2026): more space, a simpler menu, buttons without brackets, longer text upright,
-   the room's dots as a huddle, and "just listen". Loaded last, so it has the final word. */
+   and the room's dots as a huddle. Loaded last, so it has the final word. */
 :root{--mute:#524D46}
 
 /* space */
@@ -8,7 +8,7 @@
 
 /* longer text stands upright; names, headings and short lines stay in italic */
 .page p,.words p,.about-page p,.note p,.sp-about,.pp-about{font-style:normal;line-height:1.55}
-.page p.empty,.page p.foot-note,.page p.just,.cap-note{font-style:normal}
+.page p.empty,.page p.foot-note,.cap-note{font-style:normal}
 .words{max-width:34em;font-size:20px}
 .about-page p{max-width:34em}
 
@@ -41,13 +41,11 @@ html.more-open .nav .nav-more{max-height:80px;opacity:1;transform:none;pointer-e
 .room-below .words{grid-column:2;grid-row:1/span 2}
 .room-below .later,.room-below .glimpse{grid-column:1}
 .room .rug-wrap{margin-top:clamp(50px,9vh,100px)}
-.just{grid-column:1/-1;text-align:center;margin:56px 0 0}
-.just .btn{color:var(--mute)}
 @media (max-width:820px){
   .room-below{grid-template-columns:1fr}
   .room-below .words,.room-below .later,.room-below .glimpse{grid-column:1;grid-row:auto}
   .room-film{margin-left:0}
-  .room .right{order:1}.room .left{order:2}.room-below{order:3;margin-top:20px}.room .rug-wrap{order:4}.room .just{order:5}
+  .room .right{order:1}.room .left{order:2}.room-below{order:3;margin-top:20px}.room .rug-wrap{order:4}
   .room .ring{width:min(260px,70vw)}
   .room .left{gap:24px}
 }
@@ -70,9 +68,6 @@ html.more-open .nav .nav-more{max-height:80px;opacity:1;transform:none;pointer-e
 @keyframes nod{0%{box-shadow:0 0 0 0 rgba(217,88,31,.55);background:var(--accent)}60%{box-shadow:0 0 0 12px rgba(217,88,31,0);background:var(--accent)}100%{box-shadow:0 0 0 0 rgba(217,88,31,0)}}
 @keyframes sent{0%{transform:scale(1)}30%{transform:scale(1.7)}100%{transform:scale(1)}}
 .here.full i:not(.me){width:4px;height:4px;margin:-2px 0 0 -2px;opacity:.6}
-
-/* just listen: the small things put away */
-html.just-listen .extra,html.just-listen #here,html.just-listen .glimpse,html.just-listen .jz-door,html.just-listen .calm,html.just-listen .stone{display:none!important}
 
 /* Netlify's own badge sat over the playbar */
 #nl-badge-frame{display:none!important}
@@ -328,7 +323,7 @@ html .find.big input{font-size:16px;line-height:1.3;padding:6px 0 7px;border-bot
 .screen.away .wayback{display:block;position:absolute;left:157px;top:0;width:200px;height:200px;border:0;padding:0;border-radius:50%;background:none;cursor:pointer;pointer-events:auto;box-shadow:inset 0 0 0 5px var(--ink)}
 .screen.away .wayback:focus-visible{box-shadow:inset 0 0 0 10px var(--ink);outline:none}
 @media (max-width:820px){.screen.away{right:14px;bottom:70px;transform:scale(.3)}}
-.room:not(.plain)>.just{grid-row:8;grid-column:1/-1}.room:not(.plain)>.news{grid-row:9}
+.room:not(.plain)>.news{grid-row:8}
 .screen.inplace{z-index:3}
 /* play triangles on the page: the colour of the stones, softer than black */
 html .bigplay,html .ring .say svg.bigplay,.mix .mplay.pb svg,.about-page .listen i svg{color:#4A443C}
@@ -433,7 +428,7 @@ html .find.big .typing input{display:block;width:100%;padding-left:6px;box-sizin
 /* the time in Peckham, small, under the first line */
 .first-line .ptime{display:block;font-size:16px;color:var(--mute);margin-top:3px;font-variant-numeric:tabular-nums}
 
-/* a session or mix with the page to itself (mixroom.js): the same page as home, with its tracklist where "later on" sits */
+/* a session or mix with the page to itself (mixroom.js): the same page as home; its tracklist opens over it */
 .bar-full{display:grid;place-items:center;flex:none;width:44px;height:44px;margin:0 -10px;color:var(--paper)}.bar-full svg{width:20px;height:20px}
 .mfull{display:none;color:#4A443C;width:44px;height:44px;margin:-12px -14px -12px 0;place-items:center}.mfull svg{width:19px;height:19px}
 .mix.on .mfull,.mix.c:hover .mfull,.mfull:focus-visible{display:grid}
@@ -448,23 +443,15 @@ body:has(.mix-room) .here.in-bar{display:none}
 .in-seek::-moz-range-track{height:2px;background:linear-gradient(#4A443C,#4A443C) 0 0/var(--at,0%) 100% no-repeat color-mix(in srgb,var(--ink) 20%,transparent)}
 .in-seek::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;margin-top:-5px;border:0;border-radius:50%;background:#4A443C}
 .in-seek::-moz-range-thumb{width:12px;height:12px;border:0;border-radius:50%;background:#4A443C}
-.in-list .macts{display:flex;flex-wrap:wrap;gap:0 24px;margin-top:10px}.in-list .crates{margin:0;font-size:19px}
-.in-tl{list-style:none;margin:8px 0 0;padding:0;font-size:18px;line-height:1.3;position:relative}
-.in-tl button,.in-row{display:grid;grid-template-columns:58px minmax(0,1fr);width:100%;text-align:left;padding:6px 0;color:var(--mute);overflow-wrap:anywhere}
-.in-tl .ts{font-variant-numeric:tabular-nums}
-.in-tl button:hover,.in-tl [aria-current]>*{color:var(--ink)}
-.in-tl [aria-current] .song{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px}
+.in-keep{display:flex;flex-wrap:wrap;gap:0 24px;width:min(300px,100%);margin-top:2px}.in-keep .crates{margin:0;font-size:19px}
+.mix-room .room-film .acts:empty{display:none}
+.tl [aria-current],.tl [aria-current] .ts{color:var(--ink)}.tl [aria-current] .song{color:var(--ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px}
 @media (min-width:761px){body:has(.mix-room) .mixdock.tucked{opacity:0;pointer-events:none}} /* the page has everything the pill does */
 @media (max-width:760px){.mix-room .in-seek{display:none}} /* the playbar's own line does this on a phone */
-@media (min-width:821px){
-  .room.mix-room>.in-list{grid-column:1/-1;grid-row:3;margin-top:clamp(150px,24vh,220px)}
-}
 @media (min-width:1080px){
   .room.mix-room{grid-template-columns:300px minmax(0,1fr) 300px;min-height:min(640px,calc(100vh - 250px))}
-  .room.mix-room>.in-list{grid-column:3;grid-row:2;margin-top:0;align-self:center}
-  .in-tl{max-height:min(440px,46vh);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--ink) 25%,transparent) transparent;padding-right:10px}
 }
-@media (max-width:820px){.room.mix-room>.in-list{grid-row:7;margin-top:26px}.room.mix-room .left .lab:nth-child(2){grid-column:1/-1}}
+@media (max-width:820px){.room.mix-room .left .lab:nth-child(2){grid-column:1/-1}}
 /* keep Grounded on your phone or computer: a strip above the player, once, and a line in the menu */
 .keepstrip{position:fixed;left:0;right:0;bottom:56px;z-index:19;background:#141210;color:#F0ECE3;display:flex;align-items:center;gap:16px;padding:14px 14px 12px 24px;font-style:normal;font-size:20px;line-height:1.2;animation:keepup .7s ease both}
 @keyframes keepup{from{transform:translateY(100%)}}

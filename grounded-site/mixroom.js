@@ -1,5 +1,5 @@
 /* Grounded: a session or a mix with the page to itself, laid out like home and the members' room: the circle, the rug with whoever else
-   has it open, its film or picture, and the whole tracklist with the song that's on now marked. Reached with the arrows in the playbar or on
+   has it open, its film or picture, and the same quiet words under it as everywhere else; the tracklist opens over the page with the song that's on now marked. Reached with the arrows in the playbar or on
    the sessions list, at #in-058 or #in-<mix>. The rooms play the same moment for everyone; this one is yours, so the circle plays and pauses it.
    Loaded after pages.js. */
 const inKey = m => m.set ? setKey(m.set) : m.id;
@@ -29,12 +29,7 @@ function inPlay(m, at, crate) { // play it, or pause it if it's already on. at: 
 }
 /* its songs, for members: a mix brings its own, a session's are fetched once (nowTrack does that) */
 const inTracks = m => (m.set ? ME.member && ME.tracklists && SETTL.get(m.set.id) : m.tracks) || null;
-const inSongs = (m, l) => `<ol class="in-tl">${l.map((x, k) => `<li data-k="${k}">${x.t != null && (m.set || m.key) ? `<button data-inat="${x.t}"><span class="ts">${hms(x.t)}</span>` : `<span class="in-row"><span class="ts">${x.t != null ? hms(x.t) : ""}</span>`}<span>${esc(x.a)}, <span class="song">${esc(x.s)}</span></span>${x.t != null && (m.set || m.key) ? "</button>" : "</span>"}</li>`).join("")}</ol>`;
-function inListHTML(m) {
-  const l = inTracks(m); if (l && l.length) return `<span class="cap">tracklist</span>${inSongs(m, l)}`;
-  const has = m.set ? tracksFor(m.set) : m.count;
-  return has ? `<button class="btn" ${m.set ? `data-tracklist="${SETS.indexOf(m.set)}"` : `data-mixtl="${esc(m.id)}"`}>tracklist</button>` : "";
-}
+const inListBtn = m => !(m.set ? tracksFor(m.set) : m.count) ? "" : `<button ${m.set ? `data-tracklist="${SETS.indexOf(m.set)}"` : `data-mixtl="${esc(m.id)}"`}>tracklist</button>`;
 const inSay = m => inGoing(m) ? `<span class="bigpause">${PAUSEICON}</span>` : BIGPLAY;
 views.in = arg => {
   const m = IN = inItem(arg), i = m && m.set ? SETS.indexOf(m.set) : -1;
@@ -46,14 +41,13 @@ views.in = arg => {
 <div class="left">
 <div class="lab"><span class="cap mute">${esc(mixLine(m))}${day ? " \u00b7 " + esc(fmtDate(day)) : ""}</span><span class="v name">${m.set ? personLink(name) : esc(name)}</span></div>
 <div class="lab"><span class="cap">${esc(about)}</span><span class="line"><span id="inPos">${hms(pos)}</span><i></i><span>${hms(m.secs)}</span></span><input class="in-seek" id="inSeek" type="range" min="0" max="${Math.floor(m.secs || 1)}" step="1" value="${Math.floor(pos)}" aria-label="Where you are in it" hidden><span class="v mtrack" id="inTrack"></span></div>
-${pic || m.set ? `<figure class="room-film${pic ? "" : " nopic"}">${pic ? `<div class="filmbox"><button class="stillbtn" data-inplay aria-label="Play or pause ${esc(name)}"><img class="still"${m.set ? ` data-slot="${m.set.id}"` : ""} src="${esc(pic)}" alt="${esc(name)}"></button>${film ? BIGGER(i, "the film") : ""}</div>` : ""}
-<div class="acts quiet">${m.set ? `<a href="${setHref(i)}">the session</a><button data-share="${i}">share</button>` : ""}</div></figure>` : ""}
+<figure class="room-film${pic ? "" : " nopic"}">${pic ? `<div class="filmbox"><button class="stillbtn" data-inplay aria-label="Play or pause ${esc(name)}"><img class="still"${m.set ? ` data-slot="${m.set.id}"` : ""} src="${esc(pic)}" alt="${esc(name)}"></button>${film ? BIGGER(i, "the film") : ""}</div>` : ""}
+<div class="acts quiet">${m.set ? `<a href="${setHref(i)}">the session</a>${inListBtn(m)}<button data-share="${i}">share</button>` : inListBtn(m)}</div><div class="macts in-keep">${saveButtons(keyOf(m))}</div></figure>
 </div>
 <div class="right">
 <button class="ring" id="inRing" data-inplay>${ringSVG().replace('id="arc"', 'id="inArc"')}<span class="say" id="inSay"></span></button>
 <div class="rug-wrap"><div class="rug" role="img" aria-label="Whoever else has this open">${rugSVG}<div id="rugStones">${stonesHTML()}</div></div></div>
 </div>
-<div class="in-list"><div id="inList">${inListHTML(m)}</div><div class="macts">${saveButtons(keyOf(m))}</div></div>
 </section>` };
 };
 /* on a session's own page: while that session is playing, chosen or in one of the rooms, the song that's on now leads its details */
@@ -81,21 +75,29 @@ function paintIn() { // once a second, and straight after a press
   $("#inArc").setAttribute("stroke-dasharray", (1376 * Math.min(1, pos / (m.secs || 1))).toFixed(1) + " 1376");
   const line = $("#inSeek"); line.hidden = !on;
   if (!inHeld) { $("#inPos").textContent = hms(pos); line.value = Math.floor(pos); line.style.setProperty("--at", (pos / (m.secs || 1) * 100).toFixed(2) + "%"); }
-  const l = inTracks(m), box = $("#inList"); if (l && l.length && !box.querySelector(".in-tl")) box.innerHTML = inListHTML(m);
   const song = on ? nowTrack(m, pos) : "", tr = $("#inTrack"); if (tr.textContent !== nowLine(song)) tr.textContent = nowLine(song);
-  let k = -1; if (on && l) l.forEach((x, j) => { if (x.t != null && x.t <= pos + 5) k = j; });
-  const ol = box.querySelector(".in-tl"); if (!ol || +(ol.dataset.k || -1) === k) return;
-  ol.dataset.k = k; ol.querySelectorAll("[aria-current]").forEach(x => x.removeAttribute("aria-current"));
-  const li = ol.children[k]; if (li) { li.setAttribute("aria-current", "true"); if (ol.scrollHeight > ol.clientHeight + 4) ol.scrollTo({ top: li.offsetTop - ol.clientHeight / 3, behavior: "smooth" }); } // only the list moves, never the page
+  markSong();
 }
+function markSong() { // in the opened tracklist, the song that's on now; it only scrolls when the song changes
+  const ol = route === "in" && IN && !$("#pop").hidden && $("#popBody .tl"), l = ol && inTracks(IN); if (!l || ol.children.length !== l.length) return;
+  let k = -1; if (inOn(IN)) l.forEach((x, j) => { if (x.t != null && x.t <= inPos(IN) + 5) k = j; });
+  const first = ol.dataset.k === undefined; if (!first && +ol.dataset.k === k) return;
+  ol.dataset.k = k; ol.querySelectorAll("[aria-current]").forEach(x => x.removeAttribute("aria-current"));
+  const li = ol.children[k]; if (!li) return;
+  li.setAttribute("aria-current", "true");
+  ol.scrollTo({ top: ol.scrollTop + li.getBoundingClientRect().top - ol.getBoundingClientRect().top - ol.clientHeight / 3, behavior: first ? "auto" : "smooth" });
+}
+new MutationObserver(markSong).observe($("#popBody"), { childList: true });
 $("#barBtn").insertAdjacentHTML("beforebegin", `<a class="bar-full" id="barFull" href="#room" aria-label="Open full screen" title="open full screen" hidden>${FULLICON}</a>`);
 document.addEventListener("click", e => {
   const full = e.target.closest("[data-full]");
   if (full) { e.preventDefault(); const m = itemById(full.dataset.full); if (!m) return; if (!inOn(m)) inPlay(m, undefined, full.dataset.crate); location.hash = inHref(m); return; }
   if (!IN || route !== "in") return;
-  const at = e.target.closest("[data-inat]");
-  if (at) { e.preventDefault(); inPlay(IN, +at.dataset.inat); paintIn(); return; }
   if (e.target.closest("[data-inplay]")) { e.preventDefault(); inPlay(IN); setTimeout(paintIn, 60); }
 });
+document.addEventListener("click", e => { // a time in the opened tracklist moves what's on here, so a crate keeps its place. Ahead of the page's own listener, which would start it afresh
+  const at = route === "in" && IN && e.target.closest("#popBody .tl button.ts"); if (!at) return;
+  e.preventDefault(); e.stopPropagation(); closePop(); inPlay(IN, +(at.dataset.at || at.dataset.mixat || 0)); paintIn();
+}, true);
 document.addEventListener("input", e => { if (e.target.id !== "inSeek") return; inHeld = true; $("#inPos").textContent = hms(+e.target.value); e.target.style.setProperty("--at", (e.target.value / e.target.max * 100).toFixed(2) + "%"); });
 document.addEventListener("change", e => { if (e.target.id !== "inSeek") return; inHeld = false; seekTo(+e.target.value); });

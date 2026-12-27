@@ -64,7 +64,6 @@ const views = {
 ${glimpseHTML()}
 <div class="words"><p>The room, our 24-hour broadcast, never closes. Whatever's playing now, everyone here is hearing it too.</p><p>Take your shoes off. Stay as long as you like.</p></div>
 </div>
-<p class="just"><button class="btn" data-just>${JUST ? "show the small things" : "just listen"}</button></p>
 ${newsHTML()}
 </section>` };
   },

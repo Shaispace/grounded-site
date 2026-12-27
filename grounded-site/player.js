@@ -1,4 +1,4 @@
-/* Grounded, 2 of 8: the film player, sharing, and "just listen". */
+/* Grounded, 2 of 8: the film player and sharing. */
 /* ---------- player: YouTube's own player, kept visible ---------- */
 let mode = "loading";         // "yt" once YouTube's player script has loaded; "link" if it can't, which opens YouTube instead
 let pending = null;           // a press that came before the player was ready
@@ -229,10 +229,6 @@ async function share(btn) {
   try { await navigator.clipboard.writeText(url); const was = btn.textContent; btn.textContent = "link copied"; setTimeout(() => { btn.textContent = was; }, 2200); } catch (_) { prompt("The link:", url); }
 }
 document.addEventListener("click", e => { const b = e.target.closest("[data-share]"); if (b) { e.preventDefault(); share(b); } });
-/* just listen: every small extra (the rug, the dots, the jigsaw, the glimpse of the members' room) put away, on this device */
-let JUST = false; try { JUST = localStorage.getItem("grounded-just") === "1"; } catch (_) {}
-document.documentElement.classList.toggle("just-listen", JUST);
-document.addEventListener("click", e => { const b = e.target.closest("[data-just]"); if (!b) return; e.preventDefault(); JUST = !JUST; try { localStorage.setItem("grounded-just", JUST ? "1" : "0"); } catch (_) {} document.documentElement.classList.toggle("just-listen", JUST); b.textContent = JUST ? "show the small things" : "just listen"; });
 function advance() {
   if (current && current.mroom) { const r = mixRoomAfter("yt-" + current.set.id); if (r) { playRoomItem(r.mix, r.off); return; } }
   if (current && current.room) { const r = roomAfter(current.set.id); start(r.set, r.off, true); return; }
