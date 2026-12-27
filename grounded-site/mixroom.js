@@ -56,6 +56,16 @@ ${pic || m.set ? `<figure class="room-film${pic ? "" : " nopic"}">${pic ? `<div 
 <div class="in-list"><div id="inList">${inListHTML(m)}</div><div class="macts">${saveButtons(keyOf(m))}</div></div>
 </section>` };
 };
+/* on a session's own page: while that session is playing, chosen or in one of the rooms, the song that's on now leads its details */
+function paintSong() {
+  const facts = $(".setp .sp-facts"); if (!facts) return;
+  const set = MIXNOW ? MIXNOW.mix.set : playing && current ? current.set : null, here = !!set && set.id === $(".setp .still").dataset.slot;
+  const pos = !here ? 0 : MIXNOW ? MIXNOW.pos || 0 : player && player.getCurrentTime ? player.getCurrentTime() || 0 : 0;
+  const song = here ? nowTrack({ set }, pos) : ""; let dd = $("#spTrack");
+  if (!song) { if (dd) { dd.previousElementSibling.remove(); dd.remove(); } return; }
+  if (!dd) { facts.insertAdjacentHTML("afterbegin", '<dt class="cap">now playing</dt><dd id="spTrack"></dd>'); dd = $("#spTrack"); }
+  if (dd.textContent !== song) dd.textContent = song;
+}
 function paintIn() { // once a second, and straight after a press
   const is = MIXNOW ? MIXNOW.mix.id + MIXNOW.paused : playing && current ? current.set.id + (player && player.getPlayerState ? player.getPlayerState() === 1 : "") : "";
   if (is !== rowsWere) { rowsWere = is; markMix(); } // the row that's playing says so, and shows its arrows, films included
@@ -63,6 +73,7 @@ function paintIn() { // once a second, and straight after a press
   const to = o ? "#in-" + o.key : (MIXNOW && MIXNOW.room) || (current && current.mroom) ? "#members" : "#room";
   if (full.getAttribute("href") !== to) full.setAttribute("href", to);
   full.hidden = !show || (MIXNOW && MIXNOW.mix.tryAt !== undefined) || (location.hash || "#room") === to;
+  paintSong();
   if (route !== "in" || !IN) return;
   if (inOwn && o && o.crate && o.key !== inKey(IN)) { inOwn = false; history.replaceState(null, "", "#in-" + o.key); go(); return; } // a crate moved on to the next one, and the page goes with it
   const m = IN, on = inOwn = inOn(m), pos = inPos(m), going = inGoing(m), say = $("#inSay"), v = going ? "on" : "off"; if (!say) return;

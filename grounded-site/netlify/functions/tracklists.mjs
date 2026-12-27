@@ -21,7 +21,7 @@ const episode = title => (String(title).match(/grounded\s*(?:no\.?\s*|#\s*)?(\d{
 const isEpisode = title => !!episode(title) && !/\blive\b/i.test(title);
 
 async function build(store) {
-  const cached = await store.get("tracklists-v5", { type: "json" });
+  const cached = await store.get("tracklists-v6", { type: "json" });
   if (cached) cached.sessions = cached.sessions.filter(onSite);
   if (cached && Date.now() - cached.at < HOUR) return cached;
   try {
@@ -38,7 +38,7 @@ async function build(store) {
     }
     const data = { at: Date.now(), sets: [...sets.values()], sessions };
     turnRound([...data.sets, ...data.sessions]);
-    await store.setJSON("tracklists-v5", data);
+    await store.setJSON("tracklists-v6", data);
     return data;
   } catch (e) {
     if (cached) return cached;
@@ -50,7 +50,7 @@ async function build(store) {
 // names turn up as artists in other lists more often than its left-hand names do.
 // Checked by hand: lists to leave as written (a few song titles happen to match other artists' names),
 // and lists written song first whose artists appear nowhere else, so the count can't tell.
-const KEEP = new Set(["021|dr"]), TURN = new Set(["054|moses"]);
+const KEEP = new Set(["054|moses"]), TURN = new Set(["009|rare", "021|dr"]);
 function turnRound(lists) {
   const key = x => String(x).toLowerCase().replace(/\s*\(?(feat\.?|ft\.?)\s.*$/i, "").trim();
   const seenIn = new Map(); // artist name -> the lists it is on the left of
