@@ -254,11 +254,25 @@ document.addEventListener("click", e => {
 document.addEventListener("keydown", e => { if (e.target.id === "rug" && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); leaveStone(.1 + Math.random() * .8, .25 + Math.random() * .5); } });
 
 /* ---------- who's here: one small dot beside "on air" for each person in the room right now, yours in orange.
-   Each open page makes up its own id and checks in once a minute; no cookies, nothing about the person. */
-const MEID = Math.random().toString(36).slice(2, 12), MEDOT = MEID.slice(0, 6);
+   Each browser makes up its own id for the day, shared by all its tabs, so one browser is one stone; no cookies, nothing about the person.
+   Pages opened by a machine (our own checks of the site) don't count. */
+const MEID = (() => {
+  const made = Math.random().toString(36).slice(2, 12).padEnd(10, "0");
+  try {
+    const had = JSON.parse(localStorage.getItem("grounded-here") || "null");
+    if (had && had.day === today() && /^[a-z0-9]{10}$/.test(had.id)) return had.id;
+    localStorage.setItem("grounded-here", JSON.stringify({ id: made, day: today() }));
+  } catch (_) {}
+  return made;
+})(), MEDOT = MEID.slice(0, 6), MACHINE = navigator.webdriver === true || /HeadlessChrome/.test(navigator.userAgent);
 let HERE = { room: [], members: [] }, hereRoom = "", NODS = [], hereTimer = 0;
 const hsh = s => [...s].reduce((a, c) => (Math.imul(a, 31) + c.charCodeAt(0)) >>> 0, 2166136261);
+/* when one tab leaves, this browser's other tabs in the same room put the stone back */
+const TABS = "BroadcastChannel" in window ? new BroadcastChannel("grounded-here") : null;
+if (TABS) TABS.onmessage = e => { if (e.data && e.data.left === hereRoom) setTimeout(() => { if (hereRoom === e.data.left) checkIn(hereRoom); }, 1500); };
 async function checkIn(room, leave, nod) {
+  if (MACHINE) return;
+  if (leave && TABS) TABS.postMessage({ left: room });
   try {
     const r = await fetch("/.netlify/functions/here", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: MEID, room, leave: !!leave, nod: nod || undefined }), keepalive: true });
     if (r.ok && !leave) { const j = await r.json(); HERE[room] = j.dots || []; (j.nods || []).forEach(n => NODS.push(n)); paintHere(); }
