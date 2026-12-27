@@ -3,6 +3,7 @@
 // Needs four environment variables on Netlify: PATREON_CLIENT_ID, PATREON_CLIENT_SECRET,
 // PATREON_ACCESS_TOKEN, PATREON_REFRESH_TOKEN. Refreshed tokens are kept in Netlify Blobs.
 import { getStore } from "@netlify/blobs";
+import { onSite } from "../../lib/patreon.mjs";
 
 const API = "https://www.patreon.com/api/oauth2/v2";
 const HOUR = 3600 * 1000;
@@ -76,7 +77,7 @@ async function allPosts(store) {
 export default async (req) => {
   const store = getStore("patreon");
   try {
-    const posts = await allPosts(store);
+    const posts = (await allPosts(store)).filter(p => onSite({ id: (String(p.url).match(/(\d+)\/?$/) || [])[1] })); // a post's address ends in its id
     const q = (new URL(req.url).searchParams.get("q") || "").toLowerCase().trim();
     if (q) {
       const words = q.split(/\s+/).filter(Boolean).slice(0, 6);

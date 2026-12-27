@@ -25,7 +25,7 @@ export async function call(store, url) {
   return r.json();
 }
 // Posts Reuben has taken off the site. They stay on Patreon and Mixcloud; take an id out of this list to bring one back.
-const OFF = new Set(["147267601", "148759930"]); // Worldwide FM Takeover: Neue Grafik; Reuben (Shai-lo) & Sami Hayes
+const OFF = new Set(["147267601", "148759930", "125379136"]); // Worldwide FM Takeover: Neue Grafik; Reuben (Shai-lo) & Sami Hayes. K15 Listening Session Preview
 export const onSite = p => !OFF.has(String(p.id));
 // Every post on the campaign, with its HTML. store = getStore("patreon").
 export async function everyPost(store) {

@@ -192,7 +192,9 @@ span.th-text{cursor:default}
 /* the members' list, one line each (option C): play, name, kind, length; the name opens the date, tags and tracklist */
 .mix.c{grid-template-columns:34px minmax(0,1fr) auto;gap:0 14px;align-items:center;padding:7px 0}
 .mix.c .mplay.pb{width:32px;height:32px;margin:0;border-width:1px}.mix.c .mplay.pb svg{transform:scale(.72)}
-.mix.c .mplay.out{margin:0;font-size:13px;color:var(--mute)}
+/* a recording that only plays on Patreon: the word sits at the end of the row, where the length would be, as it's too long for the play button's place */
+.mix.c .mplay.out{margin:0;font-size:13px;color:var(--mute);grid-area:1/3}
+.mix.c .mplay.out+.mname{grid-area:1/2}.mix.c .mplay.out~.mlen{grid-area:1/4}.mix.c .mplay.out~.mlen:empty{display:none}
 .mix.c .mname{font:inherit;color:var(--ink);background:none;border:0;padding:0;text-align:left;cursor:pointer;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mix.c .mname .v{font-size:20px;font-style:normal}.mix.c .mname .m{color:var(--mute);font-size:16px;font-style:normal}
 .mix.c .mlen{color:var(--mute);font-size:15px;font-style:normal;white-space:nowrap}
