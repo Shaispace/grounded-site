@@ -112,7 +112,14 @@ function mixParts(x) {
 }
 /* the members' room: back to back, following London's day like the main room, and drawn afresh each Monday at 05:00.
    It leans towards what you can't hear anywhere else: a little over half the turns go to members-only mixes, the rest to YouTube sessions and free mixes.
-   Nothing plays twice within a day, or at the same time of day twice in one week */
+   Nothing plays twice within a day, or at the same time of day twice in one week.
+   And nobody is on here within three hours of being on the listen page, even with a different recording */
+const APART = 3 * 3600e3, APARTFROM = Date.UTC(2026, 11, 28, 5); // the weeks before this one stay as they were
+const facesOf = x => String(roomName(x)).replace(/^worldwide fm with\s+|\s+live vocal set$/gi, "").split(/\s*(?:,|&|\band\b)\s*/i).filter(Boolean).map(n => slug(SAME[n.toLowerCase()] || n)); // "Jianbo & Kojay" is two people
+function onListen(ws) { // everyone on the listen page that week, and either side of it, with when they start and finish
+  return [weekStart(ws - 3 * 86400e3), ws, nextWeek(ws)].flatMap(week).map(o => ({ from: o.at, to: o.at + o.secs * 1000, faces: facesOf({ who: o.set.artist }) }))
+    .filter(o => o.to > ws - APART && o.from < nextWeek(ws) + APART);
+}
 let MWEEKS = new Map();
 function mixWeek(ws) {
   if (MWEEKS.has(ws)) return MWEEKS.get(ws);
@@ -120,18 +127,21 @@ function mixWeek(ws) {
   if (list.length) {
     const R = rng(Math.floor(ws / 1000) + 17), end = nextWeek(ws), plays = new Map();
     const again = lastWeek(ws, mixWeek, x => x.mix.id);
-    const who = x => slug(roomName(x)), apart = ws >= Date.UTC(2026, 11, 28, 5); // from this week on, nobody comes round again within three turns, even with a different recording
+    const who = x => slug(roomName(x)), apart = ws >= APARTFROM; // from this week on, nobody comes round again within three turns, even with a different recording
+    const heard = apart ? onListen(ws) : [], faces = new Map(list.map(x => [x, facesOf(x)])), lasts = x => Math.min(lenIn(x.set || x, ws) * 1000, end - t);
+    let around = []; const clash = x => around.some(o => o.from < t + lasts(x) + APART && o.faces.some(f => faces.get(x).includes(f)));
     let t = ws, last = null;
     while (t < end) {
+      around = heard.filter(o => o.to > t - APART && o.from < t + 2 * APART + 3600e3); // only those anywhere near this turn
       const near = apart ? out.slice(-3).map(o => who(o.mix)) : [];
       const h = lonHour(t), rare = R() < .57; let best = null, bs = Infinity; // rare: this turn goes to something members-only
       for (const x of list) {
         const p = plays.get(x.id) || [], r = R();
         if (x === last || p.some(q => t - q.t < 20 * 3600e3 || circ(q.h, h) < 3)) continue;
-        const v = fromHome(mixParts(x), h) + again(x.id, h) + p.length * 3 + ((!x.set && !x.free) === rare ? 0 : 50) + (near.includes(who(x)) ? 80 : 0) + r * 4;
+        const v = fromHome(mixParts(x), h) + again(x.id, h) + p.length * 3 + ((!x.set && !x.free) === rare ? 0 : 50) + (near.includes(who(x)) ? 80 : 0) + (clash(x) ? 200 : 0) + r * 4;
         if (v < bs) { bs = v; best = x; }
       }
-      if (!best) { const free = list.filter(x => x !== last); best = free[Math.floor(R() * free.length)] || list[0]; }
+      if (!best) { const others = list.filter(x => x !== last), clear = others.filter(x => !clash(x)), free = clear.length ? clear : others; best = free[Math.floor(R() * free.length)] || list[0]; }
       const secs = Math.min(lenIn(best.set || best, ws), (end - t) / 1000);
       out.push({ mix: best, at: t, secs }); last = best;
       if (!plays.has(best.id)) plays.set(best.id, []);

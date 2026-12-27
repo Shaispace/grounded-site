@@ -236,7 +236,7 @@ p .btn,.crate-list .btn,.news .btn{margin-top:-12px;margin-bottom:-12px}
 .keepopen .kp-sign{font-style:italic}
 /* phones: one row at the top */
 @media (max-width:860px){
-  .top{flex-wrap:nowrap;padding-top:18px}
+  html .top{flex-wrap:nowrap;padding-top:14px} /* html: the page's own 44px was winning, which pushed "on air" and the name under the player */
   .top #back,.top #brand,.top #where{display:none}
   .top .nav.in-top{order:0;flex:1 1 auto;gap:0}
   .home-mark{display:inline-flex!important}
