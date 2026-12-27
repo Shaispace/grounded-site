@@ -220,18 +220,22 @@ ${heard.length ? `<div class="pp-heard"><span class="cap">their music in other s
   },
   about() {
     return { where: "about", html: `<section class="page about-page">
-<p>We opened Shai Space in Peckham because we wanted somewhere to connect. A room with rugs, good speakers and cups of tea, where people could sit together with music that's soulful and searching (jazz, soul, dub, ambient, gospel, sounds from across the diaspora) and actually hear it.</p>
-<p>Grounded grew out of those evenings. We started filming the sessions so people who couldn't get to Peckham could still sit in. Now some of the people who come through our door found us that way, from the other side of the world.</p>
-<div class="gap"></div>
-<p>Until now it's all lived on other people's platforms, in between adverts and whatever the feed wanted to show you next. This site is our attempt at a home for it: everything we've recorded, in one calm place, where nothing is pulling you somewhere else.</p>
-<p>Look for an artist, a track or a sound, and we'll show you the sessions it turns up in. Follow someone's thread from their first night at Shai to their latest mix. Find the records our guests keep going back to, and buy them from the people who made them. Or press play on the room and leave it running while you work, cook or rest.</p>
-<div class="gap"></div>
-<p>Every set here was played by someone we trust, for a room they cared about. Most of the money from the music on YouTube goes to its rights holders, as it should, so the people who become members are what let us keep filming, keep the tea free and keep the doors open.</p>
-<p class="sign">Reuben (Shai-lo) and Sami</p>
+<div class="about-words" id="aboutWords">
+<p>Take your time. Have a look around, or just sit and listen.</p>
+<p>Grounded is an online listening room. Each session is lovingly put together by a real person, someone we know, for people who've come to listen.</p>
+<p>It began at Shai Space, a small room in Peckham with rugs, good speakers and free tea. A lot of people come on their own. By the end of the night, you'd never guess who.</p>
+<p>This is an extension of that room, for wherever you are.</p>
+<p>Stay as long as you like.</p>
+<p class="sign">Reuben and Sami</p>
+</div>
 <div class="end">
 <button class="listen" data-room aria-label="Listen in to the room"><i>${PLAYICON()}</i>(listen in)</button>
-<div class="small"><a href="#sets">look for something</a> \u00b7 <a href="#on">what's on at Shai</a> \u00b7 <a href="#members">become a member</a></div>
-<div class="small mute">Peckham's weather comes from <a href="https://api.met.no/" target="_blank" rel="noopener">MET Norway</a></div>
+<div class="small">
+<p class="join">The room is free to sit in. If you find yourself coming back, <a href="#members">becoming a member</a> helps us keep filming, keep the tea free and keep the doors open.</p>
+<p>To visit us in Peckham, see <a href="#on">what's on</a>.</p>
+<p>Say hello at <a href="mailto:connect@shaispace.com">connect@shaispace.com</a>.</p>
+<p class="met">Peckham's weather comes from <a href="https://api.met.no/" target="_blank" rel="noopener">MET Norway</a>.</p>
+</div>
 </div>
 </section>` };
   },

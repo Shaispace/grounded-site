@@ -107,15 +107,26 @@ function paintInk() {
   ink.setAttribute("d", inkPath(LINE, STICK + (LINE.end - STICK) * f, STICK * (1 - f), 5.4 * Math.pow(1 - f, .45)));
 }
 
-/* the about page: as you read down, the room's light slowly goes down */
+/* the about page: as you read down, the room's light slowly goes down, and the column of words moves from the wall to the
+   middle of the room (--drift in room.css, 0 to 1). It only follows the scroll; with reduced motion it rests in the middle */
+const STILL = matchMedia("(prefers-reduced-motion: reduce)");
+function aboutDrift() {
+  const w = $("#aboutWords"); if (!w) return;
+  // 0 at the top of the page, 1 once the last line has come up to the middle of the screen
+  const last = w.lastElementChild.getBoundingClientRect(), end = last.top + scrollY + last.height / 2 - innerHeight / 2;
+  const most = Math.max(1, Math.min(end, document.documentElement.scrollHeight - innerHeight));
+  w.style.setProperty("--drift", STILL.matches ? 1 : Math.min(1, Math.max(0, scrollY / most)).toFixed(4));
+}
 function aboutDim() {
   const root = document.documentElement.style, max = document.documentElement.scrollHeight - innerHeight;
   const f = Math.min(1, Math.max(0, scrollY / Math.max(1, max))), d = Math.pow(f, 1.6); // stays light for a while, then dims towards the end
-  const paper = mixHex(lightNow().paper, "#353231", d);
-  root.setProperty("--paper", paper); root.setProperty("--soft", mixHex(paper, d > .59 ? "#EDE6DA" : "#5F5A52", .1));
-  root.setProperty("--ink", d > .59 ? "#EDE6DA" : "#353231"); root.setProperty("--mute", mixHex("#7A7268", "#B5ACA0", d));
+  const paper = mixHex(lightNow().paper, "#353231", d), low = d > .59; // the ink turns over where dark and light words read equally well
+  root.setProperty("--paper", paper); root.setProperty("--soft", mixHex(paper, low ? "#EDE6DA" : "#5F5A52", .1));
+  root.setProperty("--ink", low ? "#EDE6DA" : "#353231"); root.setProperty("--mute", mixHex("#7A7268", "#B5ACA0", d));
+  aboutDrift();
 }
-addEventListener("scroll", () => { if (route === "about") aboutDim(); }, { passive: true });
+for (const e of ["scroll", "resize"]) addEventListener(e, () => { if (route === "about") aboutDim(); }, { passive: true });
+STILL.addEventListener("change", () => { if (route === "about") aboutDim(); });
 
 /* ---------- hover cards ---------- */
 const card = $("#card");
