@@ -14,7 +14,7 @@ const clip = (s, n = 80) => String(s ?? "").replace(/[\u0000-\u001f]/g, "").slic
 const hr = h => Math.min(23, Math.max(0, Math.floor(+h || 0)));
 
 const blank = () => ({ hello: { day: 0, week: 0, month: 0, fresh: 0, back: 0, member: 0, memberMonth: 0, phone: 0, desk: 0 },
-  views: {}, actions: {}, finds: {}, countries: {}, cities: {}, refs: {}, srcs: {}, mins: 0, minsHour: Array(24).fill(0), minsKind: {}, minsWhat: {}, peopleHour: Array(24).fill(0) });
+  views: {}, actions: {}, finds: {}, countries: {}, cities: {}, refs: {}, srcs: {}, mins: 0, minsHour: Array(24).fill(0), minsKind: {}, minsWhat: {}, ears: {}, plays: {}, picks: {}, peopleHour: Array(24).fill(0) });
 const bump = (o, k, n = 1) => { if (!k) return; if (!(k in o) && Object.keys(o).length >= 400) k = "other"; o[k] = (o[k] || 0) + n; };
 
 function fold(sum, batch) { // add one batch from one browser into a summary
@@ -26,6 +26,10 @@ function fold(sum, batch) { // add one batch from one browser into a summary
       if (e.week) { h.week++; if (e.back) h.back++; }
       if (e.month) { h.month++; if (e.member) h.memberMonth++; }
       if (e.fresh) h.fresh++;
+    } else if (e.e === "ear") { // someone listening that day, under the days since they last listened: "new", or a number. Whoever was last here before a stretch began is one person in it
+      const n = Math.floor(+e.gap || 0); bump(sum.ears, n > 0 ? String(Math.min(n, 999)) : "new");
+    } else if (e.e === "play") { // a listen, once a day for each person and session; "picks" are the ones they chose
+      const id = clip(e.id, 90); if (e.all) bump(sum.plays, id); if (e.own) bump(sum.picks, id);
     } else if (e.e === "view") bump(sum.views, clip(e.p, 30));
     else if (e.e === "act") bump(sum.actions, clip(e.a, 30));
     else if (e.e === "find") bump(sum.finds, clip(String(e.q || "").toLowerCase().trim(), 40));
@@ -38,7 +42,7 @@ function fold(sum, batch) { // add one batch from one browser into a summary
 }
 function merge(a, b) { // add summary b into summary a
   for (const k of Object.keys(a.hello)) a.hello[k] += (b.hello && b.hello[k]) || 0;
-  for (const k of ["views", "actions", "finds", "countries", "cities", "refs", "srcs", "minsKind", "minsWhat"]) for (const [x, n] of Object.entries(b[k] || {})) bump(a[k], x, n);
+  for (const k of ["views", "actions", "finds", "countries", "cities", "refs", "srcs", "minsKind", "minsWhat", "ears", "plays", "picks"]) for (const [x, n] of Object.entries(b[k] || {})) bump(a[k], x, n);
   a.mins += b.mins || 0;
   for (let i = 0; i < 24; i++) { a.minsHour[i] += (b.minsHour || [])[i] || 0; a.peopleHour[i] += (b.peopleHour || [])[i] || 0; }
   return a;
@@ -53,7 +57,7 @@ async function daySum(store, day, now) {
   const done = raw.filter(b => past || hourOf(b) !== now.hour), live = raw.filter(b => !past && hourOf(b) === now.hour);
   const byHour = {}; done.forEach(b => (byHour[hourOf(b)] = byHour[hourOf(b)] || []).push(b));
   for (const [h, blobs] of Object.entries(byHour)) {
-    const sum = (await store.get(`hour/${day}/${h}`, { type: "json" })) || blank();
+    const sum = merge(blank(), (await store.get(`hour/${day}/${h}`, { type: "json" })) || blank()); // one kept before a new count was added gets a place for it
     (await getAll(store, blobs)).forEach(b => b && fold(sum, b));
     await store.setJSON(`hour/${day}/${h}`, sum); await dropAll(store, blobs);
   }
@@ -77,7 +81,8 @@ export default async (req, context) => {
   }
   const admin = !!process.env.UPLOADER_KEY && req.headers.get("x-key") === process.env.UPLOADER_KEY;
   if (!admin) return Response.json({ error: "this page needs the key" }, { status: 401 });
-  const n = Math.min(120, Math.max(1, +new URL(req.url).searchParams.get("days") || 28)), now = lon(Date.now()), out = [];
-  for (let i = n - 1; i >= 0; i--) { const day = lon(Date.now() - i * 864e5).day; out.push({ day, ...(await daySum(store, day, now)) }); }
+  const n = Math.min(800, Math.max(1, +new URL(req.url).searchParams.get("days") || 28)), now = lon(Date.now()), out = [];
+  const days = Array.from({ length: n }, (_, i) => lon(Date.now() - (n - 1 - i) * 864e5).day);
+  for (let i = 0; i < n; i += 25) out.push(...await Promise.all(days.slice(i, i + 25).map(async day => ({ day, ...(await daySum(store, day, now)) }))));
   return Response.json({ today: now.day, hour: now.hour, days: out }, { headers: { "cache-control": "no-store" } });
 };

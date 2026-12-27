@@ -187,7 +187,9 @@ function tick() {
 
 /* ---------- counting, kindly: how the site is used, with no cookies, no ids and nothing about the person ----------
    This browser remembers only the day, week and month it last said hello, so each person counts once a day, once a
-   week and once a month. Listening is counted in minutes. Counts go in a small batch every fifteen minutes and when the
+   week and once a month. Listening is counted in minutes. A listen is half a minute or more of one session or mix, once
+   a day for each person; it also counts as chosen when they pressed play on that one, rather than hearing it come round
+   in a room. For that it remembers what it heard today and the last day it listened. Counts go in a small batch every fifteen minutes and when the
    page is put away. Nobody is counted who asks browsers not to track them, and nor are you two once you open #stats. */
 const COUNT = { q: [], mins: {}, off: false };
 try { COUNT.off = navigator.doNotTrack === "1" || navigator.globalPrivacyControl === true || localStorage.getItem("grounded-nocount") === "1" || /^(localhost|127\.)/.test(location.hostname); } catch (_) {}
@@ -202,11 +204,35 @@ function sayHello() { // once a day: who's new, who's back from an earlier week,
   note("hello", { ...ev, fresh: !m.first, back: !!m.first && m.first < wk, member: !!ME.member, phone: matchMedia("(max-width: 760px)").matches, h: new Date().getHours(), ref, src });
   try { localStorage.setItem("grounded-count", JSON.stringify({ day: d, week: wk, month: mo, first: m.first || wk })); } catch (_) {}
 }
+function hearing() { // what's playing now: what kind, its name, and whether it was chosen. A mix's one minute to try isn't a listen
+  const name = s => s.artist + ", Grounded (" + s.n + ")", own = (rooms, id, crate) => !rooms && !(crate && ROLLED === id);
+  if (MIXNOW && !MIXNOW.paused) { const { mix: m, room, via } = MIXNOW, inRoom = room || via === "room";
+    return { k: room ? "members' room" : via === "room" ? "the room" : m.set ? "a session" : "mix", id: m.set ? name(m.set) : m.title, pos: MIXNOW.pos || 0, own: own(inRoom, m.set ? m.set.id : m.id, /^crate:/.test(via || "")), taste: m.tryAt !== undefined }; }
+  if (!MIXNOW && playing && current && player && player.getPlayerState && player.getPlayerState() === 1) return { k: current.room ? "the room" : current.mroom ? "members' room" : "a session", id: name(current.set), pos: player.getCurrentTime ? player.getCurrentTime() || 0 : 0, own: own(current.room || current.mroom, current.set.id, current.crate) };
+  return null;
+}
+let TURN = null; // what's been on, and for how many seconds
+setInterval(() => {
+  const h = COUNT.off ? null : hearing(), now = Date.now();
+  if (!h || h.taste) { if (TURN) TURN.at = 0; return; }
+  const key = h.id + (h.own ? "\u0001own" : "");
+  if (!TURN || TURN.key !== key) { TURN = { key, secs: 0, at: now, pos: h.pos, done: false }; return; }
+  if (TURN.at && h.pos !== TURN.pos) TURN.secs += Math.min(70, (now - TURN.at) / 1000); // the sound is really moving. A page put away only looks once a minute
+  TURN.at = now; TURN.pos = h.pos;
+  if (TURN.secs >= 30 && !TURN.done) { TURN.done = true; countListen(h); }
+}, 5000);
+function countListen(h) {
+  const d = today(); let m = {}; try { m = JSON.parse(localStorage.getItem("grounded-heard") || "{}"); } catch (_) {}
+  if (m.last !== d) note("ear", { gap: m.last ? Math.max(1, Math.round((Date.parse(d) - Date.parse(m.last)) / 864e5)) : 0 }); // someone listening today, and how many days since they last did (0: never before)
+  if (m.day !== d) m = { last: d, day: d, all: [], own: [] };
+  const all = !m.all.includes(h.id), own = h.own && !m.own.includes(h.id);
+  if (all) m.all.push(h.id); if (own) m.own.push(h.id);
+  if (all || own) note("play", { id: h.id, all, own });
+  try { localStorage.setItem("grounded-heard", JSON.stringify(m)); } catch (_) {}
+}
 setInterval(() => { // a minute of listening: what kind, which session or mix, and the hour in the listener's own day
   if (COUNT.off) return;
-  let k = "", id = "";
-  if (MIXNOW && !MIXNOW.paused) { k = MIXNOW.room ? "members' room" : MIXNOW.via === "room" ? "the room" : MIXNOW.mix.set ? "a session" : "mix"; id = MIXNOW.mix.title; }
-  else if (playing && current && player && player.getPlayerState && player.getPlayerState() === 1) { k = current.room ? "the room" : current.mroom ? "members' room" : "a session"; id = current.set.artist + ", Grounded (" + current.set.n + ")"; }
+  const { k, id } = hearing() || {};
   if (!k) return;
   const key = [k, id, new Date().getHours()].join("\u0001"); COUNT.mins[key] = (COUNT.mins[key] || 0) + 1;
 }, 60 * 1000);

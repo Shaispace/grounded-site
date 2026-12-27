@@ -125,7 +125,8 @@ function playFromCrate(ref, id, through) {
   if (!m.key) return false;
   playMix(m, m.tryAt || 0, false, (m.tryAt === undefined || through ? "crate:" : "try:") + ref); return true;
 }
-function nextInCrate(ref, id) { const ids = crateIds(ref); for (let k = ids.indexOf(id) + 1; k > 0 && k < ids.length; k++) if (playFromCrate(ref, ids[k], true)) return true; return false; }
+let ROLLED = null; // what a crate moved on to by itself, so the counting knows nobody pressed it
+function nextInCrate(ref, id) { const ids = crateIds(ref); for (let k = ids.indexOf(id) + 1; k > 0 && k < ids.length; k++) if (playFromCrate(ref, ids[k], true)) { ROLLED = ids[k]; return true; } return false; }
 function tryCheck(pos) { // a mix's minute is up, or someone has moved out of it
   if (!MIXNOW || MIXNOW.tryFrom === undefined || (pos < MIXNOW.tryFrom + 60 && pos > MIXNOW.tryFrom - 8)) return;
   const { mix, via } = MIXNOW; MIXNOW.tryFrom = undefined; TRIED.add(mix.id);

@@ -27,11 +27,17 @@
 .stats-page .row i{grid-column:1/-1;display:block;height:2px;background:var(--soft)}
 .stats-page .row i b{display:block;height:100%;background:var(--ink)}
 .stats-page .st-list .m,.stats-page .st-foot{color:var(--mute);font-size:17px;font-style:italic;margin:6px 0 0}
-.stats-page .st-foot button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-decoration:underline}
-@media (max-width:700px){.stats-page .monday{grid-template-columns:1fr}.stats-page .tile .n{font-size:32px}}`;
+.stats-page .st-each{width:100%;border-collapse:collapse;font-size:19px;table-layout:fixed}
+.stats-page .st-each th,.stats-page .st-each td{padding:7px 0;border-bottom:1px solid var(--soft);font-weight:400;text-align:right;font-variant-numeric:tabular-nums}
+.stats-page .st-each th:first-child{text-align:left;font-style:italic;width:auto;padding-right:14px;overflow-wrap:anywhere}
+.stats-page .st-each thead th{color:var(--mute);font-size:17px;font-style:italic;width:92px}
+.stats-page .st-each .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.stats-page .st-list .m button,.stats-page .st-foot button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-decoration:underline}
+@media (max-width:700px){.stats-page .monday{grid-template-columns:1fr}.stats-page .tile .n{font-size:32px}.stats-page .st-each{font-size:17px}.stats-page .st-each thead th{width:62px;font-size:15px}}`;
   if (!document.getElementById("stats-css")) { const st = document.createElement("style"); st.id = "stats-css"; st.textContent = css; document.head.appendChild(st); }
 
-  let RANGE = 28, DATA = null;
+  let RANGE = 28, DATA = null, ALLROWS = false;
+  const BEGAN = "2026-12-22"; // the day the counting began: "all" goes back to here
   const sum = (xs, f) => xs.reduce((a, x) => a + (f(x) || 0), 0);
   const add = (into, o) => { for (const [k, n] of Object.entries(o || {})) into[k] = (into[k] || 0) + n; return into; };
   const top = (o, n) => Object.entries(o).filter(([k]) => k).sort((a, b) => b[1] - a[1]).slice(0, n);
@@ -57,7 +63,7 @@
   let H = null, BOX = null;
 
   function draw() {
-    const all = DATA.days, days = all.slice(-RANGE), today = DATA.today;
+    const all = DATA.days, today = DATA.today, days = RANGE ? all.slice(-RANGE) : all.filter(d => d.day >= BEGAN);
     // the Monday number: people who came back from an earlier week, last full week (Monday to Sunday)
     const thisMon = dayN(today) - dow(today), inWeek = (d, from) => dayN(d.day) >= from && dayN(d.day) < from + 7;
     const last = all.filter(d => inWeek(d, thisMon - 7)), now = all.filter(d => inWeek(d, thisMon));
@@ -69,19 +75,34 @@
     const pick = k => days.reduce((o, d) => add(o, d[k]), {});
     const minsHour = Array.from({ length: 24 }, (_, h) => sum(days, d => (d.minsHour || [])[h]));
     const minsDow = Array.from({ length: 7 }, (_, w) => sum(days.filter(d => dow(d.day) === w), d => d.mins));
+    // listeners: each person once in the whole stretch, because each day keeps how long ago its listeners last listened
+    const listeners = days.reduce((a, d, i) => a + sum(Object.entries(d.ears || {}), ([g, n]) => g === "new" || +g > i ? n : 0), 0);
+    const plays = pick("plays"), picks = pick("picks"), time = pick("minsWhat"), listens = sum(Object.values(plays), n => n), chosen = sum(Object.values(picks), n => n);
+    const from = all.find(d => Object.keys(d.ears || {}).length), since = from && from.day > days[0].day ? ", since " + pretty(from.day) : "";
+    const rows = [...new Set([...Object.keys(time), ...Object.keys(plays), ...Object.keys(picks)])].filter(Boolean).map(k => [k, plays[k] || 0, picks[k] || 0, time[k] || 0]).sort((a, b) => b[1] - a[1] || b[3] - a[3]);
     const acts = pick("actions"), share = n => (people ? Math.round(100 * n / people) : 0) + "%";
 
     BOX.innerHTML = `
 <div class="st-head"><div class="lab"><span class="cap">the numbers</span><span class="v" style="font-size:26px">how people are using grounded</span></div>
-<div class="st-range">${[7, 28, 90].map(n => `<button data-range="${n}"${n === RANGE ? " aria-current=page" : ""}>${n} days</button>`).join("")}<button data-range="0">(refresh)</button></div></div>
+<div class="st-range">${[7, 28, 90, 0].map(n => `<button data-range="${n}"${n === RANGE ? " aria-current=page" : ""}>${n ? n + " days" : "all"}</button>`).join("")}<button data-range="again">(refresh)</button></div></div>
 
 <div class="monday"><span class="big">${num(lastBack)}</span><p>people came back last week from an earlier week, out of ${num(lastWeek)} who listened last week${lastWeek ? ` (${Math.round(100 * lastBack / lastWeek)}%)` : ""}. This week so far: ${num(nowBack)} of ${num(nowWeek)}.</p>
 <span class="cap" style="grid-column:1/-1;margin-top:10px">the monday number · it is the one that tells a habit from a novelty</span></div>
 
 <div class="tiles">
+<div class="tile"><span class="cap">listening</span><span class="n">${hrs(mins)}</span><span class="m">hours, all together</span></div>
+<div class="tile"><span class="cap">listeners</span><span class="n">${num(listeners)}</span><span class="m">different people${since}</span></div>
+<div class="tile"><span class="cap">listens</span><span class="n">${num(listens)}</span><span class="m">sessions and mixes heard${since}</span></div>
+<div class="tile"><span class="cap">chosen</span><span class="n">${num(chosen)}</span><span class="m">of those, picked by the listener</span></div>
+</div>
+
+<div class="st-list"><span class="cap">each session and mix</span>
+${rows.length ? `<table class="st-each"><thead><tr><th scope="col"><span class="vh">session or mix</span></th><th scope="col">listens</th><th scope="col">chosen</th><th scope="col">hours</th></tr></thead><tbody>${(ALLROWS ? rows : rows.slice(0, 15)).map(([k, l, c, m]) => `<tr><th scope="row">${H.esc(k)}</th><td>${num(l)}</td><td>${num(c)}</td><td>${hrs(m)}</td></tr>`).join("")}</tbody></table>${rows.length > 15 ? `<p class="m"><button data-allrows>${ALLROWS ? "(show fewer)" : `(show all ${rows.length})`}</button></p>` : ""}` : `<p class="m">nothing yet</p>`}
+<p class="m">A listen is half a minute or more, once a day for each person. Chosen means they pressed play on that one, rather than hearing it come round in a room.${since ? ` Listens and listeners have been counted since ${pretty(from.day)}; hours go back further.` : ""}</p></div>
+
+<div class="tiles">
 <div class="tile"><span class="cap">visits</span><span class="n">${num(people)}</span><span class="m">a person counts once a day</span></div>
 <div class="tile"><span class="cap">new people</span><span class="n">${num(fresh)}</span><span class="m">here for the first time</span></div>
-<div class="tile"><span class="cap">listening</span><span class="n">${hrs(mins)}</span><span class="m">hours, all together</span></div>
 <div class="tile"><span class="cap">per visit</span><span class="n">${people ? Math.round(mins / people) : 0}</span><span class="m">minutes of listening</span></div>
 <div class="tile"><span class="cap">members</span><span class="n">${num(members)}</span><span class="m">signed in this month</span></div>
 <div class="tile"><span class="cap">on a phone</span><span class="n">${phone + desk ? Math.round(100 * phone / (phone + desk)) : 0}%</span><span class="m">the rest on a computer</span></div>
@@ -99,7 +120,6 @@
 <div class="st-chart"><span class="cap">by day of the week</span>${bars(minsDow.map(m => m / 60), { h: 130, label: "listening by day of the week", tip: i => ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"][i], mark: i => i === 6, maxText: m => hrs(m * 60) + " h", labels: [[0, "mon"], [6, "sun", "end"]] })}</div>
 
 <div class="st-two">
-${list("what gets played most", top(pick("minsWhat"), 12), { fmt: m => hrs(m) + " h" })}
 ${list("how they listen", top(pick("minsKind"), 6), { fmt: m => hrs(m) + " h" })}
 ${list("what people do", top(acts, 14))}
 ${list("the way to membership", [["what's this song", acts["what's this song"] || 0], ["members' room glimpse", acts["members' room glimpse"] || 0], ["tracklist", acts["tracklist"] || 0], ["become a member", acts["become a member"] || 0], ["sign in", acts["sign in"] || 0]], { note: `Out of ${num(people)} visits, ${share(acts["become a member"] || 0)} pressed become a member.` })}
@@ -110,13 +130,13 @@ ${list("cities", top(pick("cities"), 12))}
 ${list("how they arrived", top(pick("refs"), 12), { empty: "mostly typed in or from an app", note: "Sites people came from. Apps like Instagram often hide this." })}
 ${list("tagged links", top(pick("srcs"), 12), { empty: "none yet", note: "Add ?from= to a link, like grounded.shaispace.com/?from=table on the card in the room, and it shows up here by name." })}
 </div>
-<p class="st-foot">Counted without cookies or ids: each browser counts once a day, people who ask not to be tracked aren't counted, and neither are your own visits from this browser. Times are London days. <button data-forget>(lock this page)</button></p>`;
+<p class="st-foot">Counted without cookies or ids: each browser counts once a day (so the same person on a phone and a computer is two), people who ask not to be tracked aren't counted, and neither are your own visits from this browser. Times are London days. <button data-forget>(lock this page)</button></p>`;
   }
 
   async function load(box) {
     box.innerHTML = `<p class="empty">(opening the numbers)</p>`;
     try {
-      const r = await fetch("/.netlify/functions/stats?days=" + Math.max(RANGE, 14), { headers: { "x-key": H.key } });
+      const r = await fetch("/.netlify/functions/stats?days=" + Math.max(RANGE || Math.min(800, Math.ceil((Date.now() - Date.parse(BEGAN)) / 864e5) + 1), 14), { headers: { "x-key": H.key } });
       if (r.status === 401) { H.forget(); return; }
       if (!r.ok) throw 0;
       DATA = await r.json(); draw();
@@ -126,7 +146,8 @@ ${list("tagged links", top(pick("srcs"), 12), { empty: "none yet", note: "Add ?f
   window.groundedStats = (box, helpers) => {
     H = helpers; BOX = box;
     box.onclick = e => {
-      const b = e.target.closest("[data-range]"); if (b) { const n = +b.dataset.range; if (n) RANGE = n; load(box); return; }
+      const b = e.target.closest("[data-range]"); if (b) { if (b.dataset.range !== "again") RANGE = +b.dataset.range; load(box); return; }
+      if (e.target.closest("[data-allrows]")) { ALLROWS = !ALLROWS; draw(); return; }
       if (e.target.closest("[data-forget]")) H.forget();
     };
     load(box);
