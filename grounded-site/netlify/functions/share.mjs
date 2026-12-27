@@ -23,7 +23,7 @@ export default async (req) => {
     if (r.ok) { const extra = await r.json(); const known = new Set(sets.map(s => s.id)); sets = [...extra.filter(s => !known.has(s.id)), ...sets]; }
   } catch (_) {}
   const keyOf = s => sets.filter(x => x.n === s.n).length > 1 ? s.n + "-" + slug(s.artist) : s.n;
-  let title = "Grounded", line = "Music filmed in a small room in Peckham, played all the way through.", pic = url.origin + "/img/red-room.jpg", to = "/";
+  let title = "Grounded", line = "An online listening room. Sessions filmed in a small room in Peckham, played all the way through.", pic = url.origin + "/img/red-room.jpg", to = "/";
   if (kind === "s") {
     const s = sets.find(x => keyOf(x) === key) || sets.find(x => x.n === key);
     if (s) {

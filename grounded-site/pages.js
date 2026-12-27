@@ -62,7 +62,7 @@ const views = {
 <div class="lab later"><span class="cap">today's programme${AWAY() ? ", your time" : ""}</span>${upNext(r).map(u => `<a class="v" href="${setHref(u.i)}" data-card="set:${u.i}"><span class="t">${u.at}</span>${esc(u.set.artist)}</a>`).join("")}</div>
 <div class="room-below">
 ${glimpseHTML()}
-<div class="words"><p>The room, our 24-hour broadcast, never closes. Whatever's playing now, everyone here is hearing it too.</p><p>Take your shoes off. Stay as long as you like.</p></div>
+<div class="words"><p>The room never closes. Whatever's playing now, everyone here is hearing it too.</p><p>Take your shoes off. Stay as long as you like.</p></div>
 </div>
 ${newsHTML()}
 </section>` };
@@ -199,7 +199,7 @@ ${rows.length ? `<div class="pp-thread"><div class="lab"><span class="cap">their
 ${t.sets.length || mixes.length ? `<div class="pp-play"><div class="lab"><span class="cap">everything of theirs to play</span></div>
 ${t.sets.length ? `<div class="sets tiles">${t.sets.map(s => setTile(s, SETS.indexOf(s))).join("")}</div>` : ""}
 ${mixes.length ? `<div class="mixes">${mixes.map(m => mixRow(m)).join("")}</div>` : ""}</div>` : ""}
-${heard.length ? `<div class="pp-heard"><span class="cap">their music in other sets</span>${heard.map(x => `<a href="${setHref(SETS.indexOf(x))}" data-card="set:${SETS.indexOf(x)}">(${esc(x.n)}) ${esc(x.artist)}</a>`).join("")}</div>` : ""}
+${heard.length ? `<div class="pp-heard"><span class="cap">their music in other sessions</span>${heard.map(x => `<a href="${setHref(SETS.indexOf(x))}" data-card="set:${SETS.indexOf(x)}">(${esc(x.n)}) ${esc(x.artist)}</a>`).join("")}</div>` : ""}
 </section>` };
   },
   kept() { return savedPage(); },
@@ -211,7 +211,7 @@ ${heard.length ? `<div class="pp-heard"><span class="cap">their music in other s
 <p style="margin:0;max-width:520px;font-size:22px">A record that found you at the right time. A night on the rugs. Something you heard here and can't shake. Leave a few lines; we read every one before it goes up.</p>
 <form id="noteForm" class="note-form">
 <textarea name="text" rows="6" maxlength="700" placeholder="write here…" required></textarea>
-<div class="note-fields"><input name="about" maxlength="80" placeholder="about — a record, a set, a night"><input name="name" maxlength="40" placeholder="your name — optional"></div>
+<div class="note-fields"><input name="about" maxlength="80" placeholder="about — a record, a session, a night"><input name="name" maxlength="40" placeholder="your name — optional"></div>
 <div class="links"><button type="submit">(leave the note)</button><span class="mute" id="noteSay" style="font-size:18px"></span></div>
 </form>
 </div>

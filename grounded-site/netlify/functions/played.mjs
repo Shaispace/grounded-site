@@ -34,14 +34,14 @@ export default async (req) => {
     if (!letters.has(x.letter)) letters.set(x.letter, []);
     letters.get(x.letter).push(`<li><button>${esc(x.name)}</button> <span>${at.map(link).join(" ")}</span></li>`); count++;
   }
-  const body = `<p class="say">Every artist our guests have brought to Grounded, a listening series filmed at Shai Space in Peckham, London. Press a name to see who brought it.</p>
+  const body = `<p class="say">Every artist our guests have brought to Grounded, an online listening room, with sessions filmed at Shai Space in Peckham, London. Press a name to see who brought it.</p>
 <div class="cols">${[...letters].map(([l, rows]) => `<section><h2 id="${l === "#" ? "other" : l}">${l === "#" ? "0 to 9" : l}</h2><ul>\n${rows.join("\n")}\n</ul></section>`).join("\n")}</div>`;
   return new Response(page(url, body, count), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=300, s-maxage=3600" } });
 };
 
 const page = (url, body, count) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${TITLE} · Grounded</title>
-<meta name="description" content="${count ? count.toLocaleString("en-GB") + " artists, A to Z, and the Grounded sessions they were played in. " : ""}Music filmed in a small room in Peckham, London, played all the way through.">
+<meta name="description" content="${count ? count.toLocaleString("en-GB") + " artists, A to Z, and the Grounded sessions they were played in. " : ""}An online listening room, from a small room in Peckham, London.">
 <link rel="canonical" href="${esc(url.origin)}/played">
 <meta property="og:site_name" content="Grounded"><meta property="og:type" content="website"><meta property="og:title" content="${TITLE}">
 <meta property="og:image" content="${esc(url.origin)}/img/red-room.jpg"><meta property="og:url" content="${esc(url.origin)}/played"><meta name="twitter:card" content="summary_large_image">

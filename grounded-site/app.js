@@ -98,7 +98,7 @@ $("#barBtn").addEventListener("click", e => {
 $("#barNow").addEventListener("click", () => { if (MIXNOW && phone.matches) tuck(!$("#mixdock").classList.contains("tucked")); });
 
 /* on a phone: a line along the playbar shows how far in you are; press or drag it to move. Only for what you chose yourself: the rooms play the same for everyone */
-$(".bar").insertAdjacentHTML("beforeend", '<div class="bar-seek" id="barSeek" role="slider" tabindex="0" aria-label="Where you are in the set" aria-valuemin="0"><i></i><b></b></div>');
+$(".bar").insertAdjacentHTML("beforeend", '<div class="bar-seek" id="barSeek" role="slider" tabindex="0" aria-label="Where you are in the session" aria-valuemin="0"><i></i><b></b></div>');
 let SEEK = null; // seconds, while a finger is on the line
 const seekOver = () => MIXNOW ? (!MIXNOW.room && MIXNOW.via !== "room" && MIXNOW.mix.tryAt === undefined && mixWidget ? { secs: MIXNOW.mix.secs, pos: MIXNOW.pos || 0 } : null)
   : playing && current && !current.room && !current.mroom && player && player.getCurrentTime ? { secs: current.set.secs, pos: player.getCurrentTime() || 0 } : null;
