@@ -1,7 +1,7 @@
 /* Grounded, 8 of 8: presses, the clock, the counting, and starting up. Loaded last. */
 /* ---------- back: one step back through the pages, or up a level if arriving fresh ---------- */
 let depth = 0, stepping = false;
-const parent = () => route === "set" || route === "in" ? "#sets" : route === "person" ? "#people" : "#room";
+const parent = () => route === "set" || route === "in" ? "#sets" : route === "person" || route === "played" ? "#people" : "#room";
 $("#back").addEventListener("click", e => { e.preventDefault(); if (depth > 0) { stepping = true; history.back(); } else location.hash = parent(); });
 
 /* ---------- links out (tickets, Bandcamp, Patreon) open in a new tab, so the room keeps playing ---------- */
@@ -58,6 +58,10 @@ document.addEventListener("click", e => {
   if (mk) { e.preventDefault(); mixKind = mk.dataset.mixkind; mixLimit = 20; go(true); return; }
   const mo = e.target.closest("[data-mopen]");
   if (mo) { e.preventDefault(); const row = mo.closest(".mix"), open = !row.classList.contains("open"); row.classList.toggle("open", open); openRow = open ? row.dataset.row : ""; mo.setAttribute("aria-expanded", open); return; }
+  if (e.target.closest('a[href="/played"]') && !(e.metaKey || e.ctrlKey || e.shiftKey)) { e.preventDefault(); location.hash = "#played"; return; }
+  const nm = e.target.closest(".played li button"); // a name in the index: who brought it
+  if (nm) { e.preventDefault(); const li = nm.parentNode, open = li.querySelector("em"); document.querySelectorAll(".played li em").forEach(x => x.remove());
+    if (!open) { const by = [...new Set([...li.querySelectorAll("a")].map(a => a.title))], em = document.createElement("em"); em.textContent = "brought by " + by.join(", ").replace(/, ([^,]*)$/, " and $1"); li.append(em); } return; }
   if (e.target.closest("[data-bysound]")) { e.preventDefault(); bySound = !bySound; $(".filters").classList.toggle("by", bySound); return; }
   if (e.target.closest("[data-whatmixes]")) { e.preventDefault(); openPop("for members", `<p>Listening sessions recorded in the room at Shai, and mixes our guests made for us. Members can play all of them, with every tracklist. It's one of the ways we keep the doors open.</p>`, true); return; }
   if (e.target.closest("[data-mixmore]")) { e.preventDefault(); mixLimit += 20; const shown = mixShown(), list = $("#mixList");
@@ -80,7 +84,7 @@ document.addEventListener("submit", e => {
   if (f.id === "keyForm") { e.preventDefault(); try { sessionStorage.setItem("grounded-key", f.key.value.trim()); } catch (_) {} if (route === "stats") openStats(); else adminNotes(); }
 });
 /* the members' note: a small card over the page */
-function openPop(title, body, join) { $("#popTitle").textContent = title; $("#popBody").innerHTML = body; $("#popJoin").hidden = !join; $("#popSign").hidden = !join || ME.member; $("#pop").hidden = false; $("#popClose").focus(); }
+function openPop(title, body, join) { $("#pop").classList.remove("gifted"); $("#popTitle").textContent = title; $("#popBody").innerHTML = body; $("#popJoin").hidden = !join; $("#popSign").hidden = !join || ME.member; $("#pop").hidden = false; $("#popClose").focus(); }
 function closePop() { $("#pop").hidden = true; }
 addEventListener("keydown", e => { if (e.key !== "Escape") return; if (!$("#pop").hidden) closePop(); else if (THEATRE) theatre(false); });
 $("#barBtn").addEventListener("click", e => {
@@ -255,6 +259,7 @@ async function boot() {
   WEEKS = new Map(); MWEEKS = new Map(); LEARNT = new Map(); TAUGHT = null;
   const cancelled = () => { const bare = v => String(v || "").replace(/^ev_/, ""), gone = new Set((PLAYED.cancelled || []).map(bare)); EVENTS = EVENTS.filter(e => !gone.has(bare(e.id)) && !gone.has(bare(String(e.url || "").split("/").pop()))); }; // nights that were called off
   cancelled(); PEOPLE = buildPeople();
+  lookOutside(); setInterval(lookOutside, 10 * 60 * 1000);
   go(); setInterval(tick, 1000); setInterval(paintLight, 60 * 1000); setInterval(paintInk, 200);
   // then everything else, side by side, filling in as it arrives
   const sound = opt("/.netlify/functions/mixes?sessions").then(audio => { AUDIO = (audio && audio.sessions) || {}; SETDOCS = null; // on phones, both players are made ready for the first press, the one the room needs now first

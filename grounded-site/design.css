@@ -479,3 +479,15 @@ body:has(.mix-room) .keepstrip,body:has(.screen.away:not(.hide)) .keepstrip,body
 @media (max-width:760px){.keepmenu{flex:1 0 100%;justify-content:center}html.more-open .nav .nav-more{max-height:160px}}
 .iconsteps{margin:0;padding-left:1.2em;font-size:21px;line-height:1.35;font-style:normal}.iconsteps li{margin-bottom:10px}
 @media (max-width:360px){.keepstrip{gap:10px;padding-left:16px;font-size:17px}.keepstrip img{width:38px;height:38px}}
+
+/* people: who played, and the names they brought */
+.halves{display:flex;gap:26px;font-size:24px;margin:0 0 14px}.halves a{color:var(--mute);min-height:44px;display:inline-flex;align-items:center;font-style:normal}.halves a[aria-current]{color:var(--ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:6px}
+/* a month already paid for */
+.gift-pic svg{display:block;height:88px;margin:0 auto 14px;max-width:100%}.gift-say{font-size:27px;line-height:1.15;text-wrap:balance}
+.pop.gifted .box{text-align:center;font-style:normal}.pop.gifted .links,.pop.gifted #popTitle{display:none}.pop.gifted p{font-style:normal;margin:0 0 10px}
+.gift:empty{display:none}.gift{margin-top:44px;font-style:normal}.gift p{margin:0 0 12px}
+.gift form{display:flex;flex-direction:column;align-items:center;gap:8px;margin:18px 0 6px}
+.gift input{font:inherit;font-style:normal;color:var(--ink);background:none;border:0;border-bottom:1px solid var(--mute);border-radius:0;padding:4px 0;min-height:44px;width:min(320px,100%)}
+.gift input[type=number]{width:3em;text-align:center}.gift input[name=by]{width:12em}
+.gift .gift-note{margin-top:20px}.gift-note span{display:block;font-size:17px}
+#rain a{color:var(--ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;padding:12px 4px;margin:-12px -4px}

@@ -39,11 +39,16 @@ function likeThis(s) {
 
 const FULLICON = `<svg viewBox="0 0 20 20" width="24" height="24" aria-hidden="true"><path d="M12.2 2.6C14 2.4 15.8 2.5 17.5 2.4C17.6 4.2 17.5 6 17.6 7.7M17.2 2.8C15.3 4.8 13.4 6.6 11.6 8.4M7.8 17.5C6 17.6 4.2 17.5 2.5 17.6C2.4 15.8 2.5 14 2.4 12.3M2.8 17.2C4.7 15.2 6.6 13.4 8.4 11.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const BIGGER = (w, name) => `<button class="bigger" data-theatre="${w}" aria-label="Watch ${name} bigger" title="watch bigger">${FULLICON}</button>`;
+/* when it's raining in Peckham, the clock says so, and the word opens a session someone chose for rain (netlify/functions/rain.mjs) */
+let RAIN = null;
+const rainHTML = () => { const i = RAIN && RAIN.raining ? SETS.findIndex(s => s.n === RAIN.set) : -1; return i < 0 ? "" : `, <a href="${setHref(i)}" data-play="${i}" title="${esc(SETS[i].artist)}${RAIN.by ? ", chosen for rain by " + esc(RAIN.by) : ""}">raining</a>`; };
+async function lookOutside() { try { RAIN = await getJSON("/.netlify/functions/rain"); } catch (_) { RAIN = null; } const x = $("#rain"); if (x) x.innerHTML = rainHTML(); }
+const HALVES = on => `<div class="halves"><a href="#people"${on === "people" ? ' aria-current="page"' : ""}>at the decks</a><a href="/played"${on === "played" ? ' aria-current="page"' : ""}>names from the room</a></div>`;
 const views = {
   room() {
     const r = roomAt(Date.now());
     return { where: "the room (" + r.set.n + ")", html: `<section class="page room">
-<p class="first-line">Music passed from hand to hand<span class="ptime"><span id="ptime">${peckham()}</span>, Peckham time</span></p>
+<p class="first-line">Music passed from hand to hand<span class="ptime"><span id="ptime">${peckham()}</span>, Peckham time<span id="rain">${rainHTML()}</span></span></p>
 <div class="left">
 <div class="lab"><span class="cap mute"><i class="dot onair"></i>on air</span><span class="v name">${personLink(r.set.artist)}</span></div>
 <div class="lab" style="margin-left:clamp(20px,4vw,60px)"><span class="cap" id="rSounds">${esc(r.set.sounds)}</span><span class="line"><span id="rPos">${hms(r.off)}</span><i></i><span id="rLen">${hms(r.len)}</span></span><span class="v mtrack" id="rTrack">${roomTrackHTML(r)}</span></div>
@@ -90,7 +95,7 @@ ${!ME.member && restLine() ? `<p class="rest"><span id="mixRest">${restLine()}</
     const tl = ni >= 0 ? (tracksFor(now.set) ? `<button data-tracklist="${ni}">tracklist</button>` : "") : now && full.count ? `<button data-mixtl="${esc(full.id)}">tracklist</button>` : "";
     const acts = `<div class="acts quiet">${ni >= 0 ? `<a href="${setHref(ni)}">the session</a>${tl}` : `${tl}<button data-share="mroom">share</button>`}</div>`;
     return { where: "members", html: `<section class="page room members-room">
-${now ? `<p class="first-line">${ME.member ? `Welcome back.<br>Pull up a cushion, <em>${esc(roomName(now))}</em> ${/^(?!.*\b(with|set)\b).* (&|and) /i.test(roomName(now)) ? "are" : "is"} on.` : "The members' room.<br>Everything we've recorded, day and night."}</p>
+${now ? `<p class="first-line">${ME.member ? `${GIFT.fresh() ? "Come in" : "Welcome back"}.<br>Pull up a cushion, <em>${esc(roomName(now))}</em> ${/^(?!.*\b(with|set)\b).* (&|and) /i.test(roomName(now)) ? "are" : "is"} on.` : "The members' room.<br>Everything we've recorded, day and night."}</p>
 <div class="left">
 <div class="lab"><span class="cap mute"><i class="dot onair"></i>on air</span><span class="v name">${esc(roomName(now))}</span></div>
 <div class="lab"><span class="cap">${esc(about || now.kind)}</span><span class="line"><span id="mPos">${hms(off)}</span><i></i><span>${hms(now.secs)}</span></span><span class="v mtrack" id="mTrack">${esc(nowLine(nowTrack(now, off)))}</span></div>
@@ -100,7 +105,7 @@ ${now ? `<p class="first-line">${ME.member ? `Welcome back.<br>Pull up a cushion
 <a class="ring${inRoom ? "" : " resting"}" id="mring" href="#members" data-mixroom aria-label="Listen in to the members' room">${ringSVG().replace('id="arc"', 'id="marc"')}<span class="say" id="msay">${inRoom ? "listening" : BIGPLAY}</span></a>
 </div>
 <div class="lab later"><span class="cap">later on${AWAY() ? ", your time" : ""}</span>${mixSlotsAfter(r ? r.at : Date.now(), 4).map(x => `<span class="v"><span class="t">${clock(x.at)}</span>${esc(roomName(x.mix))}</span>`).join("")}</div>
-<div class="room-below under"><div class="words${ME.member ? " mine" : ""}">${ME.member ? `<p class="acts"><a class="btn" href="#sets">see all sessions</a><button class="btn quiet" data-signout>sign out</button></p>` : KEEPOPEN()}</div></div>` : `<div class="left"><p class="empty">${LIVE ? "(the members' room opens as soon as the first mixes are in)" : "(the members' room opens once the site is connected to Patreon)"}</p></div>`}
+<div class="room-below under"><div class="words${ME.member ? " mine" : ""}">${ME.member ? `<p class="acts"><a class="btn" href="#sets">see all sessions</a>${ME.gift ? "" : `<button class="btn quiet" data-signout>sign out</button>`}</p>${GIFT.mine()}` : KEEPOPEN()}</div></div>` : `<div class="left"><p class="empty">${LIVE ? "(the members' room opens as soon as the first mixes are in)" : "(the members' room opens once the site is connected to Patreon)"}</p></div>`}
 </section>` };
   },
   set(arg) { // liner notes on a laptop: the name across the top, then picture, details and what you can do; one column on a phone
@@ -165,7 +170,12 @@ ${player}
   },
   people() {
     const names = [...PEOPLE.keys()].sort((a, b) => a.localeCompare(b));
-    return { where: "people (" + names.length + ")", html: `<section class="page"><div class="lab" style="margin-bottom:30px"><span class="cap">everyone who has played</span><span class="v" style="font-size:26px">open anyone to follow their thread through Shai</span></div><div class="people">${names.map(personLink).join("")}</div></section>` };
+    return { where: "people (" + names.length + ")", html: `<section class="page">${HALVES("people")}<p class="on-say">Everyone who has played. Open anyone to follow their thread through Shai.</p><div class="people">${names.map(personLink).join("")}</div></section>` };
+  },
+  played() { // the index: the same page search engines read at /played, opened here so the music carries on
+    fetch("/played").then(r => r.ok ? r.text() : Promise.reject()).then(t => { const d = new DOMParser().parseFromString(t, "text/html"), box = $("#played"); if (!box) return;
+      if (!$("#playedLook")) document.head.appendChild(d.getElementById("playedLook")); box.innerHTML = d.getElementById("names").innerHTML; }).catch(() => { const box = $("#played"); if (box) box.innerHTML = `<p class="empty">The names aren't loading just now.</p>`; });
+    return { where: "names from the room", html: `<section class="page">${HALVES("played")}<div class="played" id="played"></div></section>` };
   },
   person(arg) { // their thread through Shai: every night, set, mix and record, in time order, then everything of theirs to play
     const name = [...PEOPLE.keys()].find(n => slug(n) === arg); if (!name) return views.people();
@@ -222,6 +232,7 @@ ${heard.length ? `<div class="pp-heard"><span class="cap">their music in other s
 <div class="end">
 <button class="listen" data-room aria-label="Listen in to the room"><i>${PLAYICON()}</i>(listen in)</button>
 <div class="small"><a href="#sets">look for something</a> \u00b7 <a href="#on">what's on at Shai</a> \u00b7 <a href="#members">become a member</a></div>
+<div class="small mute">Peckham's weather comes from <a href="https://api.met.no/" target="_blank" rel="noopener">MET Norway</a></div>
 </div>
 </section>` };
   },
@@ -258,7 +269,7 @@ function go(stay) {
   route = views[name] ? name : "room";
   $("#view").innerHTML = v.html;
   $("#where").textContent = v.where;
-  document.querySelectorAll(".nav a:not(.home-mark)").forEach(a => a.toggleAttribute("aria-current", a.getAttribute("href") === "#" + (route === "nights" ? "on" : route === "set" || route === "in" ? "sets" : route === "shelf" ? "shelf" : route === "person" ? "people" : route)));
+  document.querySelectorAll(".nav a:not(.home-mark)").forEach(a => a.toggleAttribute("aria-current", a.getAttribute("href") === "#" + (route === "nights" ? "on" : route === "set" || route === "in" ? "sets" : route === "shelf" ? "shelf" : route === "person" || route === "played" ? "people" : route)));
   document.querySelectorAll(".nav a[aria-current]").forEach(a => a.setAttribute("aria-current", "page"));
   clearTimeout(cardTimer); card.classList.remove("on");
   $("#back").hidden = route === "room";

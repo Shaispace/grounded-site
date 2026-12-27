@@ -393,11 +393,11 @@ const songOffer = first => openPop(ME.member ? "for listener members" : "for mem
   : "Members see the name of every song as it plays, every tracklist, and the members' room: every session and guest mix, all day and night."}</p>`, true);
 async function askSong() {
   const used = "You've had today's song name. There's another tomorrow. ";
-  if (FREE && FREE.day === today()) return songOffer(used);
+  if (FREE && FREE.day === today()) return GIFT.offer(() => songOffer(used));
   const r = roomAt(Date.now()), t = tracksFor(r.set); if (!t) return songOffer("");
   try {
     const x = await getJSON("/.netlify/functions/tracklists?free&set=" + encodeURIComponent(t.n) + "&who=" + encodeURIComponent(t.who || "") + "&at=" + Math.floor(r.off));
-    if (x.used) return songOffer(used);
+    if (x.used) return GIFT.offer(() => songOffer(used));
     if (!x.song) return openPop("what's this song", "<p>We don't have a name for this moment. Ask again when the next song starts.</p>", false);
     FREE = { ...x.song, id: r.set.id, day: today() }; try { localStorage.setItem("grounded-free", JSON.stringify(FREE)); } catch (_) {}
     const el = $("#rTrack"); if (el) el.innerHTML = roomTrackHTML(r);

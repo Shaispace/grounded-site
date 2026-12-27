@@ -37,7 +37,7 @@ export default async (req) => {
   try {
     if (q.has("me")) {
       const m = memberFrom(req);
-      return Response.json(m ? { member: true, name: m.name, tracklists: m.cents >= TRACKLIST_CENTS || m.creator } : { member: false },
+      return Response.json(m ? { member: true, name: m.name, tracklists: m.cents >= TRACKLIST_CENTS || m.creator, ...(m.gift ? { gift: true, until: m.exp } : {}), ...(m.creator ? { creator: true } : {}) } : { member: false },
         { headers: { "cache-control": "no-store" } });
     }
     if (q.has("logout")) return new Response(null, { status: 204, headers: { "set-cookie": clearCookie() } });
