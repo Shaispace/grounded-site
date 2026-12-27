@@ -430,6 +430,15 @@ html .find.big .typing input{display:block;width:100%;padding-left:6px;box-sizin
 
 /* a session or mix with the page to itself (mixroom.js): the same page as home; its tracklist opens over it */
 .bar-full{display:grid;place-items:center;flex:none;width:44px;height:44px;margin:0 -10px;color:var(--paper)}.bar-full svg{width:20px;height:20px}
+.bar-full.back{order:-1;width:48px;height:48px;margin:0 -10px 0 -14px}
+@media (max-width:760px){.bar:has(.bar-full.back:not([hidden])) #barState{display:none}.bar:has(.bar-full.back:not([hidden])) .now{flex:1;max-width:none}} /* the arrow takes the place of "listening" */
+/* the way back to what you chose, beside the small player or the film's circle */
+.backto{position:fixed;right:24px;bottom:76px;z-index:19;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--paper);color:var(--ink);box-shadow:0 6px 20px rgba(20,18,16,.13)}
+.backto[hidden]{display:none}
+.backto.by-film{right:114px;bottom:96px}
+.mixdock .backto{position:absolute;right:calc(100% + 8px);bottom:auto;top:50%;transform:translateY(-50%)}.mixdock .backto.after{right:auto;left:calc(100% + 8px)}
+.mixdock.dragging .backto{visibility:hidden}
+html.on-about .backto{--ink:#141210;--paper:#F0ECE3}
 .mfull{display:none;color:#4A443C;width:44px;height:44px;margin:-12px -14px -12px 0;place-items:center}.mfull svg{width:19px;height:19px}
 .mix.on .mfull,.mix.c:hover .mfull,.mfull:focus-visible{display:grid}
 @media (hover:none){.mix.c:not(.on) .mfull{display:none}}

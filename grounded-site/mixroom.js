@@ -60,6 +60,21 @@ function paintSong() {
   if (!dd) { facts.insertAdjacentHTML("afterbegin", '<dt class="cap">now playing</dt><dd id="spTrack"></dd>'); dd = $("#spTrack"); }
   if (dd.textContent !== song) dd.textContent = song;
 }
+/* away from what you chose, a small arrow takes you back to its full page: beside the small player on a computer, at the start of the playbar on a phone, where nothing floats over the page */
+const BACKICON = `<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M8 4.2C6.2 5.7 4.6 7.2 3 9C4.7 10.4 6.4 12 7.9 13.8M3.3 9C7.5 8.8 11.4 8.6 14 9.4C16.8 10.3 17.5 12.8 16.6 15.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+function paintBack(o, full) {
+  const a = $("#backTo"), set = o && SETS.find(x => setKey(x) === o.key), say = "Back to the " + (set || !o ? "session" : "mix");
+  const show = !!o && !full.hidden && !(set && location.hash === setHref(SETS.indexOf(set))), bar = show && phone.matches; // its own page is the session already
+  if (full.classList.contains("back") !== bar) { full.classList.toggle("back", bar); full.innerHTML = bar ? BACKICON : FULLICON; }
+  const word = bar ? say : "Open full screen"; if (full.title !== word) { full.title = word; full.setAttribute("aria-label", word); }
+  a.hidden = !show || bar; if (a.hidden) return;
+  if (a.title !== say) { a.title = say; a.setAttribute("aria-label", say); }
+  if (a.getAttribute("href") !== "#in-" + o.key) a.setAttribute("href", "#in-" + o.key);
+  const dock = $("#mixdock"), home = MIXNOW && route !== "in" ? dock : document.body; // on another full-screen page the small player is put away, so the arrow stands alone in the corner
+  if (a.parentNode !== home) home.appendChild(a);
+  a.classList.toggle("by-film", !MIXNOW && screen.classList.contains("away"));
+  if (home === dock) a.classList.toggle("after", dock.getBoundingClientRect().left < 60); // dragged to the left edge, the arrow goes on its other side
+}
 function paintIn() { // once a second, and straight after a press
   const is = MIXNOW ? MIXNOW.mix.id + MIXNOW.paused : playing && current ? current.set.id + (player && player.getPlayerState ? player.getPlayerState() === 1 : "") : "";
   if (is !== rowsWere) { rowsWere = is; markMix(); } // the row that's playing says so, and shows its arrows, films included
@@ -67,6 +82,7 @@ function paintIn() { // once a second, and straight after a press
   const to = o ? "#in-" + o.key : (MIXNOW && MIXNOW.room) || (current && current.mroom) ? "#members" : "#room";
   if (full.getAttribute("href") !== to) full.setAttribute("href", to);
   full.hidden = !show || (MIXNOW && MIXNOW.mix.tryAt !== undefined) || (location.hash || "#room") === to;
+  paintBack(o, full);
   paintSong();
   if (route !== "in" || !IN) return;
   if (inOwn && o && o.crate && o.key !== inKey(IN)) { inOwn = false; history.replaceState(null, "", "#in-" + o.key); go(); return; } // a crate moved on to the next one, and the page goes with it
@@ -89,6 +105,7 @@ function markSong() { // in the opened tracklist, the song that's on now; it onl
 }
 new MutationObserver(markSong).observe($("#popBody"), { childList: true });
 $("#barBtn").insertAdjacentHTML("beforebegin", `<a class="bar-full" id="barFull" href="#room" aria-label="Open full screen" title="open full screen" hidden>${FULLICON}</a>`);
+document.body.insertAdjacentHTML("beforeend", `<a class="backto" id="backTo" href="#sets" hidden>${BACKICON}</a>`);
 document.addEventListener("click", e => {
   const full = e.target.closest("[data-full]");
   if (full) { e.preventDefault(); const m = itemById(full.dataset.full); if (!m) return; if (!inOn(m)) inPlay(m, undefined, full.dataset.crate); location.hash = inHref(m); return; }
