@@ -482,3 +482,8 @@ body:has(.mix-room) .keepstrip,body:has(.screen.away:not(.hide)) .keepstrip,body
 .gift input[type=number]{width:3em;text-align:center}.gift input[name=by]{width:12em}
 .gift .gift-note{margin-top:20px}.gift-note span{display:block;font-size:17px}
 #rain a{color:var(--ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;padding:12px 4px;margin:-12px -4px}
+/* computers: "on air" is a size up from the other small headings, so a newcomer sees that this is a broadcast */
+@media (min-width:821px){
+  html .room:not(.plain) .left .lab:first-child>.cap{font-size:18px}
+  html .room:not(.plain) .left .lab:first-child>.cap .dot{width:11px;height:11px;margin-right:9px;vertical-align:0}
+}
