@@ -183,12 +183,12 @@ ${player}
     const when = s => { if (s.date) return +new Date(s.date); const m = String(s.age || "").match(/(\d+|an?)\s+(min|hour|day|week|mo|yr|year)/i); if (!m) return now; const n = /^\d/.test(m[1]) ? +m[1] : 1; return now - n * { min: 6e4, hour: 36e5, day: 864e5, week: 6048e5, mo: 2592e6, yr: 31536e6, year: 31536e6 }[m[2].toLowerCase()]; };
     const rows = [
       ...t.events.map(e => ({ at: +new Date(e.start), mark: +new Date(e.start) > now ? "soon" : "night", cap: +new Date(e.start) > now ? "coming up" : "at shai", text: esc(e.title), href: +new Date(e.start) > now ? e.url : "" })),
-      ...t.sets.map(s => ({ at: when(s), mark: "play", cap: "grounded (" + esc(s.n) + ")", text: esc(s.sounds.toLowerCase()), play: `data-play="${SETS.indexOf(s)}"`, href: "#set-" + SETS.indexOf(s) })),
-      ...mixes.map(m => ({ at: +new Date(m.date), mark: m.here ? "play" : "night", cap: esc(m.kind), text: esc(m.title), mix: m.id })),
+      ...t.sets.map(s => ({ at: when(s), mark: "play", cap: "grounded (" + esc(s.n) + ")", text: esc(s.sounds.toLowerCase()), href: "#set-" + SETS.indexOf(s), full: s.id, say: name + ", Grounded " + s.n })),
+      ...mixes.map(m => ({ at: +new Date(m.date), mark: m.here ? "play" : "night", cap: esc(m.kind), text: esc(m.title), mix: m.id, full: m.here ? m.id : "", say: m.title })),
       ...t.picks.map(r => ({ at: r.at ? +new Date(r.at) : now - 1, mark: "shelf", cap: "on the shelf", text: esc(r.artist) + ", " + esc(r.title), href: "#shelf-" + esc(r.id) }))
     ].sort((a, b) => a.at - b.at);
     const day = at => new Date(at).toLocaleDateString("en-GB", { month: "short", year: "numeric" }).toLowerCase();
-    const row = r => `<li class="th-row th-${r.mark}"><span class="th-when">${r.mark === "soon" ? "next" : day(r.at)}</span><i class="th-dot" aria-hidden="true"></i><span class="th-what"><span class="cap">${r.cap}</span>${r.mix ? `<button class="th-text" data-mix="${esc(r.mix)}">${r.text}</button>` : r.href ? `<a class="th-text" href="${esc(r.href)}">${r.text}</a>` : `<span class="th-text">${r.text}</span>`}</span></li>`;
+    const row = r => `<li class="th-row th-${r.mark}"><span class="th-when">${r.mark === "soon" ? "next" : day(r.at)}</span><i class="th-dot" aria-hidden="true"></i><span class="th-what"><span class="cap">${r.cap}</span><span class="th-line">${r.mix ? `<button class="th-text" data-mix="${esc(r.mix)}">${r.text}</button>` : r.href ? `<a class="th-text" href="${esc(r.href)}">${r.text}</a>` : `<span class="th-text">${r.text}</span>`}${r.full ? `<button class="th-full" data-full="${esc(r.full)}" aria-label="Open ${esc(r.say)} full screen" title="open full screen">${FULLICON}</button>` : ""}</span></span></li>`;
     const heard = heardIn(name, t);
     return { where: "people", html: `<section class="page person">
 <div class="pp-top">

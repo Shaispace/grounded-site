@@ -434,6 +434,9 @@ html .find.big .typing input{display:block;width:100%;padding-left:6px;box-sizin
 .mix.on .mfull,.mix.c:hover .mfull,.mfull:focus-visible{display:grid}
 @media (hover:none){.mix.c:not(.on) .mfull{display:none}}
 .mix.c .mlen{align-items:center}
+/* the same arrows on a person's timeline, always there, beside anything that plays */
+.th-line{display:flex;align-items:center;gap:4px}.th-line .th-text{min-width:0}
+.th-full{display:grid;place-items:center;flex:none;width:44px;height:44px;margin:-9px 0;padding:0;border:0;background:none;color:#4A443C;cursor:pointer}.th-full svg{width:19px;height:19px}
 body:has(.mix-room) .here.in-bar{display:none}
 .mix-room .ring{color:inherit}.mix-room .rug{cursor:default}
 .ring .bigpause svg{position:static;display:block;width:40px;height:46px;color:#4A443C}
