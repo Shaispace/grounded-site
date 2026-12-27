@@ -26,7 +26,7 @@ document.addEventListener("click", e => {
   const ask = ICONASK; ICONASK = null; ask.prompt();
 });
 if (!FROMICON) {
-  $("#navMore").insertAdjacentHTML("beforeend", `<button class="keepmenu" data-icon="how"><img src="img/icon-192.png" width="28" height="28" alt="">on your ${KEEPON}</button>`);
+  $("#navMore").insertAdjacentHTML("beforeend", `<button class="keepmenu" data-icon="how"><svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M12.1 2.6C17.5 2.5 21.6 6.8 21.5 12.1C21.4 17.5 17.2 21.6 11.9 21.5C6.6 21.4 2.5 17.2 2.6 11.9C2.7 6.6 6.9 2.7 12.1 2.6ZM11.7 3.8C7.3 3.9 3.8 7.4 3.7 11.9C3.7 16.5 7.3 20.2 11.8 20.2C15.9 20.2 18.9 16.7 19 12.2C19.1 7.6 16.1 3.7 11.7 3.8Z"/></svg>on your ${KEEPON}</button>`);
   try { // a day is remembered on the first visit; on a later day the strip shows, and then never again
     const k = "grounded-icon", v = localStorage.getItem(k);
     if (!v) localStorage.setItem(k, today());
