@@ -13,7 +13,7 @@ const GIFT = (() => {
     if (ME.member || passed()) return instead();
     let n = null; try { n = await Promise.race([getJSON("/.netlify/functions/gift"), new Promise(r => setTimeout(r, 2500))]); } catch (_) {}
     if (!n || !n.left || n.had) return instead();
-    openPop("already paid for", `<div class="gift-pic">${CUP}</div><p class="gift-say">There's a month here, already paid for.</p><p class="mute">${more ? "With this you'd have every tracklist, every session and everything else in the members' room." : "That was today's free song. With this you'd have the name of every one, and everything in the members' room."} It ends by itself.</p><p><button class="btn" data-gift="take">come in</button></p><p><button class="btn quiet" data-gift="pass">pass it on to someone else</button></p><p class="mute" id="giftSay" aria-live="polite"></p>`, false);
+    openPop("someone left you a month", `<div class="gift-pic">${CUP}</div><p class="gift-say">Someone left you a free month.</p><p class="gift-from">It's been paid forward, for whoever came next. That's you.</p><p class="mute">${more ? "With this you'd have every tracklist, every session and everything else in the members' room." : "That was today's free song. With this you'd have the name of every one, and everything in the members' room."} It ends by itself.</p><p><button class="btn" data-gift="take">come in</button></p><p><button class="btn quiet" data-gift="pass">pass it on to someone else</button></p><p class="mute" id="giftSay" aria-live="polite"></p>`, false);
     $("#pop").classList.add("gifted"); $("#pop [data-gift=take]").focus({ focusVisible: false });
   }
   const fresh = () => NEW && ME.gift;

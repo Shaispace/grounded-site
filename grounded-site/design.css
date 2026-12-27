@@ -485,7 +485,7 @@ body:has(.mix-room) .keepstrip,body:has(.screen.away:not(.hide)) .keepstrip,body
 .halves{display:flex;gap:26px;font-size:24px;margin:0 0 14px}.halves a{color:var(--mute);min-height:44px;display:inline-flex;align-items:center;font-style:normal}.halves a[aria-current]{color:var(--ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:6px}
 /* a month already paid for */
 .gift-pic svg{display:block;height:88px;margin:0 auto 14px;max-width:100%}.gift-say{font-size:27px;line-height:1.15;text-wrap:balance}
-.pop.gifted .box{text-align:center;font-style:normal}.pop.gifted .links,.pop.gifted #popTitle{display:none}.pop.gifted p{font-style:normal;margin:0 0 10px}
+.pop.gifted .box{text-align:center;font-style:normal}.pop.gifted .links,.pop.gifted #popTitle{display:none}.pop.gifted p{font-style:normal;margin:0 0 10px}.pop.gifted .box .gift-say{font-size:32px;line-height:1.15;margin-bottom:8px}.pop.gifted .box .gift-from{text-wrap:balance;margin-bottom:18px}
 .gift:empty{display:none}.gift{margin-top:44px;font-style:normal}.gift p{margin:0 0 12px}
 .gift form{display:flex;flex-direction:column;align-items:center;gap:8px;margin:18px 0 6px}
 .gift input{font:inherit;font-style:normal;color:var(--ink);background:none;border:0;border-bottom:1px solid var(--mute);border-radius:0;padding:4px 0;min-height:44px;width:min(320px,100%)}
