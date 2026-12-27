@@ -160,7 +160,7 @@ function best(all, file) {
 
 // ---- Mixcloud connection ----
 const page = (title, body) => new Response(`<!doctype html><meta charset="utf-8"><title>${title}</title>
-<body style="background:#f0ece3;color:#141210;font:italic 22px/1.4 'EB Garamond',Georgia,serif;padding:12vh 10vw">
+<body style="background:#f0ece3;color:#353231;font:italic 22px/1.4 'EB Garamond',Georgia,serif;padding:12vh 10vw">
 <p style="font:700 14px Arial,sans-serif;text-transform:uppercase">grounded · mixcloud</p><p>${body}</p>`, { headers: { "content-type": "text/html; charset=utf-8" } });
 
 export default async (req) => {

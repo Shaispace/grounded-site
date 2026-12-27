@@ -13,8 +13,12 @@
 <meta name="apple-mobile-web-app-title" content="Grounded"><meta name="theme-color" content="#F0ECE3">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=Archivo:wdth,wght@87,500;87,600;87,700&display=swap" rel="stylesheet">
+<script>try{if(localStorage.getItem("grounded-dark")==="1")document.documentElement.classList.add("dark")}catch(_){}</script>
 <style>
-:root{color-scheme:light;--paper:#F0ECE3;--ink:#141210;--mute:#5F5A52;--soft:#E6E0D5;--accent:#D9581F}
+:root{color-scheme:light;--paper:#F0ECE3;--ink:#353231;--mute:#5F5A52;--soft:#E6E0D5;--accent:#D9581F}
+html.dark{color-scheme:dark;--paper:var(--night,#353231)!important;--ink:#E8E1D5!important;--mute:#B5ACA0!important;--soft:#484442!important;background:var(--paper) url(img/grain.png) 0 0/256px}
+html.dark body{background:none}
+@media (min-resolution:1.5dppx){html.dark{background-size:128px}}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-right:9px;vertical-align:.12em;flex:none}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--paper);color:var(--ink)}
@@ -159,7 +163,7 @@ main{min-height:calc(100vh - 64px - 104px - 92px)}
 <div class="bar" role="region" aria-label="The room, always on">
 <span class="cap" id="barState">in the room</span>
 <span class="now" id="barNow"></span>
-<span class="wave" aria-hidden="true"><svg width="2400" height="14"><path id="w1" fill="none" stroke="rgba(240,236,227,.35)" stroke-width="1"/></svg><span class="done" id="done"><svg width="2400" height="14"><path id="w2" fill="none" stroke="#F0ECE3" stroke-width="1.2"/></svg></span></span>
+<span class="wave" aria-hidden="true"><svg width="2400" height="14"><path id="w1" fill="none" stroke="var(--paper)" stroke-opacity=".35" stroke-width="1"/></svg><span class="done" id="done"><svg width="2400" height="14"><path id="w2" fill="none" stroke="var(--paper)" stroke-width="1.2"/></svg></span></span>
 <span class="next" id="barNext"></span>
 <button class="cap" id="barBtn" aria-label="Listen in">listen</button>
 </div>

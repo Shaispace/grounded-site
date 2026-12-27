@@ -25,7 +25,7 @@ async function ourCampaign(store) { // our campaign's id and its creator's id, r
 }
 
 const closing = (ok, origin, joined = false) => new Response(`<!doctype html><meta charset="utf-8"><title>Grounded</title>
-<body style="background:#F0ECE3;color:#141210;font:italic 22px/1.4 'EB Garamond',Georgia,serif;padding:14vh 10vw">
+<body style="background:#F0ECE3;color:#353231;font:italic 22px/1.4 'EB Garamond',Georgia,serif;padding:14vh 10vw">
 <p style="font:700 14px Arial,sans-serif;text-transform:uppercase">grounded</p>
 <p>${ok ? "You're in. This window will close by itself." : "That didn't work. Close this window and try again."}</p>
 <p><a href="/" style="color:inherit">(back to the room)</a></p>
@@ -66,7 +66,7 @@ export default async (req) => {
       const active = creator || (mine && mine.attributes.patron_status === "active_patron");
       const name = (me.data && me.data.attributes && (me.data.attributes.first_name || me.data.attributes.full_name)) || "";
       if (!active) return new Response(`<!doctype html><meta charset="utf-8"><title>Grounded</title>
-<body style="background:#F0ECE3;color:#141210;font:italic 22px/1.4 'EB Garamond',Georgia,serif;padding:14vh 10vw">
+<body style="background:#F0ECE3;color:#353231;font:italic 22px/1.4 'EB Garamond',Georgia,serif;padding:14vh 10vw">
 <p style="font:700 14px Arial,sans-serif;text-transform:uppercase">grounded</p>
 <p>${name ? "Thanks, " + name.replace(/[<>&"]/g, "") + "." : "Thanks."} We couldn't find a membership on this Patreon account yet.${sent.startsWith("join-") ? " If you've just joined, give it a minute and sign in." : ""}</p>
 <p><a href="${sent.startsWith("join-") ? "?login" : "?join"}" style="color:inherit">${sent.startsWith("join-") ? "(sign in)" : "(become a member)"}</a></p>`, { headers: { "content-type": "text/html; charset=utf-8" } });

@@ -233,7 +233,7 @@ const mixcloudApi = () => mixApi || (mixApi = new Promise((ok, no) => { const s 
    never starts by itself on a phone. So on phones and tablets one Mixcloud player is made quietly when the page opens, a press wakes it
    straight away, and it's kept for everything after: each mix is loaded into it, and stopping only puts it out of sight */
 let BOX = null; // on phones: { w: the player once it's ready, ready: a promise of it, key: what's in it, woken: pressed at least once, going: what's in it has begun, cueing: on its way to starting }
-const mixSrc = (key, auto) => `https://player-widget.mixcloud.com/widget/iframe/?hide_cover=1&mini=1&light=1&hide_artwork=1${auto ? "&autoplay=1" : ""}&feed=${encodeURIComponent(key)}`;
+const mixSrc = (key, auto) => `https://player-widget.mixcloud.com/widget/iframe/?hide_cover=1&mini=1&light=${isDark() ? 0 : 1}&hide_artwork=1${auto ? "&autoplay=1" : ""}&feed=${encodeURIComponent(key)}`;
 function mixBox(key) {
   if (BOX) return BOX;
   const b = BOX = { w: null, key, woken: false, going: false, cueing: false };

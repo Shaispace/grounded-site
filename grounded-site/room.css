@@ -100,4 +100,4 @@ html.on-about,html.on-about body{transition:none}
 .about-page .listen i::after{content:"";position:absolute;top:-4px;left:50%;margin-left:-3.5px;width:7px;height:7px;border-radius:50%;background:var(--accent)}
 .about-page .small{font-size:19px;color:var(--mute);margin-top:28px}
 .about-page .small a{color:inherit}
-html.on-about .bar,html.on-about .mixdock,html.on-about .screen,html.on-about .pop,html.on-about .card{--ink:#141210;--paper:#F0ECE3;--mute:#7a7268;--soft:#E3DED4} /* the playbar and players keep their usual colours while the page dims */
+html.on-about .bar,html.on-about .mixdock,html.on-about .screen,html.on-about .pop,html.on-about .card{--ink:#353231;--paper:#F0ECE3;--mute:#7a7268;--soft:#E3DED4} /* the playbar and players keep their usual colours while the page dims */

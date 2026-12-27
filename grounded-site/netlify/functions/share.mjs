@@ -57,7 +57,7 @@ export default async (req) => {
 <meta property="og:image" content="${esc(pic)}"><meta property="og:url" content="${esc(url.href)}">
 <meta name="twitter:card" content="summary_large_image">
 <meta http-equiv="refresh" content="0;url=${esc(to)}">
-<style>body{background:#F0ECE3;color:#141210;font:italic 20px Georgia,serif;display:grid;place-items:center;height:100vh;margin:0}a{color:inherit}</style>
+<style>body{background:#F0ECE3;color:#353231;font:italic 20px Georgia,serif;display:grid;place-items:center;height:100vh;margin:0}a{color:inherit}</style>
 </head><body><a href="${esc(to)}">${esc(title)}</a><script>location.replace(${JSON.stringify(to).replace(/</g, "\\u003c")})</script></body></html>`;
   return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": kind === "c" ? "no-store" : "public, max-age=300, s-maxage=3600" } });
 };

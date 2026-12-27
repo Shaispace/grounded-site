@@ -30,7 +30,7 @@ const filmUp = () => { if (!WELCOME || !player || !player.setVolume) return; let
 let THEATRE = false;
 const wide = matchMedia("(min-width: 900px)");
 screen.insertAdjacentHTML("beforeend", '<button class="wayback" id="wayback" aria-label="Back to the film" title="back to the film"></button>');
-document.body.insertAdjacentHTML("beforeend", `<div class="veil" id="veil" hidden><div class="veil-top"><svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true"><circle cx="20" cy="20" r="18.5" fill="none" stroke="#141210" stroke-width="1"/><circle cx="20" cy="1.5" r="2.6" fill="#D9581F"/></svg><span class="lab"><span class="cap">listening with</span><span class="v" id="veilName"></span></span><button id="veilClose">(smaller)</button></div></div>`);
+document.body.insertAdjacentHTML("beforeend", `<div class="veil" id="veil" hidden><div class="veil-top"><svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true"><circle cx="20" cy="20" r="18.5" fill="none" stroke="var(--ink)" stroke-width="1"/><circle cx="20" cy="1.5" r="2.6" fill="#D9581F"/></svg><span class="lab"><span class="cap">listening with</span><span class="v" id="veilName"></span></span><button id="veilClose">(smaller)</button></div></div>`);
 function place() {
   const veil = $("#veil"); document.documentElement.classList.remove("film-here");
   if (!playing) { screen.classList.add("hide"); veil.hidden = true; return; }
@@ -114,7 +114,7 @@ let HEARD = [], heardAt = -9, pageHid = 0, pressed = 0;
 /* being tried on Reuben's phone first: ?film=on turns it on for that phone, ?film=off turns it off */
 let FILMTRY = /[?&]film=on\b/.test(location.search);
 try { if (FILMTRY) localStorage.setItem("grounded-film", "1"); else if (/[?&]film=off\b/.test(location.search)) localStorage.removeItem("grounded-film"); else FILMTRY = localStorage.getItem("grounded-film") === "1"; } catch (_) {}
-const filmSay = t => { if (!FILMTRY) return; let el = $("#filmSay"); if (!el) { el = document.createElement("div"); el.id = "filmSay"; el.setAttribute("style", "position:fixed;left:8px;top:8px;z-index:99;background:#141210;color:#f0ece3;font:12px/1.4 Arial,sans-serif;padding:3px 8px;pointer-events:none"); document.body.appendChild(el); } if (el.textContent !== t) el.textContent = t; };
+const filmSay = t => { if (!FILMTRY) return; let el = $("#filmSay"); if (!el) { el = document.createElement("div"); el.id = "filmSay"; el.setAttribute("style", "position:fixed;left:8px;top:8px;z-index:99;background:#353231;color:#f0ece3;font:12px/1.4 Arial,sans-serif;padding:3px 8px;pointer-events:none"); document.body.appendChild(el); } if (el.textContent !== t) el.textContent = t; };
 function heard(pos) { // Mixcloud only says whole seconds, rounded: the moment it changes to 100, the sound is really at 99.5. It hears of that up to a quarter of a second late, so the most forward of the last few is the closest
   const step = pos === heardAt + 1; heardAt = pos; if (!step) { HEARD = []; return; } // a jump, not a tick
   const g = pos - .5 - Date.now() / 1000; if (HEARD.length && g < Math.max(...HEARD) - .4) HEARD = []; // the sound stopped to load

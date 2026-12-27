@@ -49,8 +49,8 @@ const page = (url, body, count) => `<!doctype html><html lang="en"><head><meta c
 <link href="https://fonts.googleapis.com/css2?family=EB+Garamond&family=Archivo:wdth,wght@87,500;87,700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light}*{box-sizing:border-box}
-body{margin:0;background:#F0ECE3;color:#141210;font:20px/1.35 "EB Garamond",Georgia,serif}
-a{color:inherit;text-decoration:none}a:hover,a:focus-visible{text-decoration:underline;text-underline-offset:3px}:focus-visible{outline:1.5px solid #141210;outline-offset:3px}
+body{margin:0;background:#F0ECE3;color:#353231;font:20px/1.35 "EB Garamond",Georgia,serif}
+a{color:inherit;text-decoration:none}a:hover,a:focus-visible{text-decoration:underline;text-underline-offset:3px}:focus-visible{outline:1.5px solid #353231;outline-offset:3px}
 .wrap{max-width:1240px;margin:0 auto;padding:40px clamp(20px,5vw,72px) 80px}
 .home{display:inline-flex;align-items:center;min-height:44px;font:700 15px/1.2 Archivo,Arial,sans-serif;font-stretch:87%;letter-spacing:-.02em;text-transform:uppercase}
 </style>

@@ -4,23 +4,23 @@
 (() => {
   const css = `
 .jz-veil{position:fixed;inset:0;z-index:60;background:rgba(20,18,16,.28);display:grid;place-items:center;padding:16px;animation:jz-in .35s ease}
-.jz-box{background:var(--paper,#F0ECE3);color:var(--ink,#141210);width:min(560px,100%);max-height:calc(100vh - 32px);overflow:auto;border-radius:14px;box-shadow:0 18px 60px rgba(20,18,16,.25);padding:18px 18px 16px}
+.jz-box{background:var(--paper,#F0ECE3);color:var(--ink,#353231);width:min(560px,100%);max-height:calc(100vh - 32px);overflow:auto;border-radius:14px;box-shadow:0 18px 60px rgba(20,18,16,.25);padding:18px 18px 16px}
 .jz-top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:12px}
 .jz-top .cap{font-size:13px}
-.jz-x{font:inherit;font-style:normal;font-size:19px;background:none;border:0;padding:0;cursor:pointer;color:var(--ink,#141210)}
+.jz-x{font:inherit;font-style:normal;font-size:19px;background:none;border:0;padding:0;cursor:pointer;color:var(--ink,#353231)}
 .jz-sizes{display:flex;gap:16px;font-style:normal;font-size:17px;margin-bottom:12px}
 .jz-sizes button{font:inherit;color:var(--mute,#7a7268);background:none;border:0;padding:0;cursor:pointer}
-.jz-sizes button[aria-pressed=true]{color:var(--ink,#141210)}
+.jz-sizes button[aria-pressed=true]{color:var(--ink,#353231)}
 .jz-sizes button[aria-pressed=true]{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px}
 .jz-grid{display:grid;gap:3px;aspect-ratio:1;width:100%;transition:gap .9s ease}
 .jz-grid.done{gap:0}
 .jz-t{appearance:none;border:0;padding:0;margin:0;border-radius:2px;background-repeat:no-repeat;cursor:pointer;position:relative;outline:none;transition:border-radius .9s ease,transform .15s ease}
 .jz-grid.done .jz-t{border-radius:0;cursor:default}
-.jz-t:focus-visible{box-shadow:0 0 0 2px var(--paper,#F0ECE3),0 0 0 4px var(--ink,#141210);z-index:2}
-.jz-t[aria-pressed=true]{box-shadow:0 0 0 2px var(--paper,#F0ECE3),0 0 0 4px var(--ink,#141210);transform:scale(.94);z-index:3}
+.jz-t:focus-visible{box-shadow:0 0 0 2px var(--paper,#F0ECE3),0 0 0 4px var(--ink,#353231);z-index:2}
+.jz-t[aria-pressed=true]{box-shadow:0 0 0 2px var(--paper,#F0ECE3),0 0 0 4px var(--ink,#353231);transform:scale(.94);z-index:3}
 .jz-say{margin:12px 0 0;font-style:normal;font-size:17px;color:var(--mute,#7a7268);min-height:1.4em}
 .jz-done{margin:6px 0 0;font-size:18px}
-.jz-done a{color:var(--ink,#141210)}
+.jz-done a{color:var(--ink,#353231)}
 .jz-wait{aspect-ratio:1;display:grid;place-items:center;font-style:normal;color:var(--mute,#7a7268)}
 @keyframes jz-in{from{opacity:0}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){.jz-veil{animation:none}.jz-grid,.jz-t{transition:none}}`;

@@ -54,6 +54,7 @@ function paintLight() {
   if (route === "members") L.paper = mixHex(L.paper, "#C99A94", .3); // the members' room: the same light, warmed with dusty rose
   root.setProperty("--paper", L.paper);
   root.setProperty("--soft", mixHex(L.paper, "#5F5A52", .1));
+  root.setProperty("--night", route === "members" ? "#3A3433" : "#353231"); // with the lights down: ash, and a touch of the dusty rose in the members' room
   const rad = L.deg * Math.PI / 180, len = L.day ? 1 + 3 * (1 - L.height) : 0;
   root.setProperty("--sx", (-Math.cos(rad) * len).toFixed(2) + "px");
   root.setProperty("--sy", (len * .8).toFixed(2) + "px");
@@ -110,9 +111,9 @@ function paintInk() {
 function aboutDim() {
   const root = document.documentElement.style, max = document.documentElement.scrollHeight - innerHeight;
   const f = Math.min(1, Math.max(0, scrollY / Math.max(1, max))), d = Math.pow(f, 1.6); // stays light for a while, then dims towards the end
-  const paper = mixHex(lightNow().paper, "#181513", d);
-  root.setProperty("--paper", paper); root.setProperty("--soft", mixHex(paper, d > .5 ? "#EDE6DA" : "#5F5A52", .1));
-  root.setProperty("--ink", d > .5 ? "#EDE6DA" : "#141210"); root.setProperty("--mute", mixHex("#7A7268", "#968D82", d));
+  const paper = mixHex(lightNow().paper, "#353231", d);
+  root.setProperty("--paper", paper); root.setProperty("--soft", mixHex(paper, d > .59 ? "#EDE6DA" : "#5F5A52", .1));
+  root.setProperty("--ink", d > .59 ? "#EDE6DA" : "#353231"); root.setProperty("--mute", mixHex("#7A7268", "#B5ACA0", d));
 }
 addEventListener("scroll", () => { if (route === "about") aboutDim(); }, { passive: true });
 

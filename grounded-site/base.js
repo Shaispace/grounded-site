@@ -32,7 +32,19 @@ const PAUSEICON = `<svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="
 { const b = document.getElementById("back"); if (b) { b.setAttribute("aria-label", "back"); b.innerHTML = '<svg viewBox="0 0 30 16" width="30" height="16" aria-hidden="true"><path d="M28.6 8.5C22.4 7.4 16.2 8.9 10.3 8.2C7.3 7.9 4.6 8 1.7 8.1M8.3 1.8C6.6 4.3 4.4 6.4 1.6 8.1C4.1 9.4 6.4 11.4 8 14.1" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'; } }
 document.head.insertAdjacentHTML("beforeend", '<link rel="stylesheet" href="room.css"><link rel="stylesheet" href="members.css"><link rel="stylesheet" href="design.css">');
 { const nav = document.querySelector(".nav"), top = document.querySelector(".top"); if (nav && top) { const rule = top.querySelector(".rule"); if (rule) rule.replaceWith(nav); else top.after(nav); nav.classList.add("in-top"); } if (nav) nav.innerHTML = '<div class="nav-main"><a href="#room" class="home-mark" aria-label="Grounded, home"><i></i></a><a href="#room">listen</a><a href="#sets">sessions</a><a href="#people">people</a><a href="#members">members</a><button class="nav-open" aria-expanded="false" aria-controls="navMore">more</button></div>'
-  + '<div class="nav-more" id="navMore"><a href="#on">what\'s on</a><a href="#shelf">the shelf</a><a href="#kept">saved</a><a href="#about">about</a><a href="#circle">the circle</a></div>'; }
+  + '<div class="nav-more" id="navMore"><a href="#on">what\'s on</a><a href="#shelf">the shelf</a><a href="#kept">saved</a><a href="#about">about</a><a href="#circle">the circle</a><button class="lights" id="lights"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.3 2.4C17.6 2.4 21.7 6.7 21.6 12.1C21.5 17.5 17.3 21.7 11.9 21.6C6.6 21.5 2.4 17.2 2.4 11.9C2.5 6.7 6.8 2.5 12.3 2.4Z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12.3 2.4C17.6 2.4 21.7 6.7 21.6 12.1C21.5 17.5 17.3 21.7 11.9 21.6C12.3 15.2 11.8 8.8 12.3 2.4Z" fill="currentColor"/></svg></button></div>'; }
+/* the lights: cream and ink swapped over, if someone asks for it. Kept on their device; the head of index.html reads it before anything is drawn */
+const isDark = () => document.documentElement.classList.contains("dark");
+const sayLights = () => { const b = document.getElementById("lights"), t = isDark() ? "lights up" : "lights down"; if (b) { b.title = t; b.setAttribute("aria-label", t); } const m = document.querySelector("meta[name=theme-color]"); if (m) m.content = isDark() ? "#353231" : "#F0ECE3"; };
+let turning = 0;
+const turnLights = () => { const h = document.documentElement; h.classList.add("turning"); void h.offsetWidth; clearTimeout(turning); turning = setTimeout(() => h.classList.remove("turning"), 900); }; // the page's colour changes in under a second, instead of its usual slow minute
+document.addEventListener("click", e => {
+  if (!e.target.closest("#lights")) return;
+  turnLights(); document.documentElement.classList.toggle("dark");
+  try { localStorage.setItem("grounded-dark", isDark() ? "1" : "0"); } catch (_) {}
+  sayLights();
+});
+sayLights();
 const moreOpen = on => { document.documentElement.classList.toggle("more-open", on); const b = document.querySelector(".nav-open"); if (b) { b.setAttribute("aria-expanded", on); b.textContent = on ? "\u00d7" : "more"; b.setAttribute("aria-label", on ? "fewer pages" : "more pages"); } };
 document.addEventListener("click", e => { if (e.target.closest(".nav-open")) moreOpen(!document.documentElement.classList.contains("more-open")); });
 document.body.insertAdjacentHTML("beforeend", `<div class="pop" id="pop" hidden role="dialog" aria-modal="true" aria-labelledby="popTitle"><div class="box"><span class="cap" id="popTitle">for members</span><div id="popBody"></div><div class="links" style="font-size:21px"><button data-signin id="popSign">(sign in with patreon)</button><a id="popJoin" href="#members" data-offer>(become a member)</a><button id="popClose">(close)</button></div></div></div>`);
