@@ -141,9 +141,9 @@ document.addEventListener("click", e => {
   if ((b = at("[data-mix][data-crate]"))) { take(); if (MIXNOW && MIXNOW.mix.id === b.dataset.mix && mixWidget) { mixWidget.togglePlay(); return; }
     const m = crateItem(b.dataset.crate, b.dataset.mix); if (m && !m.key && m.url) { open(m.url, "_blank", "noopener"); return; } playFromCrate(b.dataset.crate, b.dataset.mix, false); return; }
   if ((b = at("[data-playcrate]"))) { take(); const ref = b.dataset.playcrate; if (!crateIds(ref).some(id => playFromCrate(ref, id, true))) { const s = crateIds(ref).map(itemById).find(m => m && m.set); if (s) open(yt(s.set.id), "_blank", "noopener"); } return; }
-  if ((b = at("[data-comein]"))) { take(); openPop("for members", `<p>Members can play every listening session and guest mix all the way through. It's one of the ways we keep the doors open.</p>`, true); return; }
+  if ((b = at("[data-comein]"))) { take(); GIFT.offer(() => openPop("for members", `<p>Members can play every listening session and guest mix all the way through. It's one of the ways we keep the doors open.</p>`, true), true); return; }
   if ((b = at("[data-keep]"))) { take(); const id = b.dataset.keep;
-    if (!ME.member) { openPop("for members", `<p>Saving sessions and making crates is for members, so they're there on every device you use.</p>`, true); return; }
+    if (!ME.member) { GIFT.offer(() => openPop("for members", `<p>Saving sessions and making crates is for members, so they're there on every device you use.</p>`, true), true); return; }
     change({ op: "keep", id, on: !SAVED.kept.includes(id) }); return; }
   if ((b = at("[data-into]"))) { take(); const c = crateById(b.dataset.into), id = b.dataset.item; if (c) { crateOpen = id; change({ op: c.ids.includes(id) ? "out" : "in", crate: c.id, id }); } return; }
   if ((b = at("[data-out]"))) { take(); const [crate, id] = b.dataset.out.split("|"); change({ op: "out", crate, id }); return; }

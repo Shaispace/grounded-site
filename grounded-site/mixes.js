@@ -32,7 +32,7 @@ async function showTracklist(i) { // members on the Listener tier see the tracks
       openPop("tracklist", `<p>${esc(s.artist)}, Grounded (${esc(s.n)})</p><ol class="tl">${r.tracks.map(x => `<li>${x.t != null ? `<button class="ts" data-play="${i}" data-at="${x.t}">${hms(x.t)}</button>` : `<span class="ts"></span>`}<span>${esc(x.a)}, <span class="song">${esc(x.s)}</span></span></li>`).join("")}</ol>`, false);
     } catch (_) { openPop("tracklist", `<p>The tracklist couldn't open just now. Try again in a moment.</p>`, false); }
   } else if (ME.member && t) openPop("for listener members", `<p>Thanks for being a member${ME.name ? ", " + esc(ME.name) : ""}. Full tracklists come with the Listener tier and up.</p>`, true);
-  else if (t) openPop("for members", `<p>The tracklist for this session${count} is for members. It's one of the ways we keep Shai going.</p>`, true);
+  else if (t) GIFT.offer(() => openPop("for members", `<p>The tracklist for this session${count} is for members. It's one of the ways we keep Shai going.</p>`, true), true);
   else openPop("tracklist", `<p>The tracklist for this session isn't up yet.</p>`, false);
 }
 function heardIn(name, t) { // sets where someone else played this person's music, from the tracklists
@@ -92,7 +92,7 @@ const mixItem = m => mixView === "pictures" ? wallTile(m) : mixRow(m);
 let mixLimit = 20; // twenty at a time, then "show more"
 const mixMoreHTML = n => n > mixLimit ? `<button class="btn" data-mixmore>show more</button><span class="m">${mixLimit} of ${n}</span>` : "";
 function showMixTracklist(m) { // members see every track, and pressing a time plays the mix from there
-  if (!m.tracks) { openPop("for members", `<p>The tracklist for ${esc(mixWho(m.title))}'s session${m.count ? ", all " + (m.count < 60 ? word(m.count) : m.count) + " tracks," : ""} is for members. Sign in with Patreon if you're one already.</p>`, true); return; }
+  if (!m.tracks) { GIFT.offer(() => openPop("for members", `<p>The tracklist for ${esc(mixWho(m.title))}'s session${m.count ? ", all " + (m.count < 60 ? word(m.count) : m.count) + " tracks," : ""} is for members. Sign in with Patreon if you're one already.</p>`, true), true); return; }
   openPop("tracklist", `<p>${esc(m.title)}</p><ol class="tl">${m.tracks.map(x => `<li>${x.t != null && m.key ? `<button class="ts" data-mixat="${x.t}" data-mixid="${esc(m.id)}">${hms(x.t)}</button>` : x.t != null ? `<span class="ts">${hms(x.t)}</span>` : `<span class="ts"></span>`}<span>${esc(x.a)}, <span class="song">${esc(x.s)}</span></span></li>`).join("")}</ol>`, false);
 }
 /* everything the members' room can play: the mixes that play here, and every Grounded set from YouTube */
@@ -359,7 +359,7 @@ function stopMix() {
   paintBar(); if (route === "members") go(true);
 }
 function listenMixRoom() {
-  if (!ME.member) { openPop("for members", `<p>The members' room plays every Grounded session and guest mix, back to back, all day. Sign in with Patreon if you're a member already.</p>`, true); return; }
+  if (!ME.member) { GIFT.offer(() => openPop("for members", `<p>The members' room plays every Grounded session and guest mix, back to back, all day. Sign in with Patreon if you're a member already.</p>`, true), true); return; }
   const r = mixRoomAt(Date.now());
   if (r) playRoomItem(r.mix, r.off);
 }

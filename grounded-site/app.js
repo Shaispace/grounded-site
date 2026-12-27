@@ -33,7 +33,7 @@ document.addEventListener("click", e => {
   const mx = e.target.closest("[data-mix]");
   if (mx) { e.preventDefault(); const m = mixById(mx.dataset.mix); if (!m) return;
     if (!m.here) { open(m.url, "_blank", "noopener"); return; }
-    if (!m.key) { openPop("for members", `<p>${esc(m.title)} is for members. Sign in with Patreon if you're one already.</p>`, true); return; }
+    if (!m.key) { GIFT.offer(() => openPop("for members", `<p>${esc(m.title)} is for members. Sign in with Patreon if you're one already.</p>`, true), true); return; }
     if (MIXNOW && MIXNOW.mix === m && mixWidget) { mixWidget.togglePlay(); return; }
     playMix(m, 0, false, mx.dataset.crate ? "crate:" + mx.dataset.crate : ""); return; }
   if (e.target.closest("[data-mixroom]")) { e.preventDefault(); listenMixRoom(); return; }

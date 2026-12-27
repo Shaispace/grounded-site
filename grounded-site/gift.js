@@ -1,4 +1,4 @@
-/* Grounded: a month already paid for. Months left for whoever needs one, offered once today's free song is used (netlify/functions/gift.mjs). */
+/* Grounded: a month already paid for. Months left for whoever needs one, offered when someone reaches for something members have (netlify/functions/gift.mjs). */
 const GIFT = (() => {
   const CUP = `<svg viewBox="6 0 48 70" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M9 32Q30 29 51 32Q51 58 40 66Q30 68 20 66Q9 58 9 32Z"/><path d="M10 38Q30 42 50 38Q50 56 39 65Q30 67 21 65Q10 56 10 38Z" fill="currentColor" opacity=".8" stroke="none"/><path d="M23 23Q19 17 24 12Q28 7 24 2M37 23Q33 17 38 12Q42 7 38 2" opacity=".55"/></svg>`;
   const day = t => new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "long" });
@@ -6,13 +6,14 @@ const GIFT = (() => {
   const post = async b => { const r = await fetch("/.netlify/functions/gift", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(b) }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || "try again"); return j; };
   const paint = (id, html) => { const x = document.getElementById(id); if (x) x.innerHTML = html; };
 
-  /* offered when someone reaches for another song after today's free one. "instead" is what they see if nothing is waiting */
+  /* offered when someone reaches for another song after today's free one, or for anything else members have (more).
+     "instead" is what they see if nothing is waiting, or if the answer takes too long */
   let NEW = false; const passed = () => { try { return localStorage.getItem("grounded-passed") === today(); } catch (_) { return false; } };
-  async function offer(instead) {
+  async function offer(instead, more) {
     if (ME.member || passed()) return instead();
-    let n = null; try { n = await getJSON("/.netlify/functions/gift"); } catch (_) {}
+    let n = null; try { n = await Promise.race([getJSON("/.netlify/functions/gift"), new Promise(r => setTimeout(r, 2500))]); } catch (_) {}
     if (!n || !n.left || n.had) return instead();
-    openPop("already paid for", `<div class="gift-pic">${CUP}</div><p class="gift-say">There's a month here, already paid for.</p><p class="mute">That was today's free song. With this you'd have the name of every one, and everything in the members' room. It ends by itself.</p><p><button class="btn" data-gift="take">come in</button></p><p><button class="btn quiet" data-gift="pass">pass it on to someone else</button></p><p class="mute" id="giftSay" aria-live="polite"></p>`, false);
+    openPop("already paid for", `<div class="gift-pic">${CUP}</div><p class="gift-say">There's a month here, already paid for.</p><p class="mute">${more ? "With this you'd have every tracklist, every session and everything else in the members' room." : "That was today's free song. With this you'd have the name of every one, and everything in the members' room."} It ends by itself.</p><p><button class="btn" data-gift="take">come in</button></p><p><button class="btn quiet" data-gift="pass">pass it on to someone else</button></p><p class="mute" id="giftSay" aria-live="polite"></p>`, false);
     $("#pop").classList.add("gifted"); $("#pop [data-gift=take]").focus({ focusVisible: false });
   }
   const fresh = () => NEW && ME.gift;

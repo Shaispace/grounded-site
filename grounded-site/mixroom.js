@@ -25,7 +25,7 @@ function inPlay(m, at, crate) { // play it, or pause it if it's already on. at: 
   if (m.set) { if (!start(m.set, from, false, crate || null, false)) open(yt(m.set.id, from), "_blank", "noopener"); }
   else if (m.key) playMix(m, from, false, crate ? "crate:" + crate : "");
   else if (!m.here) open(m.url, "_blank", "noopener");
-  else openPop("for members", `<p>${esc(m.title)} is for members. Sign in with Patreon if you're one already.</p>`, true);
+  else GIFT.offer(() => openPop("for members", `<p>${esc(m.title)} is for members. Sign in with Patreon if you're one already.</p>`, true), true);
 }
 /* its songs, for members: a mix brings its own, a session's are fetched once (nowTrack does that) */
 const inTracks = m => (m.set ? ME.member && ME.tracklists && SETTL.get(m.set.id) : m.tracks) || null;
