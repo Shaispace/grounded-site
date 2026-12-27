@@ -452,8 +452,10 @@ body:has(.mix-room) .here.in-bar{display:none}
 @media (min-width:761px){body:has(.mix-room) .mixdock.tucked{opacity:0;pointer-events:none}} /* the page has everything the pill does */
 @media (max-width:760px){.mix-room .in-seek{display:none}} /* the playbar's own line does this on a phone */
 @media (min-width:1080px){
-  .room.mix-room{grid-template-columns:300px minmax(0,1fr) 300px;min-height:min(640px,calc(100vh - 250px))}
+  .room.mix-room{grid-template-columns:300px minmax(0,1fr) 300px}
 }
+/* the rug hangs below the circle without taking up room, and home has words under it that make some. This page has none, so it keeps the space itself: otherwise the rug ends up behind the player with nothing left to scroll */
+@media (min-width:821px){.room.mix-room{padding-bottom:calc(62px + var(--rug)*.3 + 28px)}}
 @media (max-width:820px){.room.mix-room .left .lab:nth-child(2){grid-column:1/-1}}
 /* keep Grounded on your phone or computer: a strip above the player, once, and a line in the menu */
 .keepstrip{position:fixed;left:0;right:0;bottom:56px;z-index:19;background:#141210;color:#F0ECE3;display:flex;align-items:center;gap:16px;padding:14px 14px 12px 24px;font-style:normal;font-size:20px;line-height:1.2;animation:keepup .7s ease both}
@@ -484,6 +486,6 @@ body:has(.mix-room) .keepstrip,body:has(.screen.away:not(.hide)) .keepstrip,body
 #rain a{color:var(--ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;padding:12px 4px;margin:-12px -4px}
 /* computers: "on air" is a size up from the other small headings, so a newcomer sees that this is a broadcast */
 @media (min-width:821px){
-  html .room:not(.plain) .left .lab:first-child>.cap{font-size:18px}
-  html .room:not(.plain) .left .lab:first-child>.cap .dot{width:11px;height:11px;margin-right:9px;vertical-align:0}
+  html .room:not(.plain):not(.mix-room) .left .lab:first-child>.cap{font-size:18px}
+  html .room:not(.plain):not(.mix-room) .left .lab:first-child>.cap .dot{width:11px;height:11px;margin-right:9px;vertical-align:0}
 }
