@@ -123,7 +123,7 @@ ${genres.length ? `<dt class="cap">tags</dt><dd class="tags">${genres.map(g => `
 ${tl && tl.count ? `<dt class="cap">tracks</dt><dd>${tl.count < 60 ? word(tl.count) : tl.count}</dd>` : ""}
 <dt class="cap">${s.sound ? "recorded" : "filmed"}</dt><dd>Shai Space, Peckham</dd>
 </dl>
-<div class="sp-acts"><a href="${yt(s.id)}" target="_blank" rel="noopener" data-play="${i}">(start from the beginning)</a><button class="btn" id="joinLive" data-room data-i="${i}" hidden><i class="dot onair"></i><span></span></button>${resume ? `<a href="${yt(s.id, resume)}" data-play="${i}" data-at="${resume}">(carry on from ${hms(resume)})</a>` : ""}${saveButtons(s.id)}<button data-share="${i}">(share)</button>${tracklistHTML(s, i)}<button data-full="${s.id}">(full screen)</button></div>
+<div class="sp-acts"><a href="${yt(s.id)}" target="_blank" rel="noopener" data-play="${i}">(start from the beginning)</a><button class="btn" id="joinLive" data-room data-i="${i}" hidden><i class="dot onair"></i><span></span></button>${resume ? `<a href="${yt(s.id, resume)}" data-play="${i}" data-at="${resume}">(pick up where you left off)</a>` : ""}${saveButtons(s.id)}<button data-share="${i}">(share)</button>${tracklistHTML(s, i)}<button data-full="${s.id}">(full screen)</button></div>
 ${more.length ? `<div class="sp-more"><span class="cap">also from ${esc(s.artist)}</span>${more.map(x => `<a href="${setHref(SETS.indexOf(x))}" data-card="set:${SETS.indexOf(x)}">(${esc(x.n)}) ${esc(x.sounds.toLowerCase())}</a>`).join("")}</div>` : ""}
 ${(l => l.length ? `<div class="sp-like"><span class="cap">if you liked this</span><div class="wall">${l.map(o => wallTile(setItem(o.x), "also " + o.w.slice(0, 2).join(" and "))).join("")}</div></div>` : "")(likeThis(s))}
 </section>` };
@@ -260,7 +260,7 @@ function go(stay) {
   const lk = h.match(/^(sound|look)-(.+)$/); // a sound or a word to look for opens the sessions page with it already chosen
   if (lk) { let a = lk[2]; try { a = decodeURIComponent(a); } catch (_) {} mixKind = "all"; mixLimit = 20; mixSound = lk[1] === "sound" ? a : ""; mixQ = lk[1] === "look" ? a : ""; history.replaceState(null, "", "#sets"); go(stay); return; }
   const gk = h.replace(/^grounded-054-moses-day$/, "grounded-057").match(/^grounded-(.+)$/), gi = gk ? SETS.findIndex(s => setKey(s) === gk[1].toLowerCase()) : -1;
-  if (gk && T0 && gi >= 0) { MINE.pos[SETS[gi].id] = T0; saveMine(); } // someone shared this moment: "carry on from" starts there
+  if (gk && T0 && gi >= 0) { MINE.pos[SETS[gi].id] = T0; saveMine(); } // someone shared this moment: "pick up where you left off" starts there
   if (T0 && SETS.length) { T0 = 0; history.replaceState(null, "", location.pathname + location.hash); }
   const m = gk ? [h, "set", String(gi)] : h.match(/^(set|person|shelf|crate|in)-(.+)$/) || (/^sets-/.test(h) ? [h, "sets", null] : null);
   const name = m ? m[1] : h, arg = m ? m[2] : null;
