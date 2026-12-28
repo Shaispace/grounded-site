@@ -261,6 +261,7 @@ function go(stay) {
   if (!stay) { crateOpen = ""; openRow = ""; }
   const keep = /^shelf/.test(h) && route === "shelf" && $("#strip") ? $("#strip").scrollLeft : null;
   if (h === "notes") { location.replace("#room"); return; } // the notebook rests for now; its page comes back later
+  if (h === "circle") { location.replace("#room"); return; } // the circle page rests too (28 Dec 2026). To bring it back: remove this line, and put its link back in the menus in base.js and index.html
   const lk = h.match(/^(sound|look)-(.+)$/); // a sound or a word to look for opens the sessions page with it already chosen
   if (lk) { let a = lk[2]; try { a = decodeURIComponent(a); } catch (_) {} mixKind = "all"; mixLimit = 20; mixSound = lk[1] === "sound" ? a : ""; mixQ = lk[1] === "look" ? a : ""; history.replaceState(null, "", "#sets"); go(stay); return; }
   const gk = h.replace(/^grounded-054-moses-day$/, "grounded-057").match(/^grounded-(.+)$/), gi = gk ? SETS.findIndex(s => setKey(s) === gk[1].toLowerCase()) : -1;
