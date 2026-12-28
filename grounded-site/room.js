@@ -110,8 +110,26 @@ function paintInk() {
 /* the about page: as you read down, the room's light slowly goes down, and the column of words moves from the wall to the
    middle of the room (--drift in room.css, 0 to 1). It only follows the scroll; with reduced motion it rests in the middle */
 const STILL = matchMedia("(prefers-reduced-motion: reduce)");
+function aboutLines(w) { // set each line on its own, so it can move from left aligned to centred without the words re-wrapping
+  if (w.dataset.at === String(w.clientWidth)) return;
+  w.dataset.at = w.clientWidth;
+  for (const p of w.children) {
+    p.textContent = p.textContent; // back to plain words, so they wrap afresh at this width
+    const t = p.firstChild, r = document.createRange(), lines = []; let top = null;
+    for (const m of t.data.matchAll(/\S+\s*/g)) {
+      r.setStart(t, m.index); r.setEnd(t, m.index + m[0].trimEnd().length);
+      const y = r.getBoundingClientRect().top;
+      if (top === null || y - top > 4) { lines.push(""); top = y; }
+      lines[lines.length - 1] += m[0];
+    }
+    p.replaceChildren(...lines.map(l => { const s = document.createElement("span"); s.className = "ln"; s.textContent = l; return s; }));
+    for (const s of p.children) s.style.setProperty("--free", Math.max(0, p.clientWidth - s.getBoundingClientRect().width).toFixed(1) + "px");
+  }
+}
+document.fonts?.addEventListener("loadingdone", () => { const w = $("#aboutWords"); if (w) { delete w.dataset.at; aboutDrift(); } });
 function aboutDrift() {
   const w = $("#aboutWords"); if (!w) return;
+  aboutLines(w);
   // 0 at the top of the page, 1 once the last line has come up to the middle of the screen
   const last = w.lastElementChild.getBoundingClientRect(), end = last.top + scrollY + last.height / 2 - innerHeight / 2;
   const most = Math.max(1, Math.min(end, document.documentElement.scrollHeight - innerHeight));

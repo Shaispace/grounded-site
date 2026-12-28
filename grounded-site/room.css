@@ -93,8 +93,9 @@ html.on-about,html.on-about body{transition:none}
 .about-page{--w:min(100%,588px);padding:12vh 0 0;overflow-anchor:none}
 .about-words{--drift:0;font-size:clamp(23px,2.6vw,28px);width:var(--w);margin-left:calc((100% - var(--w))/2*var(--drift))}
 .page .about-words p,.about-words p{font-size:inherit;max-width:none;line-height:1.45;margin:0 0 .8em}
+.about-words .ln{display:block;width:max-content;white-space:nowrap;transform:translateX(calc(var(--free,0px)/2*var(--drift)))} /* each line glides from the left edge to the centre */
 .about-words p:first-child{text-wrap:balance}.about-words p:nth-child(2){margin-bottom:1.8em}.about-words p:nth-child(3){margin-bottom:3.4em}.about-words p:nth-child(4){margin-bottom:5.8em}.about-words p:nth-child(5){margin-bottom:9em}
-.about-page .end{width:var(--w);margin:0 auto;padding:7vh 0 22vh}
+.about-page .end{width:var(--w);margin:0 auto;padding:7vh 0 22vh;text-align:center}.about-page .small p{text-wrap:balance}
 @media (max-width:760px){.about-page{--w:86%}}
 .about-page .listen{display:inline-flex;align-items:center;gap:14px;font:inherit;font-style:normal;font-size:24px;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 .about-page .listen i{width:46px;height:46px;border:1px solid currentColor;border-radius:50%;display:inline-grid;place-items:center;position:relative}
