@@ -62,11 +62,13 @@ function paintLight() {
   const say = $("#phaseSay"); if (say) say.textContent = SAY[L.phase];
 }
 
-/* the mark on the big circle burns like a stick of incense: a swell in the ink that goes round once in 40 minutes, a little
-   shorter all the time, and is gone when it reaches the gap in the line. Then the circle is empty for a slow breath or two and
-   everything that moves on the page goes still (ma, the space between), and a new one is drawn. The music plays on. It runs on
-   the clock, so it's the same moment for everyone. */
-const INCENSE = 40 * 60, MA = 16, LIT = 4, STICK = .56; // seconds: a whole turn, the empty pause, drawing the new one; then half its first length, in radians
+/* the mark on the big circle burns like a stick of incense: a swell in the ink that goes round once in LAP, a little shorter
+   all the time, and is gone when it reaches the gap in the line. Then the circle is empty for a breath, and a new one is drawn.
+   Once in every STILLNESS the pause is longer, and everything that moves on the page goes still with it (ma, the space between).
+   The music plays on. It runs on the clock, so it's the same moment for everyone. With reduced motion, one turn takes the
+   whole of STILLNESS. To change the speed, change LAP: a whole number of laps has to fit in STILLNESS. */
+const STILLNESS = 45 * 60, LAP = matchMedia("(prefers-reduced-motion: reduce)").matches ? STILLNESS : 90; // seconds
+const MA = 16, BREATH = Math.min(MA, LAP * .05), LIT = 3, STICK = .56; // seconds: the long pause, the short one, drawing the new mark; then half its first length, in radians
 let LINE = null; // how far the drawn line is from the centre, all the way round, read once from the line itself
 function lineAt(arc) {
   const n = 720, total = arc.getTotalLength(); if (!total) return null;
@@ -92,18 +94,18 @@ function inkPath(L, mid, half, weight) { // the swell centred at an angle from t
 }
 let inkFrame = 0;
 function paintInk() {
-  const ink = $("#ink"), s = Date.now() / 1000 % INCENSE;
-  document.body.classList.toggle("ma", !!ink && s < MA);
+  const ink = $("#ink"), t = Date.now() / 1000 % STILLNESS, s = t % LAP, gap = t < LAP ? MA : BREATH;
+  document.body.classList.toggle("ma", !!ink && t < MA);
   if (!ink || document.hidden) return;
   LINE = LINE || lineAt(ink.previousElementSibling); if (!LINE) return;
-  if (s < MA) { ink.setAttribute("d", ""); return; }
-  if (s < MA + LIT) { // drawn from the start of the line, smoothly
-    const k = (s - MA) / LIT, half = STICK * k * k * (3 - 2 * k);
+  if (s < gap) { ink.setAttribute("d", ""); return; }
+  if (s < gap + LIT) { // drawn from the start of the line, smoothly
+    const k = (s - gap) / LIT, half = STICK * k * k * (3 - 2 * k);
     ink.setAttribute("d", inkPath(LINE, half, half, 5.4 * Math.sqrt(half / STICK)));
     if (!inkFrame) inkFrame = requestAnimationFrame(() => { inkFrame = 0; paintInk(); });
     return;
   }
-  const f = (s - MA - LIT) / (INCENSE - MA - LIT);
+  const f = (s - gap - LIT) / (LAP - gap - LIT);
   ink.setAttribute("d", inkPath(LINE, STICK + (LINE.end - STICK) * f, STICK * (1 - f), 5.4 * Math.pow(1 - f, .45)));
 }
 
@@ -241,50 +243,95 @@ function paintStill() {
 }
 
 /* ---------- the rug: it lies under the circle. Everyone listening now is a dark stone on it, yours with a ring round it.
-   Press it to leave a stone for the day: those stay, paler, until midnight in London ---------- */
+   Yours waits beside the words under the rug until you place it. It stays until midnight in London, paler once you've gone, and
+   you can move it as often as you like. Pointing at a stone, or tapping it, says who it is in that same line ---------- */
 let STONES = [], STONES_LIVE = false;
-const rugSVG = '<svg viewBox="0 0 300 90" aria-hidden="true"><path d="M50 2Q150 -1 251 3Q276 46 298 87Q174 91 2 89Q25 45 50 2Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>';
+const rugSVG = '<svg viewBox="0 0 560 80" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M45 1Q280 -2 515 2Q539 41 560 78Q290 82 0 80Q22 41 45 1Z" stroke-width="1.8" vector-effect="non-scaling-stroke"/><path d="M43.2 3.7Q39.3 3.1 36.2 6M38.5 11.6Q34.1 11 30.5 14.2M33.2 20.5Q29.1 19.9 25.8 23.2M29 27.8Q25 27.2 21.8 31.1M24.6 35.3Q20.4 34.7 17 38.2M19.2 44.7Q14.9 44.1 11.3 46.4M15.6 51Q10.8 50.4 6.8 54M10.8 59.6Q6.1 59 2.3 61.7M6.7 66.9Q1.6 66.3 -2.6 68.4M2.5 74.4Q-2.4 73.8 -6.5 77.7M516.9 3.8Q520.6 3.2 523.7 7.5M522.2 12.8Q525.8 12.2 528.7 15.8M527.4 21.6Q531.3 21 534.6 25.3M530.7 27.2Q535.1 26.6 538.8 30.7M536.5 37.2Q540.6 36.6 544 39.1M540.7 44.6Q545.7 44 549.7 47.9M545.4 52.9Q550.3 52.3 554.4 55.4M548.9 58.9Q553.6 58.3 557.6 60.5M554.1 68.4Q559.3 67.8 563.5 70.7M558.3 76Q562.7 75.4 566.3 79.1" stroke-width="1.4" vector-effect="non-scaling-stroke"/></g></svg>'; // the edge, then ten short strands at each end
 const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Europe/London" });
 const myStone = () => { try { const m = JSON.parse(localStorage.getItem("grounded-stone") || "null"); return m && m.day === today() ? m : null; } catch (_) { return null; } };
-const TONES = ["#B9B1A4", "#A59C8E", "#ADA597", "#CAC2B5", "#B1A89A"];
+const TONES = [42, 50, 38, 46, 34]; // earlier pebbles are the same clay, fainter: how much of it is left, in %
 /* the rug lies on the floor, so it's narrower at the back: a place on it (0 to 1 each way) and where that is on the page */
-const rugWide = y => (.67 + .33 * y) * .9;
+const rugWide = y => (.84 + .16 * y) * .92;
 const onRug = (x, y) => [50 + (x - .5) * 100 * rugWide(y), 10 + y * 76];
 function stoneSpan(st, kind) { // kind: "" left earlier today, "now" here now, "mine" you
   const s = st.s || 0, w = (9 + (s % 5)) * (.8 + .4 * st.y), h = w * (.62 + (s % 5) * .03), [x, y] = onRug(st.x, st.y);
-  const from = kind === "mine" ? "you" + (st.from ? ", " + st.from : "") : kind === "now" ? "" : st.from || "somewhere";
-  return `<i class="stone${kind ? " " + kind : ""}"${from ? ` data-from="${esc(from)}"` : ""}${st.nod ? ` data-nod="${esc(st.nod)}" role="button" tabindex="0" aria-label="send a nod"` : ""} style="left:${x.toFixed(2)}%;top:${y.toFixed(2)}%;width:${w.toFixed(1)}px;height:${h.toFixed(1)}px;${kind ? "" : `background:${TONES[s % TONES.length]};`}--r:${(s % 40) - 20}deg;transform:translate(-50%,-50%) rotate(var(--r))"></i>`;
+  const who = kind === "mine" ? "yours, move it where you like" : kind === "now" ? st.nod ? "listening now" + (st.from ? " from " + st.from : "") + ", press to send a nod" : "listening now" + (st.from ? " from " + st.from : "") : "listened earlier" + (st.from ? " from " + st.from : "");
+  return `<i class="stone${kind ? " " + kind : ""}" data-who="${esc(who)}"${st.nod ? ` data-nod="${esc(st.nod)}" role="button" tabindex="0" aria-label="send a nod"` : ""} style="left:${x.toFixed(2)}%;top:${y.toFixed(2)}%;width:${w.toFixed(1)}px;height:${h.toFixed(1)}px;${kind ? "" : `background:color-mix(in srgb,var(--clay) ${TONES[s % TONES.length]}%,var(--paper));`}--r:${(s % 40) - 20}deg;transform:translate(-50%,-50%) rotate(var(--r))"></i>`;
 }
 function stonesHTML() {
-  const mine = myStone(), own = mine && STONES.find(st => st.x === mine.x && st.y === mine.y);
+  const mine = myStone(), own = mine && STONES.find(st => st.s === mine.s);
   const own1 = route === "in", others = (HERE[own1 ? hereRoom : "room"] || []).filter(k => k !== MEDOT).slice(-60), at = k => { const h = hsh(k); return { x: .08 + (h % 997) / 997 * .84, y: .1 + ((h >>> 11) % 991) / 991 * .8, s: h % 1000 }; };
   const left = own1 ? "" : STONES.filter(st => st !== own).map(st => stoneSpan(st, "")).join("");
-  return left + others.map(k => stoneSpan({ ...at(k), nod: others.length === 1 ? k : "" }, "now")).join("") + stoneSpan(mine && !own1 ? { ...mine, from: own && own.from } : at(MEDOT), "mine");
+  return left + others.map(k => stoneSpan({ ...at(k), from: TOWNS[k], nod: others.length === 1 ? k : "" }, "now")).join("") + (mine || own1 ? stoneSpan(mine && !own1 ? mine : at(MEDOT), "mine") : "");
 }
-let rugWas = "";
+const pebbleSay = () => myStone() ? "pebbles from today's listeners" : "place your pebble on the rug";
+let rugWas = "", told = null, carry = null, carried = 0; // told: the stone the words are about; carry: your stone, while you hold it
+function sayPebble() {
+  const line = $("#pebbleSay"), words = told || pebbleSay(); if (!line) return;
+  if (line.textContent !== words) line.textContent = words;
+  line.classList.toggle("waits", !told && !myStone());
+}
+function tellStone(el) {
+  document.querySelectorAll("#rug .tell").forEach(s => s.classList.remove("tell"));
+  told = el ? el.dataset.who : null; if (el) el.classList.add("tell");
+  sayPebble();
+}
 function paintRug() {
   const box = $("#rugStones"); if (!box) { rugWas = ""; return; }
-  const html = stonesHTML(); if (html !== rugWas || !box.children.length) { rugWas = html; box.innerHTML = html; }
+  if (carry && carry.on) return;
+  sayPebble();
+  const html = stonesHTML(); if (html !== rugWas || !box.children.length) { box.classList.toggle("settled", !!rugWas); rugWas = html; box.innerHTML = html; }
 }
-async function leaveStone(x, y) {
-  if (myStone()) return;
-  const st = { x: +x.toFixed(3), y: +y.toFixed(3), s: Math.floor(Math.random() * 1000) };
+async function leaveStone(x, y) { // place your stone, or move it
+  const had = myStone(), st = { x: +x.toFixed(3), y: +y.toFixed(3), s: had ? had.s : Math.floor(Math.random() * 1000) }, own = had && STONES.find(o => o.s === st.s);
   try { localStorage.setItem("grounded-stone", JSON.stringify({ ...st, day: today() })); } catch (_) {}
-  STONES.push(st); paintRug();
+  if (own) Object.assign(own, st); else STONES.push(st);
+  told = null; paintRug();
+  if (!had) { const m = $("#rug .stone.mine"); if (m) m.classList.add("fresh"); }
   if (STONES_LIVE) try { const r = await fetch("/.netlify/functions/stones", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(st) }); if (r.ok) { STONES = (await r.json()).stones || STONES; paintRug(); } } catch (_) {}
 }
+function rugSpot(e) { // where on the rug a press is, kept inside its edges
+  const r = $("#rug").getBoundingClientRect(), y = Math.min(.92, Math.max(.08, ((e.clientY - r.top) / r.height * 100 - 10) / 76));
+  return [Math.min(.97, Math.max(.03, .5 + ((e.clientX - r.left) / r.width - .5) / rugWide(y))), y];
+}
+/* drag your stone about on the rug, or up onto it from the words */
+document.addEventListener("pointerdown", e => { if (!e.button && e.isPrimary && e.target.closest("#rug .stone.mine,#pebbleSay.waits")) carry = { x: e.clientX, y: e.clientY, on: false }; });
+document.addEventListener("pointermove", e => {
+  if (!carry || !e.isPrimary || !$("#rug")) return;
+  if (!carry.on) {
+    if (Math.hypot(e.clientX - carry.x, e.clientY - carry.y) < 4) return;
+    if (!$("#rug .stone.mine")) $("#rugStones").insertAdjacentHTML("beforeend", stoneSpan({ x: .5, y: .5, s: 0 }, "mine"));
+    tellStone(null); $("#pebbleSay").classList.remove("waits");
+    carry.on = true; document.documentElement.classList.add("carrying");
+  }
+  carry.at = rugSpot(e);
+  const m = $("#rug .stone.mine"), [x, y] = onRug(...carry.at); m.style.left = x + "%"; m.style.top = y + "%";
+});
+["pointerup", "pointercancel"].forEach(ev => document.addEventListener(ev, e => {
+  if (!carry || !e.isPrimary) return;
+  const { on, at } = carry; carry = null; if (!on) return;
+  document.documentElement.classList.remove("carrying"); carried = Date.now(); leaveStone(...at);
+}));
+document.addEventListener("pointerover", e => { if (e.pointerType === "mouse" && !carry && $("#pebbleSay")) { const s = e.target.closest("#rug .stone"); if (s || told) tellStone(s); } });
+let hush = 0;
 document.addEventListener("click", e => {
-  const rug = e.target.closest(".rug"); if (!rug) return;
+  const rug = e.target.closest(".rug"); if (!rug || Date.now() - carried < 300) return;
   const nod = e.target.closest("[data-nod]");
   if (nod) { checkIn(hereRoom || "room", false, nod.dataset.nod); const me = $(".rug .stone.mine"); if (me) { me.classList.remove("sent"); void me.offsetWidth; me.classList.add("sent"); } return; }
   if (rug.id !== "rug") return; // the day's stones are left at home
-  const r = rug.getBoundingClientRect(), y = Math.min(.92, Math.max(.08, ((e.clientY - r.top) / r.height * 100 - 10) / 76));
-  leaveStone(Math.min(.95, Math.max(.05, .5 + ((e.clientX - r.left) / r.width - .5) / rugWide(y))), y);
+  const s = e.target.closest(fine.matches ? ".stone.mine" : ".stone"); // with a mouse, pointing has already said who it is, so a press always places yours
+  if (s) { tellStone(s); clearTimeout(hush); if (!fine.matches) hush = setTimeout(() => tellStone(null), 4000); return; }
+  leaveStone(...rugSpot(e));
 });
-document.addEventListener("keydown", e => { if (e.target.id === "rug" && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); leaveStone(.1 + Math.random() * .8, .25 + Math.random() * .5); } });
+document.addEventListener("keydown", e => {
+  if (e.target.id !== "rug") return;
+  const m = myStone(), go = { ArrowLeft: [-.04, 0], ArrowRight: [.04, 0], ArrowUp: [0, -.08], ArrowDown: [0, .08] }[e.key];
+  if (go && m) { e.preventDefault(); leaveStone(Math.min(.97, Math.max(.03, m.x + go[0])), Math.min(.92, Math.max(.08, m.y + go[1]))); }
+  else if ((e.key === "Enter" || e.key === " ") && !m) { e.preventDefault(); leaveStone(.1 + Math.random() * .8, .25 + Math.random() * .5); }
+});
 
 /* ---------- who's here: one small dot beside "on air" for each person in the room right now, yours in orange.
-   Each browser makes up its own id for the day, shared by all its tabs, so one browser is one stone; no cookies, nothing about the person.
+   Each browser makes up its own id for the day, shared by all its tabs, so one browser is one stone; no cookies, nothing about the person but the town they listen from, and only while they are here.
    Pages opened by a machine (our own checks of the site) don't count. */
 const MEID = (() => {
   const made = Math.random().toString(36).slice(2, 12).padEnd(10, "0");
@@ -295,7 +342,7 @@ const MEID = (() => {
   } catch (_) {}
   return made;
 })(), MEDOT = MEID.slice(0, 6), MACHINE = navigator.webdriver === true || /HeadlessChrome/.test(navigator.userAgent);
-let HERE = { room: [], members: [] }, hereRoom = "", NODS = [], hereTimer = 0;
+let HERE = { room: [], members: [] }, TOWNS = {}, hereRoom = "", NODS = [], hereTimer = 0;
 const hsh = s => [...s].reduce((a, c) => (Math.imul(a, 31) + c.charCodeAt(0)) >>> 0, 2166136261);
 /* when one tab leaves, this browser's other tabs in the same room put the stone back */
 const TABS = "BroadcastChannel" in window ? new BroadcastChannel("grounded-here") : null;
@@ -305,7 +352,7 @@ async function checkIn(room, leave, nod) {
   if (leave && TABS) TABS.postMessage({ left: room });
   try {
     const r = await fetch("/.netlify/functions/here", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: MEID, room, leave: !!leave, nod: nod || undefined }), keepalive: true });
-    if (r.ok && !leave) { const j = await r.json(); HERE[room] = j.dots || []; (j.nods || []).forEach(n => NODS.push(n)); paintHere(); }
+    if (r.ok && !leave) { const j = await r.json(); HERE[room] = j.dots || []; TOWNS = j.from || {}; (j.nods || []).forEach(n => NODS.push(n)); paintHere(); }
   } catch (_) {}
 }
 const fewHere = () => (HERE[hereRoom] || []).filter(k => k !== MEDOT).length < 3;

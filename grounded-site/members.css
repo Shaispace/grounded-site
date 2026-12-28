@@ -147,12 +147,11 @@ span.th-text{cursor:default}
 .stillbtn .playring svg{width:22px;height:25px}
 
 /* the top bar, softer: "grounded" and the page's name step back so the page feels less busy */
-.top #brand,.top #where{opacity:.62;font-size:21px;transition:opacity .3s}
-.top #brand:hover{opacity:1}
+.top #where{opacity:.62;font-size:21px;transition:opacity .3s}
 .room .rug-wrap{padding-bottom:clamp(56px,9vh,96px)}
 @media (max-width:860px){
   .top{padding-top:28px}
-  .top #brand,.top #where{font-size:18px}
+  .top #where{font-size:18px}
   .top .nav.in-top .nav-main{flex-wrap:nowrap;white-space:nowrap;font-size:clamp(15px,4.7vw,20px);gap:0 clamp(10px,3.6vw,22px)}
   .top .nav.in-top .nav-more{flex-wrap:nowrap;white-space:nowrap;font-size:clamp(12px,3.7vw,16px);gap:0 clamp(8px,3vw,18px)}
   .top .nav.in-top a[aria-current=page]::before{width:6px;height:6px;margin-right:5px}

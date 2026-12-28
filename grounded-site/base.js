@@ -51,12 +51,6 @@ document.body.insertAdjacentHTML("beforeend", `<div class="pop" id="pop" hidden 
 
 let SETS = [], EVENTS = [], SHELF = [], POSTS = [], PLAYED = {};
 let PEOPLE = new Map(); // name -> { sets, events, posts }
-/* someone's first visit, on this device: nothing of ours is kept here yet. It stays their first visit until they close the tab */
-const FIRST = (() => { try {
-  if (!Object.keys(localStorage).some(k => k.startsWith("grounded-"))) sessionStorage.setItem("grounded-first", "1");
-  localStorage.setItem("grounded-been", "1");
-  return sessionStorage.getItem("grounded-first") === "1";
-} catch (_) { return false; } })();
 let SEEN = new Set();
 try { SEEN = new Set(JSON.parse(localStorage.getItem("grounded-seen") || "[]")); } catch (_) {}
 const seen = id => { SEEN.add(id); try { localStorage.setItem("grounded-seen", JSON.stringify([...SEEN])); } catch (_) {} };

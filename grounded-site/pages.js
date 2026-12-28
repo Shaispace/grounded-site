@@ -41,25 +41,29 @@ const FULLICON = `<svg viewBox="0 0 20 20" width="24" height="24" aria-hidden="t
 const BIGGER = (w, name) => `<button class="bigger" data-theatre="${w}" aria-label="Watch ${name} bigger" title="watch bigger">${FULLICON}</button>`;
 /* when it's raining in Peckham, the clock says so, and the word opens a session someone chose for rain (netlify/functions/rain.mjs) */
 let RAIN = null;
-const rainHTML = () => { const i = RAIN && RAIN.raining ? SETS.findIndex(s => s.n === RAIN.set) : -1; return i < 0 ? "" : `, <a href="${setHref(i)}" data-play="${i}" title="${esc(SETS[i].artist)}${RAIN.by ? ", chosen for rain by " + esc(RAIN.by) : ""}">raining</a>`; };
-async function lookOutside() { try { RAIN = await getJSON("/.netlify/functions/rain"); } catch (_) { RAIN = null; } const x = $("#rain"); if (x) x.innerHTML = rainHTML(); }
+const rainHTML = () => { const i = RAIN && RAIN.raining ? SETS.findIndex(s => s.n === RAIN.set) : -1; return i < 0 ? "" : ` and <a href="${setHref(i)}" data-play="${i}" title="${esc(SETS[i].artist)}${RAIN.by ? ", chosen for rain by " + esc(RAIN.by) : ""}">raining</a>`; };
+/* and the sky there now, as one small drawing under the clock (img/sky.svg) */
+const SKIES = { sun: "sunny", partday: "some cloud", cloud: "cloudy", rain: "raining", storm: "stormy", snow: "snowing", fog: "foggy", moon: "a clear night", partnight: "a cloudy night" };
+const skyHTML = () => { const w = RAIN && SKIES[RAIN.sky]; return w ? `<svg role="img" aria-label="${w}"><title>${w}</title><use href="img/sky.svg#${RAIN.sky}"/></svg>` : ""; };
+async function lookOutside() { try { RAIN = await getJSON("/.netlify/functions/rain"); } catch (_) { RAIN = null; } const x = $("#rain"); if (x) x.innerHTML = rainHTML(); const y = $("#sky"); if (y) y.innerHTML = skyHTML(); }
 const HALVES = on => `<div class="halves"><a href="#people"${on === "people" ? ' aria-current="page"' : ""}>at the decks</a><a href="/played"${on === "played" ? ' aria-current="page"' : ""}>names from the room</a></div>`;
 const views = {
   room() {
     const r = roomAt(Date.now());
-    return { where: "the room (" + r.set.n + ")", html: `<section class="page room">
-<p class="first-line">Music passed from hand to hand,<br>day and night${FIRST ? `<span class="ptime">An online listening room</span>` : `<span class="ptime"><span id="ptime">${peckham()}</span>, Peckham time<span id="rain">${rainHTML()}</span></span>`}</p>
+    return { where: "the room", html: `<section class="page room home">
+<div class="mhead">${$("#brand").innerHTML}</div>
 <div class="left">
-<div class="lab"><span class="cap mute"><i class="dot onair"></i>on air</span><span class="v name">${personLink(r.set.artist)}</span></div>
+<div class="lab"><span class="cap mute"><i class="dot onair"></i>on air</span><span class="v name">${personLink(r.set.artist)}</span><span class="num">grounded ${esc(r.set.n)}</span></div>
 <div class="lab" style="margin-left:clamp(20px,4vw,60px)"><span class="cap" id="rSounds">${esc(r.set.sounds)}</span><span class="line"><span id="rPos">${hms(roomHeard(r).off ?? r.off)}</span><i></i><span id="rLen">${hms(r.len)}</span></span><span class="v mtrack" id="rTrack">${roomTrackHTML(r)}</span></div>
 <figure class="room-film"><div class="filmbox"><button class="stillbtn" data-room aria-label="${r.set.sound ? "Listen" : "Play the film"}"><img class="still" data-slot="${r.set.id}" src="${thumb(r.set.id)}" alt="${esc(r.set.artist)} at the decks for Grounded"></button>${r.set.sound ? "" : BIGGER("room", "the film")}</div>
 <div class="acts quiet"><a href="${setHref(r.i)}">the session</a>${tracksFor(r.set) ? `<button data-tracklist="${r.i}">tracklist</button>` : ""}</div></figure>
 </div>
 <div class="right">
 <a class="ring" id="ring" href="${yt(r.set.id, r.off)}" target="_blank" rel="noopener" aria-label="Listen in to the room">${ringSVG()}<span class="say" id="say">${ringSay()}</span><span class="calm" id="calm"></span></a>
-<div class="rug-wrap"><div class="rug" id="rug" role="button" tabindex="0" aria-label="Leave a stone on the rug">${rugSVG}<div id="rugStones">${stonesHTML()}</div></div></div>
+<div class="rug-wrap"><div class="rug" id="rug" role="button" tabindex="0" aria-label="Place your pebble on the rug">${rugSVG}<div id="rugStones">${stonesHTML()}</div></div></div>
+<p class="pebble-say" id="pebbleSay" aria-live="polite">${pebbleSay()}</p>
 </div>
-<div class="lab later"><span class="cap">today's programme${AWAY() ? ", your time" : ""}</span>${upNext(r).map(u => `<a class="v" href="${setHref(u.i)}" data-card="set:${u.i}"><span class="t">${u.at}</span>${esc(u.set.artist)}</a>`).join("")}</div>
+<div class="lab later"><span class="cap">today's programme${AWAY() ? ", your time" : ""}</span>${upNext(r).map(u => `<a class="v" href="${setHref(u.i)}" data-card="set:${u.i}"><span class="t">${u.at}</span>${esc(u.set.artist)}</a>`).join("")}<span class="ptime">it's <span id="ptime">${peckham()}</span> in Peckham<span id="rain">${rainHTML()}</span><span id="sky">${skyHTML()}</span></span></div>
 <div class="room-below">
 ${glimpseHTML()}
 <div class="words"><p>The room never closes. Whatever's playing now, everyone here is hearing it too.</p><p>Take your shoes off. Stay as long as you like.</p></div>

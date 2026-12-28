@@ -1,6 +1,6 @@
 /* The design pass (Dec 2026): more space, a simpler menu, buttons without brackets, longer text upright,
    and the room's dots as a huddle. Loaded last, so it has the final word. */
-:root{--mute:#524D46;--stone:#4A443C;--pebble:#8E8578;--pebble-me:#746C61}
+:root{--mute:#524D46;--stone:#4A443C;--pebble:#8E8578;--pebble-me:#746C61;--clay:#A97F6C}
 
 /* space */
 .page{padding-top:clamp(40px,8vh,96px)}
@@ -172,7 +172,7 @@ html.more-open .nav .nav-more{max-height:80px;opacity:1;transform:none;pointer-e
 
 /* the third pass (25 Dec 2026), from Reuben's choices: names in italics and nothing else, no dividing lines, orange only for live,
    people as stones, one straight line under the page you're on, bigger places to press */
-.name,.fname,.rowname,.mix.c .mname .v,.people a,.crate-name,#brand,#veilName,.pp-top .big,.sp-top .big,.later .v,.glimpse #gWho,.look,.pop .box .send-name,a[href^="#person-"],#mpName,.sp-more a .nm,.bar i:not(.dot){font-style:italic}
+.name,.fname,.rowname,.mix.c .mname .v,.people a,.crate-name,#veilName,.pp-top .big,.sp-top .big,.later .v,.glimpse #gWho,.look,.pop .box .send-name,a[href^="#person-"],#mpName,.sp-more a .nm,.bar i:not(.dot){font-style:italic}
 body{font-style:normal}.later .t{font-style:normal}
 input[type=search]::-webkit-search-cancel-button{filter:grayscale(1) brightness(.3)}
 .sounds button,.kinds button,.mix .mname .m,.mix .mname .snd{font-style:normal}
@@ -264,10 +264,9 @@ html .rug{height:auto;aspect-ratio:300/90;background:none;color:var(--ink)}
 .rug>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 #rugStones{position:absolute;inset:0}
 html .stone{box-shadow:none}
-html .stone.now,html .stone.mine{background:var(--stone);z-index:1}
+html .stone.now{background:var(--clay);z-index:1}html .stone.mine{background:var(--stone);z-index:1}
 html .stone.mine{box-shadow:0 0 0 3px var(--paper),0 0 0 4px var(--ink)}
 .stone.now[data-nod]::before{content:"";position:absolute;inset:-16px}
-.stone:not([data-from])::after{display:none}
 .stone.nod{animation:nod 2.4s ease-out 1}.stone.mine.sent{animation:stone-sent 1.2s ease-out 1}
 @keyframes stone-sent{30%{transform:translate(-50%,-50%) scale(1.6)}}
 @media (max-width:820px){.room:not(.plain) .ring{width:min(230px,62vw)}.room .rug-wrap{margin-top:34px;width:min(290px,78vw)}}
@@ -437,7 +436,6 @@ html .find.big .typing input{display:block;width:100%;padding-left:6px;box-sizin
 }
 
 /* the time in Peckham, small, under the first line */
-.first-line .ptime{display:block;font-size:16px;color:var(--mute);margin-top:3px;font-variant-numeric:tabular-nums}
 
 /* a session or mix with the page to itself (mixroom.js): the same page as home; its tracklist opens over it */
 .bar-full{display:grid;place-items:center;flex:none;width:44px;height:44px;margin:0 -10px;color:var(--paper)}.bar-full svg{width:20px;height:20px}
@@ -512,12 +510,12 @@ body:has(.mix-room) .keepstrip,body:has(.screen.away:not(.hide)) .keepstrip,body
 /* the lights down: the same pages with cream and ink swapped over. The switch is the half-inked circle at the end of the "more" line,
    and the choice stays on that device. The page's own colours are in index.html, so nothing flashes cream while it loads.
    The page is ash with a soft grain (img/grain.png). Photos and films are left as they are */
-html.dark{--stone:#D6CDBF;--pebble:#9A9184;--pebble-me:#C2BAAD}
+html.dark{--stone:#D6CDBF;--pebble:#9A9184;--pebble-me:#C2BAAD;--clay:#BC9280}
 html.dark .card,html.dark .pop .box,html.dark .mixdock,html.dark .mixdock-body,html.dark .mixpill,html.dark .jz-box,html.dark .backto{--paper:#433F3D;--soft:#544F4C;--ink:#E8E1D5;--mute:#BDB4A8}
 html.dark .veil{background:var(--paper) url(img/grain.png) 0 0/128px}
 html.dark .pop,html.dark .jz-veil{background:rgba(0,0,0,.5)}
 html.dark .stillbtn .playring{color:#F0ECE3;border-color:#F0ECE3}
-html.dark .stone:not(.now):not(.mine){filter:brightness(.66)}
+
 html.dark .tl .locked button:hover i{background:#625C58}
 html.dark .mix .mplay.pb:hover,html.dark .mix .mplay.pb:focus-visible,html.dark .mix.c.open{background:rgba(237,230,218,.06)}
 html.dark input[type=search]::-webkit-search-cancel-button{filter:grayscale(1) brightness(1.6)}
@@ -529,3 +527,81 @@ html.turning,html.turning body{transition:background-color .8s ease,color .8s ea
 .lights{display:inline-grid;place-items:center;width:44px;height:44px;margin:0 -12px;color:var(--mute)}.lights:hover{color:var(--ink)}.lights svg{width:17px;height:17px;transition:transform .8s ease}.lights:last-child{margin-right:0;justify-items:end}
 html.dark .lights svg{transform:rotate(180deg)}
 @media (max-width:820px){.top .nav.in-top .nav-more{justify-content:space-between;gap:0 8px!important;font-size:clamp(14px,4.4vw,17px)}.lights{width:32px;margin-right:0;justify-items:end}} /* so the switch stays on the same line as the words */
+/* the name, in the lettering from the films, a little lighter than the ink. The menu sits on the page's centre line, the same on every page */
+#brand,.mhead{display:block;line-height:0;color:color-mix(in srgb,var(--ink) 66%,var(--paper))}
+#brand svg,.mhead svg{display:block;width:100%;overflow:visible}
+#brand{width:146px;margin-top:5px;transition:color .3s}#brand:hover{color:var(--ink)}
+.corner{position:relative;display:flex;align-items:center;height:44px}
+.corner #back{position:absolute;right:100%;margin:0} /* it hangs in the margin, so the name never moves */
+@media (min-width:861px){
+  html .top{display:grid;align-items:start;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);max-width:min(1680px,100vw - 120px);padding-left:0;padding-right:0}
+  .top .nav.in-top{grid-column:2}
+  .top #where{grid-column:3;justify-self:end;line-height:44px}
+  html .here.in-bar{right:0}
+}
+@media (max-width:860px){.corner{display:none}}
+/* the rug: wide and low, with short tassels */
+html .rug{aspect-ratio:560/92}
+.pebble-say{margin:0;color:var(--mute);text-align:center;line-height:1.35}
+.pebble-say.waits{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.pebble-say.waits::before{content:"";display:inline-block;width:12px;height:8px;margin:0 13px 0 4px;border-radius:50%;background:var(--stone);box-shadow:0 0 0 3px var(--paper),0 0 0 4px var(--ink);transform:translateY(-1px) rotate(-12deg)}
+#rug .stone::before{content:"";position:absolute;inset:-9px;border-radius:50%} /* easier to point at than it looks */
+#rug .stone{transition:box-shadow .4s}
+#rugStones.settled .stone:not(.fresh):not(.nod):not(.sent){animation:none} /* they settle in once, not each time someone moves */
+#rug .stone.tell:not(.mine){box-shadow:0 0 0 5px color-mix(in srgb,var(--clay) 28%,transparent)}
+#rug .stone.mine{z-index:2;cursor:grab;touch-action:none}#rug .stone.mine::before{inset:-17px}
+html.carrying,html.carrying *{cursor:grabbing!important;user-select:none;-webkit-user-select:none}html.carrying #rug .stone.mine{scale:1.2}
+.num{color:var(--mute);font-size:18px;line-height:1.3;font-variant-numeric:tabular-nums}
+@media (max-width:820px){.num{font-size:16px;margin-top:-2px}}
+.ptime{display:block;color:var(--mute);font-variant-numeric:tabular-nums}
+@media (min-width:821px){
+  .mhead{display:none}
+  /* home fills the first screen, from the menu to just above the player: everything takes its size from --fold.
+     The rug and the film stand on one line, and the words under them on another */
+  html.at-home{--fold:clamp(420px,100vh - 250px,860px);--page:min(1680px,100vw - 120px);--mat:min(var(--fold)*.8,45vw);--film:max(260px,min(var(--fold)*.64,(var(--page) - var(--mat) - 130px)/2));--row:32px}
+  html.at-home main.wrap{max-width:var(--page);padding-left:0;padding-right:0}
+  html .page.room.home{padding-top:min(72px,8vh)}
+  html .room.home:not(.plain){--circle:calc(var(--fold)*.57)}
+  html .room.home:not(.plain) .left{align-self:stretch;min-height:var(--fold);display:flex;flex-direction:column;gap:0}
+  html .room.home:not(.plain) .left .lab:first-child .name{font-size:clamp(46px,var(--fold)*.1,76px)}
+  html .room.home:not(.plain) .left .lab:nth-child(2){margin-top:auto!important;padding-top:20px}
+  html .room.home:not(.plain) .left .lab:nth-child(2):not(:has(.mtrack button)){padding-bottom:9px} /* the same gap over the film when it ends in plain words */
+  html .room.home .room-film{margin-top:1px}
+  html .room.home .room-film :is(.filmbox,.stillbtn,.still){width:var(--film);max-width:100%}
+  html .room.home .room-film .acts{width:var(--film);max-width:100%;height:var(--row);margin-top:0;align-items:flex-end;box-sizing:border-box}
+  html .room.home .room-film .acts>*{position:relative;min-height:0;height:24px;line-height:24px}
+  html .room.home .room-film .acts>*::after{content:"";position:absolute;inset:-6px 0 -14px} /* a little more to press */
+  html .room.home:not(.plain) .right{align-self:stretch;display:grid;grid-template:auto 1fr var(--row)/minmax(0,1fr);gap:0;justify-items:center}
+  html .room.home:not(.plain) .ring{margin:calc(var(--fold)*.09) 0 0}
+  html .room.home:not(.plain) .rug-wrap{position:static;transform:none;align-self:end;padding:0;width:min(var(--mat),100% - 44px)}
+  html .room.home .rug{width:100%}
+  html .room.home .pebble-say{align-self:end;font-size:17px;line-height:24px}
+  html .room.home:not(.plain)>.later .ptime{margin-top:8px;font-size:17px}
+}
+@media (min-width:821px) and (max-width:1079px){html .room.home:not(.plain)>.later{margin-top:64px}}
+@media (min-width:821px) and (max-height:740px){html .page.room.home{padding-top:clamp(14px,14px + (100vh - 620px)*.4,36px)}}
+@media (min-width:1080px){
+  html .room.home:not(.plain){grid-template-columns:var(--film) minmax(0,1fr) var(--film);column-gap:32px}
+  /* the time in Peckham level with "on air", today's programme at the bottom, level with the words under the film */
+  html .room.home:not(.plain)>.later{justify-self:end;align-self:stretch;gap:calc(var(--fold)*.012);padding-top:4px;box-sizing:border-box}
+  html .room.home:not(.plain)>.later .ptime{order:-1;margin:0 0 auto;line-height:24px}
+  html .room.home:not(.plain)>.later .v{font-size:clamp(20px,var(--fold)*.038,27px)}
+  html .room.home:not(.plain)>.later .t{width:3.1em}
+}
+@media (max-width:820px){
+  html .rug{aspect-ratio:314/62}
+  .mhead{grid-row:1;width:142px;margin:-12px 0 20px}
+  html .room.home:not(.plain) .ring{grid-row:2;width:min(184px,50vw);margin:0}
+  html .room.home:not(.plain) .rug-wrap{grid-row:3;padding:0;width:min(314px,80vw);margin:40px 0 0}
+  .pebble-say{grid-row:4;grid-column:1/-1;justify-self:center;margin:14px 0 0;font-size:16px}
+  html .room.home:not(.plain) .left .lab:first-child{grid-row:5;margin-top:24px!important}
+  html .room.home:not(.plain) .left .lab:nth-child(2),html .room.home:not(.plain)>.later{grid-row:6}
+  html .room.home:not(.plain) .room-film{grid-row:7}
+  html .room.home:not(.plain) .room-film .acts{margin-top:0}
+  html .room.home:not(.plain) .room-below{grid-row:8}
+  html .room.home:not(.plain)>.news{grid-row:9}
+  .ptime{margin-top:8px;font-size:16px}
+}
+/* the sky over Peckham, under the clock: nothing there until it's known */
+#sky{display:block}#sky svg{display:block;width:32px;height:32px;margin:7px 0 0 -3px;fill:var(--stone)}
+@media(max-width:820px){#sky svg{width:28px;height:28px;margin-top:4px}}
