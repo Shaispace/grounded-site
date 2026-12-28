@@ -47,7 +47,7 @@ document.addEventListener("click", e => {
   if (mtl) { e.preventDefault(); const m = mixById(mtl.dataset.mixtl); if (m) showMixTracklist(m); return; }
   const mat = e.target.closest("[data-mixat]");
   if (mat) { e.preventDefault(); const m = mixById(mat.dataset.mixid), at = +mat.dataset.mixat; closePop();
-    if (MIXNOW && MIXNOW.mix === m && mixWidget) mixWidget.seek(at); else playMix(m, at, false); return; }
+    if (MIXNOW && MIXNOW.mix === m && mixWidget) { leaveMroom(); mixWidget.seek(at); } else playMix(m, at, false); return; }
   const mtag = e.target.closest("[data-mixtag]");
   if (mtag) { e.preventDefault(); const f = $("#mfind"); if (f) { f.value = mtag.dataset.mixtag; findMixes(f.value); f.scrollIntoView({ block: "center", behavior: "smooth" }); } else location.hash = "#look-" + encodeURIComponent(mtag.dataset.mixtag); return; }
   const look = e.target.closest("[data-look]");
@@ -97,28 +97,38 @@ $("#barBtn").addEventListener("click", e => {
 /* on a phone the playbar is the only player: press the name to open Mixcloud's player above it, press again to put it away */
 $("#barNow").addEventListener("click", () => { if (MIXNOW && phone.matches) tuck(!$("#mixdock").classList.contains("tucked")); });
 
-/* on a phone: a line along the playbar shows how far in you are; press or drag it to move. Only for what you chose yourself: the rooms play the same for everyone */
-$(".bar").insertAdjacentHTML("beforeend", '<div class="bar-seek" id="barSeek" role="slider" tabindex="0" aria-label="Where you are in the session" aria-valuemin="0"><i></i><b></b></div>');
+/* a line along the playbar shows how far in you are; press or drag it to move. On a computer it lies over the wavy line. The home room plays the same for everyone, so it has none;
+   in the members' room, moving the line takes what's on out of the broadcast and makes it yours, and the big circle there goes back to what's on air */
+$(".bar .wave").outerHTML = `<span class="line-wrap">${$(".bar .wave").outerHTML}</span>`;
+$(".bar .line-wrap").insertAdjacentHTML("beforeend", '<div class="bar-seek" id="barSeek" role="slider" tabindex="0" aria-label="Where you are in the session" aria-valuemin="0"><i></i><b></b></div>');
 let SEEK = null; // seconds, while a finger is on the line
 const seekOver = () => MIXNOW ? (!MIXNOW.room && MIXNOW.via !== "room" && MIXNOW.mix.tryAt === undefined && mixWidget ? { secs: MIXNOW.mix.secs, pos: MIXNOW.pos || 0 } : null)
   : playing && current && !current.room && !current.mroom && player && player.getCurrentTime ? { secs: current.set.secs, pos: player.getCurrentTime() || 0 } : null;
+const barOver = () => seekOver() || (!inMroom() ? null : MIXNOW ? (mixWidget ? { secs: MIXNOW.mix.secs, pos: MIXNOW.pos || 0 } : null)
+  : player && player.getCurrentTime ? { secs: current.set.secs, pos: player.getCurrentTime() || 0 } : null);
+function leaveMroom() { // the same sound carries on, but as something you chose
+  if (!inMroom()) return;
+  if (MIXNOW) { const m = MIXNOW.mix; MIXNOW.room = false; MIXNOW.via = ""; $("#mixWhat").textContent = m.title; $("#mpName").textContent = mixWho(m.title); $("#mixdock").classList.remove("inroom"); placeDock(); }
+  else current.mroom = false;
+  if (route === "members") go(true);
+}
 function paintSeek() {
-  const o = seekOver(), on = !!(o && o.secs), b = $("#barSeek"); $(".bar").classList.toggle("can-seek", on); if (!on) { SEEK = null; return; }
-  const t = SEEK === null ? o.pos : SEEK; b.style.setProperty("--at", (Math.min(1, t / o.secs) * 100).toFixed(2) + "%");
+  const o = barOver(), on = !!(o && o.secs), b = $("#barSeek"); $(".bar").classList.toggle("can-seek", on); if (!on) { SEEK = null; return; }
+  const t = SEEK === null ? o.pos : SEEK, at = (Math.min(1, t / o.secs) * 100).toFixed(2) + "%"; b.style.setProperty("--at", at); $("#done").style.width = at; b.querySelector("b").dataset.t = hms(t);
   b.setAttribute("aria-valuemax", Math.round(o.secs)); b.setAttribute("aria-valuenow", Math.round(t)); b.setAttribute("aria-valuetext", hms(t) + " of " + hms(o.secs));
-  if (SEEK !== null) $("#barNow").textContent = hms(t) + " of " + hms(o.secs);
+  if (SEEK !== null && phone.matches) $("#barNow").textContent = hms(t) + " of " + hms(o.secs);
 }
 function seekTo(t) {
-  const o = seekOver(); if (!o) return; t = Math.floor(Math.max(0, Math.min(o.secs - 5, t)));
+  const o = barOver(); if (!o) return; t = Math.floor(Math.max(0, Math.min(o.secs - 5, t))); leaveMroom();
   if (MIXNOW) { MIXNOW.pos = t; HEARD = []; mixWidget.seek(t); } else player.seekTo(t, true);
 }
 {
-  const b = $("#barSeek"), at = e => { const r = b.querySelector("i").getBoundingClientRect(), o = seekOver(); return o ? Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * o.secs : null; };
+  const b = $("#barSeek"), at = e => { const r = b.querySelector("i").getBoundingClientRect(), o = barOver(); return o ? Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * o.secs : null; };
   b.addEventListener("pointerdown", e => { SEEK = at(e); if (SEEK === null) return; b.setPointerCapture(e.pointerId); b.classList.add("held"); paintSeek(); });
   b.addEventListener("pointermove", e => { if (SEEK === null) return; SEEK = at(e); paintSeek(); });
   const up = e => { const t = SEEK; SEEK = null; b.classList.remove("held"); if (t !== null && e.type === "pointerup") seekTo(t); paintBar(); };
   b.addEventListener("pointerup", up); b.addEventListener("pointercancel", up);
-  b.addEventListener("keydown", e => { const d = { ArrowRight: 30, ArrowLeft: -30 }[e.key], o = d && seekOver(); if (o) { e.preventDefault(); seekTo(o.pos + d); } });
+  b.addEventListener("keydown", e => { const d = { ArrowRight: 30, ArrowLeft: -30 }[e.key], o = d && barOver(); if (o) { e.preventDefault(); seekTo(o.pos + d); } });
 }
 function paintBar() { paintBarWords(); paintSeek(); paintCard(); paintIn(); resumeSlot(); }
 function paintBarWords() {

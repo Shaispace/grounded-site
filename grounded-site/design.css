@@ -411,6 +411,17 @@ html .find.big .typing input{display:block;width:100%;padding-left:6px;box-sizin
   .bar.has-player .now{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px;text-decoration-color:color-mix(in srgb,var(--paper) 40%,transparent);min-height:44px;line-height:44px}
 }
 .bar-seek{display:none}
+.bar .line-wrap{display:contents}
+@media (min-width:761px){ /* on a computer the timeline is the wavy line itself, with a dot to drag */
+  .bar .line-wrap{display:flex;align-items:center;flex:1;min-width:60px;height:44px;position:relative}
+  .bar.can-seek .bar-seek{display:block;position:absolute;inset:0;touch-action:none;cursor:pointer;-webkit-user-select:none;user-select:none}
+  .bar-seek i{position:absolute;left:0;right:0;top:50%;height:0}
+  .bar-seek b{position:absolute;left:var(--at,0%);top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:var(--paper);transition:transform .15s,opacity 2s}
+  .bar-seek:hover b,.bar-seek:focus-visible b,.bar-seek.held b{transform:scale(1.35)}
+  .bar-seek b::after{content:attr(data-t);position:absolute;left:50%;bottom:31px;font-weight:400;transform:translateX(-50%);padding:3px 9px;border-radius:12px;background:var(--ink);color:var(--paper);font-size:15px;line-height:20px;white-space:nowrap;font-variant-numeric:tabular-nums;opacity:0;pointer-events:none}
+  .bar-seek.held b::after{opacity:1}
+  body.quiet .bar-seek:not(:hover,.held) b{opacity:.35}
+}
 @media (max-width:760px){ /* the timeline along the playbar */
   .bar.can-seek{height:68px;padding-top:14px}
   .bar.can-seek .bar-seek{display:block;position:absolute;left:24px;right:24px;top:-6px;height:28px;touch-action:none;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
