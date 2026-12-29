@@ -642,3 +642,10 @@ html .page.room.home #rSounds,html .page.room.home #rTrack .btn{font:400 var(--s
   html .page.room.home:not(.plain)>.news{grid-row:11}
 }
 @media (max-width:359px){html .page.room.home .prog{white-space:normal}} /* very small phones: the title may take two lines, so the page never slides sideways */
+/* home: the music style, the time and the song stand the same distance apart, and as far from the film */
+html .page.room.home:not(.plain) .left .lab:nth-child(2){gap:0}
+html .page.room.home #rSounds,html .page.room.home:not(.plain) .left .lab:nth-child(2) .line,html .page.room.home #rTrack,html .page.room.home #rTrack :is(.btn,.tease){line-height:28px!important}
+html .page.room.home #rTrack .btn{margin-block:-8px!important} /* still 44px to press */
+html .page.room.home #rTrack .onus{line-height:22px}
+@media (min-width:821px){html .page.room.home:not(.plain) .left .lab:nth-child(2):nth-child(2){padding-bottom:11px}}
+@media (max-width:820px){html .page.room.home #rSounds{margin-bottom:0}}
