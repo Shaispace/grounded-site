@@ -328,7 +328,7 @@ async function playMix(m, at, room, via) {
   $("#mpName").textContent = label; $("#mixdock").classList.toggle("inroom", !!room);
   const same = !!MIXNOW && MIXNOW.mix.key === m.key; HEARD = [];
   if (pocket.matches) {
-    if (!MIXNOW) { $("#mixdock").classList.remove("tucked"); tuckSoon = true; }
+    if (!MIXNOW) { $("#mixdock").classList.add("tucked"); tuckSoon = false; } // Mixcloud's player stays out of sight: the bar does everything
     MIXNOW = { mix: m, room, via, paused: false, pos: at || 0 };
     const going = boxPlay(m, at, !!(room || via === "room")); // first, while the press still counts
     $("#mixdock").hidden = false; $("#mixdock").inert = false; placeDock(); paintBar(); markMix(); if (route === "members") go(true);

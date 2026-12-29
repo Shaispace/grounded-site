@@ -223,3 +223,5 @@ html .sessions .sounds button{font-style:normal}
 html .sessions :is(.cap,.btn){font:400 var(--words)/1.3 "EB Garamond",Georgia,serif!important;letter-spacing:0!important;text-transform:none!important}
 html .sessions .wall .fname{font-size:var(--names)}html .sessions .wall .face{font-size:var(--words)}
 html .sessions .mix.c{padding:10px 0}
+
+body:has(#film.away:not(.hide)) .mixpill{display:none} /* on tablets the film's circle sits where the small player would */
