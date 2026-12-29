@@ -61,7 +61,8 @@ document.addEventListener("click", e => {
   if (e.target.closest('a[href="/played"]') && !(e.metaKey || e.ctrlKey || e.shiftKey)) { e.preventDefault(); location.hash = "#played"; return; }
   const nm = e.target.closest(".played li button"); // a name in the index: who brought it
   if (nm) { e.preventDefault(); const li = nm.parentNode, open = li.querySelector("em"); document.querySelectorAll(".played li em").forEach(x => x.remove());
-    if (!open) { const by = [...new Set([...li.querySelectorAll("a")].map(a => a.title))], em = document.createElement("em"); em.textContent = "brought by " + by.join(", ").replace(/, ([^,]*)$/, " and $1"); li.append(em); } return; }
+    if (!open) { const by = new Map(); li.querySelectorAll("span a").forEach(a => by.set(a.title, by.has(a.title) && PEOPLE.has(a.title) ? "#person-" + slug(a.title) : a.getAttribute("href").replace(/^\//, "")));
+      const em = document.createElement("em"); em.innerHTML = [...by].map(([who, to]) => `<a href="${esc(to)}">${esc(who)}</a>`).join(", ").replace(/, (<a [^,]*)$/, " and $1"); li.append(em); } return; }
   if (e.target.closest("[data-bysound]")) { e.preventDefault(); bySound = !bySound; $(".filters").classList.toggle("by", bySound); return; }
   if (e.target.closest("[data-whatmixes]")) { e.preventDefault(); openPop("for members", `<p>Listening sessions recorded in the room at Shai, and mixes our guests made for us. Members can play all of them, with every tracklist. It's one of the ways we keep the doors open.</p>`, true); return; }
   if (e.target.closest("[data-mixmore]")) { e.preventDefault(); mixLimit += 20; const shown = mixShown(), list = $("#mixList");

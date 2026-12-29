@@ -205,3 +205,10 @@ span.th-text{cursor:default}
 .mixmore{margin:14px 0 0;font-style:normal;font-size:19px}.mixmore button{font:inherit;color:var(--ink);background:none;border:0;padding:0;cursor:pointer}.mixmore .m{color:var(--mute)}
 /* on phones the player waits here before the first press and between mixes. It has to be laid out, not display:none, or it never gets ready */
 .mixdock.waiting[hidden]{display:block!important;opacity:0;pointer-events:none;z-index:-1}.mixdock.waiting[hidden] .mixpill{visibility:hidden}
+
+/* people: the guests, with a quiet door to the names; the names open with the shared ones. No numbers: pressing a name shows who brought it */
+.names-door{margin:clamp(56px,10vh,110px) 0 0;display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline;font-size:19px;color:var(--mute)}.names-door a{color:var(--ink);min-height:44px;display:inline-flex;align-items:center;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:6px}
+html .played.quiet .say{color:var(--mute);margin-bottom:30px}.played.quiet .shared{font-size:23px}.by-letter{margin-top:clamp(48px,8vh,90px)}html .played.quiet .by-letter .say{margin-bottom:10px}
+html .played.quiet li>span{display:none}html .played.quiet li em{color:var(--mute);margin-top:2px}html .played.quiet li em a{font-style:normal;display:inline;padding:4px 0;margin:0}
+.letters{display:flex;flex-wrap:wrap;margin:0 0 26px -10px}.letters button{font:inherit;font-size:22px;color:var(--mute);background:none;border:0;min-width:44px;min-height:44px;padding:0 10px;cursor:pointer}.letters button[aria-pressed=true]{color:var(--ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:6px}
+@media (min-width:900px){.letters button{min-width:38px;padding:0 7px}.letters{margin-left:-7px}}

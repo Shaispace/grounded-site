@@ -49,7 +49,18 @@ document.addEventListener("click", e => { const b = e.target.closest("#prog"); i
 const SKIES = { sun: "sunny", partday: "some cloud", cloud: "cloudy", rain: "raining", storm: "stormy", snow: "snowing", fog: "foggy", moon: "a clear night", partnight: "a cloudy night" };
 const skyHTML = () => { const w = RAIN && SKIES[RAIN.sky]; return w ? `<svg role="img" aria-label="${w}"><title>${w}</title><use href="img/sky.svg#${RAIN.sky}"/></svg>` : ""; };
 async function lookOutside() { try { RAIN = await getJSON("/.netlify/functions/rain"); } catch (_) { RAIN = null; } const x = $("#rain"); if (x) x.innerHTML = rainHTML(); const y = $("#sky"); if (y) y.innerHTML = skyHTML(); }
-const HALVES = on => `<div class="halves"><a href="#people"${on === "people" ? ' aria-current="page"' : ""}>at the decks</a><a href="/played"${on === "played" ? ' aria-current="page"' : ""}>names from the room</a></div>`;
+/* names from the room: opens with the artists three or more sessions share; the rest wait behind their letters.
+   Pressing a name shows only who brought it (see app.js); each of those opens their session, or their own page if they brought it twice */
+const quietNames = (box, all) => {
+  if (!all.querySelector("li")) { box.innerHTML = all.innerHTML; return; }
+  const shared = [...all.querySelectorAll("li")].filter(li => li.querySelectorAll("a").length > 2);
+  const letters = [...all.querySelectorAll("section")].map(x => ({ id: x.querySelector("h2").id, say: x.querySelector("h2").textContent, ul: x.querySelector("ul").outerHTML }));
+  box.innerHTML = `<h1>Names from the room</h1><p class="say">Artists our guests keep bringing back. Press a name to see who brought it.</p>
+<div class="cols shared"><ul>${shared.map(li => li.outerHTML).join("")}</ul></div>
+<div class="by-letter"><p class="say">Or look by letter.</p><div class="letters">${letters.map(l => `<button data-letter="${l.id}" aria-pressed="false">${l.say}</button>`).join("")}</div><div class="cols" id="letterNames" aria-live="polite"></div></div>`;
+  box.querySelector(".letters").addEventListener("click", e => { const b = e.target.closest("[data-letter]"); if (!b) return; const on = b.getAttribute("aria-pressed") !== "true";
+    box.querySelectorAll("[data-letter]").forEach(x => x.setAttribute("aria-pressed", x === b && on)); box.querySelector("#letterNames").innerHTML = on ? letters.find(l => l.id === b.dataset.letter).ul : ""; });
+};
 const views = {
   room() {
     const r = roomAt(Date.now());
@@ -176,12 +187,12 @@ ${player}
   },
   people() {
     const names = [...PEOPLE.keys()].sort((a, b) => a.localeCompare(b));
-    return { where: "people (" + names.length + ")", html: `<section class="page">${HALVES("people")}<p class="on-say">Everyone who has played. Open anyone to follow their thread through Shai.</p><div class="people">${names.map(personLink).join("")}</div></section>` };
+    return { where: "people", html: `<section class="page"><p class="on-say">Everyone who has played. Open anyone to follow their thread through Shai.</p><div class="people">${names.map(personLink).join("")}</div><p class="names-door"><a href="/played">names from the room</a><span>the artists they brought with them</span></p></section>` };
   },
   played() { // the index: the same page search engines read at /played, opened here so the music carries on
     fetch("/played").then(r => r.ok ? r.text() : Promise.reject()).then(t => { const d = new DOMParser().parseFromString(t, "text/html"), box = $("#played"); if (!box) return;
-      if (!$("#playedLook")) document.head.appendChild(d.getElementById("playedLook")); box.innerHTML = d.getElementById("names").innerHTML; }).catch(() => { const box = $("#played"); if (box) box.innerHTML = `<p class="empty">The names aren't loading just now.</p>`; });
-    return { where: "names from the room", html: `<section class="page">${HALVES("played")}<div class="played" id="played"></div></section>` };
+      if (!$("#playedLook")) document.head.appendChild(d.getElementById("playedLook")); quietNames(box, d.getElementById("names")); }).catch(() => { const box = $("#played"); if (box) box.innerHTML = `<p class="empty">The names aren't loading just now.</p>`; });
+    return { where: "names from the room", html: `<section class="page"><div class="played quiet" id="played"></div></section>` };
   },
   person(arg) { // their thread through Shai: every night, set, mix and record, in time order, then everything of theirs to play
     const name = [...PEOPLE.keys()].find(n => slug(n) === arg); if (!name) return views.people();
