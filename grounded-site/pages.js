@@ -50,7 +50,7 @@ const HALVES = on => `<div class="halves"><a href="#people"${on === "people" ? '
 const views = {
   room() {
     const r = roomAt(Date.now());
-    return { where: "the room", html: `<section class="page room home">
+    return { where: "", html: `<section class="page room home">
 <div class="mhead">${$("#brand").innerHTML}</div>
 <div class="left">
 <div class="lab"><span class="cap mute"><i class="dot onair"></i>on air</span><span class="v name">${personLink(r.set.artist)}</span><span class="num">grounded ${esc(r.set.n)}</span></div>

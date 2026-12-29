@@ -253,9 +253,10 @@ const TONES = [42, 50, 38, 46, 34]; // earlier pebbles are the same clay, fainte
 /* the rug lies on the floor, so it's narrower at the back: a place on it (0 to 1 each way) and where that is on the page */
 const rugWide = y => (.84 + .16 * y) * .92;
 const onRug = (x, y) => [50 + (x - .5) * 100 * rugWide(y), 10 + y * 76];
+const placeName = t => ({ "United Kingdom": "the UK", "United States": "the US", "Netherlands": "the Netherlands" })[t] || t; // when only the country is known
 function stoneSpan(st, kind) { // kind: "" left earlier today, "now" here now, "mine" you
   const s = st.s || 0, w = (9 + (s % 5)) * (.8 + .4 * st.y), h = w * (.62 + (s % 5) * .03), [x, y] = onRug(st.x, st.y);
-  const who = kind === "mine" ? "yours, move it where you like" : kind === "now" ? st.nod ? "listening now" + (st.from ? " from " + st.from : "") + ", press to send a nod" : "listening now" + (st.from ? " from " + st.from : "") : "listened earlier" + (st.from ? " from " + st.from : "");
+  const who = kind === "mine" ? "yours, move it where you like" : kind === "now" ? st.nod ? "listening now" + (st.from ? " from " + placeName(st.from) : "") + ", press to send a nod" : "listening now" + (st.from ? " from " + placeName(st.from) : "") : "listened earlier" + (st.from ? " from " + placeName(st.from) : "");
   return `<i class="stone${kind ? " " + kind : ""}" data-who="${esc(who)}"${st.nod ? ` data-nod="${esc(st.nod)}" role="button" tabindex="0" aria-label="send a nod"` : ""} style="left:${x.toFixed(2)}%;top:${y.toFixed(2)}%;width:${w.toFixed(1)}px;height:${h.toFixed(1)}px;${kind ? "" : `background:color-mix(in srgb,var(--clay) ${TONES[s % TONES.length]}%,var(--paper));`}--r:${(s % 40) - 20}deg;transform:translate(-50%,-50%) rotate(var(--r))"></i>`;
 }
 function stonesHTML() {
