@@ -212,3 +212,14 @@ html .played.quiet .say{color:var(--mute);margin-bottom:30px}.played.quiet .shar
 html .played.quiet li>span{display:none}html .played.quiet li em{color:var(--mute);margin-top:2px}html .played.quiet li em a{font-style:normal;display:inline;padding:4px 0;margin:0}
 .letters{display:flex;flex-wrap:wrap;margin:0 0 26px -10px}.letters button{font:inherit;font-size:22px;color:var(--mute);background:none;border:0;min-width:44px;min-height:44px;padding:0 10px;cursor:pointer}.letters button[aria-pressed=true]{color:var(--ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:6px}
 @media (min-width:900px){.letters button{min-width:38px;padding:0 7px}.letters{margin-left:-7px}}
+
+/* people and sessions match home: names slanted at one size, every other word upright and grey at another. No capitals on either page */
+:root{--names:22px;--words:18px}
+@media (max-width:820px){:root{--names:20px;--words:17px}}
+html .people a,html .sessions .mix.c .mname .v,html .played.quiet :is(.shared,#letterNames),html .played.quiet .letters button{font-size:var(--names)}
+html .page .on-say:has(+.people),html .names-door,html .played.quiet :is(.say,li em),html .sessions :is(.kinds,.kinds button,.sounds,.sounds button,.views button,#mixSay,.rest,.mixmore,.mixmore .m,.mx,.mtags,.mtl,.tried,.crates),html .sessions .mix.c :is(.mname .m,.mname .snd,.mlen),html .sessions .find.big input{font-size:var(--words);line-height:1.35}
+html .page .on-say:has(+.people){color:var(--mute)}
+html .sessions .sounds button{font-style:normal}
+html .sessions :is(.cap,.btn){font:400 var(--words)/1.3 "EB Garamond",Georgia,serif!important;letter-spacing:0!important;text-transform:none!important}
+html .sessions .wall .fname{font-size:var(--names)}html .sessions .wall .face{font-size:var(--words)}
+html .sessions .mix.c{padding:10px 0}
