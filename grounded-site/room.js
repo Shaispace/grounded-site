@@ -68,7 +68,7 @@ function paintLight() {
    The music plays on. It runs on the clock, so it's the same moment for everyone. With reduced motion, one turn takes the
    whole of STILLNESS. To change the speed, change LAP: a whole number of laps has to fit in STILLNESS. */
 const STILLNESS = 45 * 60, LAP = matchMedia("(prefers-reduced-motion: reduce)").matches ? STILLNESS : 90; // seconds
-const MA = 16, BREATH = Math.min(MA, LAP * .05), LIT = 3, STICK = .56; // seconds: the long pause, the short one, drawing the new mark; then half its first length, in radians
+const MA = 16, BREATH = Math.min(MA, LAP * .05), STICK = .56; // seconds: the long pause and the short one; then half its first length, in radians
 let LINE = null; // how far the drawn line is from the centre, all the way round, read once from the line itself
 function lineAt(arc) {
   const n = 720, total = arc.getTotalLength(); if (!total) return null;
@@ -92,21 +92,15 @@ function inkPath(L, mid, half, weight) { // the swell centred at an angle from t
   }
   return "M" + out.concat(inn).join("L") + "Z";
 }
-let inkFrame = 0;
 function paintInk() {
   const ink = $("#ink"), t = Date.now() / 1000 % STILLNESS, s = t % LAP, gap = t < LAP ? MA : BREATH;
   document.body.classList.toggle("ma", !!ink && t < MA);
   if (!ink || document.hidden) return;
   LINE = LINE || lineAt(ink.previousElementSibling); if (!LINE) return;
-  if (s < gap) { ink.setAttribute("d", ""); return; }
-  if (s < gap + LIT) { // drawn from the start of the line, smoothly
-    const k = (s - gap) / LIT, half = STICK * k * k * (3 - 2 * k);
-    ink.setAttribute("d", inkPath(LINE, half, half, 5.4 * Math.sqrt(half / STICK)));
-    if (!inkFrame) inkFrame = requestAnimationFrame(() => { inkFrame = 0; paintInk(); });
-    return;
-  }
-  const f = (s - gap - LIT) / (LAP - gap - LIT);
-  ink.setAttribute("d", inkPath(LINE, STICK + (LINE.end - STICK) * f, STICK * (1 - f), 5.4 * Math.pow(1 - f, .45)));
+  if (s <= gap) { ink.setAttribute("d", ""); return; }
+  // its front moves at one steady speed from the start of the line to the end. It comes out of the start of the line as it goes, until it's as long as it should be by then
+  const f = (s - gap) / (LAP - gap), front = LINE.end * f, burnt = 2 * STICK * (1 - f), half = Math.pow(Math.pow(front, -6) + Math.pow(burnt, -6), -1 / 6) / 2;
+  ink.setAttribute("d", inkPath(LINE, front - half, half, 5.4 * Math.pow(half / STICK, .47)));
 }
 
 /* the about page: as you read down, the room's light slowly goes down, and the column of words moves from the wall to the
