@@ -250,24 +250,24 @@ const onRug = (x, y) => [50 + (x - .5) * 100 * rugWide(y), 10 + y * 76];
 const placeName = t => ({ "United Kingdom": "the UK", "United States": "the US", "Netherlands": "the Netherlands" })[t] || t; // when only the country is known
 function stoneSpan(st, kind) { // kind: "" left earlier today, "now" here now, "mine" you
   const s = st.s || 0, w = (9 + (s % 5)) * (.8 + .4 * st.y), h = w * (.62 + (s % 5) * .03), [x, y] = onRug(st.x, st.y);
-  const who = kind === "mine" ? "yours, move it where you like" : kind === "now" ? st.nod ? "listening now" + (st.from ? " from " + placeName(st.from) : "") + ", press to send a nod" : "listening now" + (st.from ? " from " + placeName(st.from) : "") : "listened earlier" + (st.from ? " from " + placeName(st.from) : "");
+  const who = kind === "mine" ? route === "room" ? "yours, move it where you like" : "this one is you" : kind === "now" ? st.nod ? "listening now" + (st.from ? " from " + placeName(st.from) : "") + ", press to send a nod" : "listening now" + (st.from ? " from " + placeName(st.from) : "") : "listened earlier" + (st.from ? " from " + placeName(st.from) : "");
   return `<i class="stone${kind ? " " + kind : ""}" data-who="${esc(who)}"${st.nod ? ` data-nod="${esc(st.nod)}" role="button" tabindex="0" aria-label="send a nod"` : ""} style="left:${x.toFixed(2)}%;top:${y.toFixed(2)}%;width:${w.toFixed(1)}px;height:${h.toFixed(1)}px;${kind ? "" : `background:color-mix(in srgb,var(--clay) ${TONES[s % TONES.length]}%,var(--paper));`}--r:${(s % 40) - 20}deg;transform:translate(-50%,-50%) rotate(var(--r))"></i>`;
 }
 function stonesHTML() {
   const mine = myStone(), own = mine && STONES.find(st => st.s === mine.s);
-  const own1 = route === "in", others = (HERE[own1 ? hereRoom : "room"] || []).filter(k => k !== MEDOT).slice(-60), at = k => { const h = hsh(k); return { x: .08 + (h % 997) / 997 * .84, y: .1 + ((h >>> 11) % 991) / 991 * .8, s: h % 1000 }; };
+  const own1 = route !== "room", others = (HERE[own1 ? hereRoom : "room"] || []).filter(k => k !== MEDOT).slice(-60), at = k => { const h = hsh(k); return { x: .08 + (h % 997) / 997 * .84, y: .1 + ((h >>> 11) % 991) / 991 * .8, s: h % 1000 }; };
   const left = own1 ? "" : STONES.filter(st => st !== own).map(st => stoneSpan(st, "")).join("");
   return left + others.map(k => stoneSpan({ ...at(k), from: TOWNS[k], nod: others.length === 1 ? k : "" }, "now")).join("") + (mine || own1 ? stoneSpan(mine && !own1 ? mine : at(MEDOT), "mine") : "");
 }
-const pebbleSay = () => myStone() ? "pebbles from today's listeners" : "place your pebble on the rug";
+const pebbleSay = () => route !== "room" ? hereSays((HERE[hereRoom] || []).filter(k => k !== MEDOT).length + 1, route) : myStone() ? "pebbles from today's listeners" : "place your pebble on the rug";
 let rugWas = "", told = null, carry = null, carried = 0; // told: the stone the words are about; carry: your stone, while you hold it
 function sayPebble() {
   const line = $("#pebbleSay"), words = told || pebbleSay(); if (!line) return;
   if (line.textContent !== words) line.textContent = words;
-  line.classList.toggle("waits", !told && !myStone());
+  line.classList.toggle("waits", route === "room" && !told && !myStone());
 }
 function tellStone(el) {
-  document.querySelectorAll("#rug .tell").forEach(s => s.classList.remove("tell"));
+  document.querySelectorAll(".rug .tell").forEach(s => s.classList.remove("tell"));
   told = el ? el.dataset.who : null; if (el) el.classList.add("tell");
   sayPebble();
 }
@@ -307,13 +307,13 @@ document.addEventListener("pointermove", e => {
   const { on, at } = carry; carry = null; if (!on) return;
   document.documentElement.classList.remove("carrying"); carried = Date.now(); leaveStone(...at);
 }));
-document.addEventListener("pointerover", e => { if (e.pointerType === "mouse" && !carry && $("#pebbleSay")) { const s = e.target.closest("#rug .stone"); if (s || told) tellStone(s); } });
+document.addEventListener("pointerover", e => { if (e.pointerType === "mouse" && !carry && $("#pebbleSay")) { const s = e.target.closest(".rug .stone"); if (s || told) tellStone(s); } });
 let hush = 0;
 document.addEventListener("click", e => {
   const rug = e.target.closest(".rug"); if (!rug || Date.now() - carried < 300) return;
   const nod = e.target.closest("[data-nod]");
   if (nod) { checkIn(hereRoom || "room", false, nod.dataset.nod); const me = $(".rug .stone.mine"); if (me) { me.classList.remove("sent"); void me.offsetWidth; me.classList.add("sent"); } return; }
-  if (rug.id !== "rug") return; // the day's stones are left at home
+  if (rug.id !== "rug") { const s = !fine.matches && e.target.closest(".stone"); if (s) { tellStone(s); clearTimeout(hush); hush = setTimeout(() => tellStone(null), 4000); } return; } // the day's stones are left at home
   const s = e.target.closest(fine.matches ? ".stone.mine" : ".stone"); // with a mouse, pointing has already said who it is, so a press always places yours
   if (s) { tellStone(s); clearTimeout(hush); if (!fine.matches) hush = setTimeout(() => tellStone(null), 4000); return; }
   leaveStone(...rugSpot(e));
@@ -358,13 +358,13 @@ function hereLoop() { // every five minutes; every twenty seconds when there are
 const NUMW = "two three four five six seven eight nine ten eleven twelve".split(" ");
 function hereSays(n, room) {
   const late = (h => h < 5 || h >= 23)(new Date().getHours());
-  if (n <= 1) return late ? "just you and the records" : room === "members" ? "you have the members' room to yourself" : "you have the room to yourself";
+  if (n <= 1) return late ? "just you and the records" : room === "members" ? "you have the members' room to yourself" : room === "in" ? "you have this one to yourself" : "you have the room to yourself";
   if (n === 2) return "someone else is listening with you";
   if (n <= 12) return NUMW[n - 2] + " of you on the rug";
   return (room === "members" ? "a full members' room" : "the room's full tonight") + " \u00b7 " + n + " listening";
 }
 function paintHere() {
-  if (route === "room" || route === "in") { paintRug(); if (NODS.length) { NODS = []; const o = $(".rug [data-nod]"); if (o) { o.classList.add("nod"); setTimeout(() => o.classList.remove("nod"), 2600); } } return; } // on the home page, and with a mix full screen, everyone sits on the rug
+  if ($(".page.home")) { paintRug(); if (NODS.length) { NODS = []; const o = $(".rug [data-nod]"); if (o) { o.classList.add("nod"); setTimeout(() => o.classList.remove("nod"), 2600); } } return; } // on the home page, in the members' room and with a mix full screen, everyone sits on the rug
   const box = $("#here"); if (!box) return;
   const room = route === "members" ? "members" : "room";
   const others = (HERE[room] || []).filter(k => k !== MEDOT).slice(-60), n = others.length + 1, ids = [MEDOT, ...others];

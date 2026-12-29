@@ -168,6 +168,7 @@ function tick() {
   }
   paintBar(); onAirSlot(); paintIn();
   if (route === "members") { // the members' room moves on like the room itself
+    const pt = $("#ptime"), pn = peckham(); if (pt && pt.textContent !== pn) pt.textContent = pn;
     const mr = mixRoomAt(Date.now()), inRoom = inMroom();
     if (mr) {
       const pos = mroomPos(mr), len = MIXNOW && MIXNOW.room ? MIXNOW.mix.secs : mr.secs;

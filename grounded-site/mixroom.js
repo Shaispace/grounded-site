@@ -37,17 +37,20 @@ views.in = arg => {
   const name = m.set ? m.set.artist : rowName(m), pic = m.set ? thumb(m.set.id) : m.picture, pos = inPos(m), film = m.set && !m.set.sound;
   const about = m.set ? m.set.sounds : (m.genres || []).slice(0, 3).join(", ") || m.kind; day = !m.set && titleDay(m.title) || m.date; // the night itself, where its title says; otherwise the day it was shared
   inOwn = inOn(m); nowTrack(m, 0);
-  return { where: name, html: `<section class="page room mix-room">
+  return { where: "", html: `<section class="page room home mix-room">
+<div class="mhead">${$("#brand").innerHTML}</div>
 <div class="left">
-<div class="lab"><span class="cap mute">${esc(mixLine(m))}${day ? " \u00b7 " + esc(fmtDate(day)) : ""}</span><span class="v name">${m.set ? personLink(name) : esc(name)}</span></div>
-<div class="lab"><span class="cap">${esc(about)}</span><span class="line"><span id="inPos">${hms(pos)}</span><i></i><span>${hms(m.secs)}</span></span><input class="in-seek" id="inSeek" type="range" min="0" max="${Math.floor(m.secs || 1)}" step="1" value="${Math.floor(pos)}" aria-label="Where you are in it" hidden><span class="v mtrack" id="inTrack"></span></div>
+<div class="lab"><span class="cap mute">${esc(m.set || !m.kind ? "session" : m.kind)}</span><span class="v name">${m.set ? personLink(name) : esc(name)}</span><span class="num">${esc([mixLine(m) === m.kind ? "" : mixLine(m), day ? fmtDate(day) : ""].filter(Boolean).join(" \u00b7 "))}</span></div>
+<div class="lab"><span class="cap" id="inSounds">${esc(about)}</span><span class="line"><span id="inPos">${hms(pos)}</span><i></i><span>${hms(m.secs)}</span></span><input class="in-seek" id="inSeek" type="range" min="0" max="${Math.floor(m.secs || 1)}" step="1" value="${Math.floor(pos)}" aria-label="Where you are in it" hidden><span class="v mtrack" id="inTrack"></span></div>
 <figure class="room-film${pic ? "" : " nopic"}">${pic ? `<div class="filmbox"><button class="stillbtn" data-inplay aria-label="Play or pause ${esc(name)}"><img class="still"${m.set ? ` data-slot="${m.set.id}"` : ""} src="${esc(pic)}" alt="${esc(name)}"></button>${film ? BIGGER(i, "the film") : ""}</div>` : ""}
-<div class="acts quiet">${m.set ? `<a href="${setHref(i)}">the session</a>${inListBtn(m)}<button data-share="${i}">share</button>` : inListBtn(m)}</div><div class="macts in-keep">${saveButtons(keyOf(m))}</div></figure>
+<div class="acts quiet">${m.set ? `<a href="${setHref(i)}">the session</a>${inListBtn(m)}<button data-share="${i}">share</button>` : inListBtn(m)}</div></figure>
 </div>
 <div class="right">
 <button class="ring" id="inRing" data-inplay>${ringSVG().replace('id="arc"', 'id="inArc"')}<span class="say" id="inSay"></span></button>
-<div class="rug-wrap"><div class="rug" role="img" aria-label="Whoever else has this open">${rugSVG}<div id="rugStones">${stonesHTML()}</div></div></div>
+<div class="rug-wrap"><div class="rug" role="img" aria-label="Whoever else has this open">${rugSVG}<div id="rugStones"></div></div></div>
+<p class="pebble-say" id="pebbleSay" aria-live="polite">${pebbleSay()}</p>
 </div>
+<div class="lab later">${clockHTML()}<div class="in-keep">${saveButtons(keyOf(m))}</div></div>
 </section>` };
 };
 /* on a session's own page: while that session is playing, chosen or in one of the rooms, the song that's on now leads its details */
@@ -86,6 +89,7 @@ function paintIn() { // once a second, and straight after a press
   paintSong();
   if (route !== "in" || !IN) return;
   if (inOwn && o && o.crate && o.key !== inKey(IN)) { inOwn = false; history.replaceState(null, "", "#in-" + o.key); go(); return; } // a crate moved on to the next one, and the page goes with it
+  const pt = $("#ptime"), pn = peckham(); if (pt && pt.textContent !== pn) pt.textContent = pn;
   const m = IN, on = inOwn = inOn(m), pos = inPos(m), going = inGoing(m), say = $("#inSay"), v = going ? "on" : "off"; if (!say) return;
   if (say.dataset.v !== v) { say.dataset.v = v; say.innerHTML = inSay(m); $("#inRing").setAttribute("aria-label", (going ? "Pause " : "Play ") + (m.set ? m.set.artist : rowName(m))); $("#inRing").classList.toggle("resting", !going); }
   $("#inArc").setAttribute("stroke-dasharray", (1376 * Math.min(1, pos / (m.secs || 1))).toFixed(1) + " 1376");

@@ -61,6 +61,9 @@ const quietNames = (box, all) => {
   box.querySelector(".letters").addEventListener("click", e => { const b = e.target.closest("[data-letter]"); if (!b) return; const on = b.getAttribute("aria-pressed") !== "true";
     box.querySelectorAll("[data-letter]").forEach(x => x.setAttribute("aria-pressed", x === b && on)); box.querySelector("#letterNames").innerHTML = on ? letters.find(l => l.id === b.dataset.letter).ul : ""; });
 };
+/* shared by home, the members' room and a session's full page, which are one layout (.page.room.home in design.css) */
+const progBtn = () => `<button class="cap prog" id="prog" aria-expanded="${PROG}" aria-controls="progList">today's programme${AWAY() ? ", your time" : ""}<svg viewBox="0 0 14 11" aria-hidden="true"><path d="M1.9 2.7Q4.6 5.1 6.8 8.3Q9 4.9 12.3 2.3"/></svg></button>`;
+const clockHTML = () => `<span class="ptime">it's <span id="ptime">${peckham()}</span> in Peckham<span id="rain">${rainHTML()}</span><span id="sky">${skyHTML()}</span></span>`;
 const views = {
   room() {
     const r = roomAt(Date.now());
@@ -77,7 +80,7 @@ const views = {
 <div class="rug-wrap"><div class="rug" id="rug" role="button" tabindex="0" aria-label="Place your pebble on the rug">${rugSVG}<div id="rugStones">${stonesHTML()}</div></div></div>
 <p class="pebble-say" id="pebbleSay" aria-live="polite">${pebbleSay()}</p>
 </div>
-<div class="lab later"><button class="cap prog" id="prog" aria-expanded="${PROG}" aria-controls="progList">today's programme${AWAY() ? ", your time" : ""}<svg viewBox="0 0 14 11" aria-hidden="true"><path d="M1.9 2.7Q4.6 5.1 6.8 8.3Q9 4.9 12.3 2.3"/></svg></button><div class="prog-list" id="progList">${upNext(r).map(u => `<a class="v" href="${setHref(u.i)}" data-card="set:${u.i}"><span class="t">${u.at}</span>${esc(u.set.artist)}</a>`).join("")}</div><span class="ptime">it's <span id="ptime">${peckham()}</span> in Peckham<span id="rain">${rainHTML()}</span><span id="sky">${skyHTML()}</span></span></div>
+<div class="lab later">${progBtn()}<div class="prog-list" id="progList">${upNext(r).map(u => `<a class="v" href="${setHref(u.i)}" data-card="set:${u.i}"><span class="t">${u.at}</span>${esc(u.set.artist)}</a>`).join("")}</div>${clockHTML()}</div>
 <div class="room-below">
 ${glimpseHTML()}
 <div class="words"><p>The room never closes. Whatever's playing now, everyone here is hearing it too.</p><p>Take your shoes off. Stay as long as you like.</p></div>
@@ -111,17 +114,19 @@ ${!ME.member && restLine() ? `<p class="rest"><span id="mixRest">${restLine()}</
     const ni = now && now.set ? SETS.indexOf(now.set) : -1, film = ni >= 0 && !now.set.sound; // the same two quiet words as home; a mix has no page of its own, so it gets share
     const tl = ni >= 0 ? (tracksFor(now.set) ? `<button data-tracklist="${ni}">tracklist</button>` : "") : now && full.count ? `<button data-mixtl="${esc(full.id)}">tracklist</button>` : "";
     const acts = `<div class="acts quiet">${ni >= 0 ? `<a href="${setHref(ni)}">the session</a>${tl}` : `${tl}<button data-share="mroom">share</button>`}</div>`;
-    return { where: "members", html: `<section class="page room members-room">
+    return { where: now ? "" : "members", html: `<section class="page room${now ? " home" : ""} members-room">
 ${now ? `<p class="first-line">${ME.member ? `${GIFT.fresh() ? "Come in" : "Welcome back"}.<br>Pull up a cushion, <em>${esc(roomName(now))}</em> ${/^(?!.*\b(with|set)\b).* (&|and) /i.test(roomName(now)) ? "are" : "is"} on.` : "The members' room.<br>Everything we've recorded, day and night."}</p>
 <div class="left">
-<div class="lab"><span class="cap mute"><i class="dot onair"></i>on air</span><span class="v name">${esc(roomName(now))}</span></div>
-<div class="lab"><span class="cap">${esc(about || now.kind)}</span><span class="line"><span id="mPos">${hms(off)}</span><i></i><span>${hms(now.secs)}</span></span><span class="v mtrack" id="mTrack">${esc(nowLine(nowTrack(now, off)))}</span></div>
+<div class="lab"><span class="cap mute"><i class="dot onair"></i>on air</span><span class="v name">${esc(roomName(now))}</span><span class="num">${esc(mixLine(now.set ? now : full))}</span></div>
+<div class="lab"><span class="cap" id="mSounds">${esc(about || now.kind)}</span><span class="line"><span id="mPos">${hms(off)}</span><i></i><span>${hms(now.secs)}</span></span><span class="v mtrack" id="mTrack">${esc(nowLine(nowTrack(now, off)))}</span></div>
 <figure class="room-film${pic ? "" : " nopic"}">${pic ? `<div class="filmbox"><button class="stillbtn" data-mixroom aria-label="Listen in to the members' room"><img class="still"${now.set ? ` data-slot="${now.set.id}"` : ""} src="${esc(pic)}" alt="${esc(now.title)}"></button>${film ? BIGGER("mroom", "the film") : ""}</div>` : ""}${acts}</figure>
 </div>
 <div class="right">
 <a class="ring${inRoom ? "" : " resting"}" id="mring" href="#members" data-mixroom aria-label="Listen in to the members' room">${ringSVG().replace('id="arc"', 'id="marc"')}<span class="say" id="msay">${inRoom ? "listening" : BIGPLAY}</span></a>
+<div class="rug-wrap"><div class="rug" role="img" aria-label="Whoever else is in the members' room">${rugSVG}<div id="rugStones"></div></div></div>
+<p class="pebble-say" id="pebbleSay" aria-live="polite">${pebbleSay()}</p>
 </div>
-<div class="lab later"><span class="cap">today's programme${AWAY() ? ", your time" : ""}</span>${mixSlotsAfter(r ? r.at : Date.now(), 4).map(x => `<span class="v"><span class="t">${clock(x.at)}</span>${esc(roomName(x.mix))}</span>`).join("")}</div>
+<div class="lab later">${progBtn()}<div class="prog-list" id="progList">${mixSlotsAfter(r ? r.at : Date.now(), 4).map(x => `<span class="v"><span class="t">${clock(x.at)}</span>${esc(roomName(x.mix))}</span>`).join("")}</div>${clockHTML()}</div>
 <div class="room-below under"><div class="words${ME.member ? " mine" : ""}">${ME.member ? `<p class="acts"><a class="btn" href="#sets">see all sessions</a>${ME.gift ? "" : `<button class="btn quiet" data-signout>sign out</button>`}</p>${GIFT.mine()}` : KEEPOPEN()}</div></div>` : `<div class="left"><p class="empty">${LIVE ? "(the members' room opens as soon as the first mixes are in)" : "(the members' room opens once the site is connected to Patreon)"}</p></div>`}
 </section>` };
   },
@@ -308,7 +313,7 @@ function go(stay) {
   }
   if (route !== "about" && document.documentElement.classList.contains("on-about")) turnLights(); // out of the dimmed page: the light comes straight back, not over a minute
   document.documentElement.classList.toggle("on-about", route === "about");
-  document.documentElement.classList.toggle("at-home", route === "room");
+  document.documentElement.classList.toggle("at-home", !!$(".page.home"));
   moreOpen(["on", "nights", "shelf", "kept", "about", "circle"].includes(route));
   paintLight(); paintInk(); tick(); place(); silentFilm(); hereFollow();
 }
