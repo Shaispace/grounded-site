@@ -302,7 +302,7 @@ async function boot() {
   const cancelled = () => { const bare = v => String(v || "").replace(/^ev_/, ""), gone = new Set((PLAYED.cancelled || []).map(bare)); EVENTS = EVENTS.filter(e => !gone.has(bare(e.id)) && !gone.has(bare(String(e.url || "").split("/").pop()))); }; // nights that were called off
   cancelled(); PEOPLE = buildPeople();
   lookOutside(); setInterval(lookOutside, 10 * 60 * 1000);
-  go(); setInterval(tick, 1000); setInterval(paintLight, 60 * 1000); setInterval(paintInk, 50);
+  go(); warmSilent(); setInterval(tick, 1000); setInterval(paintLight, 60 * 1000); setInterval(paintInk, 50);
   // then everything else, side by side, filling in as it arrives
   const sound = opt("/.netlify/functions/mixes?sessions").then(audio => { AUDIO = (audio && audio.sessions) || {}; SETDOCS = null; // on phones, both players are made ready for the first press, the one the room needs now first
     const [one, two] = viaMixcloud(roomAt(Date.now()).set) ? [warmMix, warmFilm] : [warmFilm, warmMix]; one(); setTimeout(two, 1500); });
