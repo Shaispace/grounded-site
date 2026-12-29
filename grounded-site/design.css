@@ -605,3 +605,21 @@ html.carrying,html.carrying *{cursor:grabbing!important;user-select:none;-webkit
 /* the sky over Peckham, under the clock: nothing there until it's known */
 #sky{display:block}#sky svg{display:block;width:32px;height:32px;margin:7px 0 0 -3px;fill:var(--stone)}
 @media(max-width:820px){#sky svg{width:28px;height:28px;margin-top:4px}}
+/* today's programme: a title and a small drawn arrow. On wide screens it stands level with the bottom of the rug and the list opens above it, in room
+   that's kept for it, so nothing moves; everywhere else the list drops down under it */
+.page .prog{position:relative;display:inline-flex;align-items:center;gap:8px;align-self:flex-start;padding:0;border:0;background:none;text-align:left;cursor:pointer;white-space:nowrap}
+.prog::after{content:"";position:absolute;inset:-14px -12px}
+.prog svg{width:13px;height:10px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;transition:transform .35s ease}
+.prog[aria-expanded=true] svg{transform:rotate(180deg)}
+.page .prog:hover,.page .prog[aria-expanded=true]{color:var(--ink)}
+.prog-list{display:flex;flex-direction:column;gap:inherit}
+@media (min-width:821px){html .page .prog{font-size:18px;gap:10px}.prog svg{width:16px;height:12px}} /* the same size as "on air" */
+@media (max-width:1079px){.prog[aria-expanded=false]+.prog-list{display:none}.prog[aria-expanded=true]::after{bottom:-3px}}
+@media (max-width:820px){.prog-list{width:0;min-width:100%}} /* the title stays put when the list opens */
+@media (min-width:1080px){
+  .prog-list{order:1;transition:opacity .35s ease,visibility .35s}
+  .page .prog{order:2;height:24px;margin:6px 0 calc(var(--row) - 6px)} /* its words stand level with the bottom of the rug and the film */
+  .prog svg{transform:rotate(180deg)}.prog[aria-expanded=true] svg{transform:none}
+  .prog[aria-expanded=false]+.prog-list{opacity:0;visibility:hidden}
+}
+@media (prefers-reduced-motion:reduce){.prog svg,.prog-list{transition:none}}

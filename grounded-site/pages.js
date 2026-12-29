@@ -42,6 +42,9 @@ const BIGGER = (w, name) => `<button class="bigger" data-theatre="${w}" aria-lab
 /* when it's raining in Peckham, the clock says so, and the word opens a session someone chose for rain (netlify/functions/rain.mjs) */
 let RAIN = null;
 const rainHTML = () => { const i = RAIN && RAIN.raining ? SETS.findIndex(s => s.n === RAIN.set) : -1; return i < 0 ? "" : ` and <a href="${setHref(i)}" data-play="${i}" title="${esc(SETS[i].artist)}${RAIN.by ? ", chosen for rain by " + esc(RAIN.by) : ""}">raining</a>`; };
+/* today's programme on home is only its title until it's pressed. It stays as you left it while you look around */
+let PROG = false;
+document.addEventListener("click", e => { const b = e.target.closest("#prog"); if (b) b.setAttribute("aria-expanded", PROG = !PROG); });
 /* and the sky there now, as one small drawing under the clock (img/sky.svg) */
 const SKIES = { sun: "sunny", partday: "some cloud", cloud: "cloudy", rain: "raining", storm: "stormy", snow: "snowing", fog: "foggy", moon: "a clear night", partnight: "a cloudy night" };
 const skyHTML = () => { const w = RAIN && SKIES[RAIN.sky]; return w ? `<svg role="img" aria-label="${w}"><title>${w}</title><use href="img/sky.svg#${RAIN.sky}"/></svg>` : ""; };
@@ -63,7 +66,7 @@ const views = {
 <div class="rug-wrap"><div class="rug" id="rug" role="button" tabindex="0" aria-label="Place your pebble on the rug">${rugSVG}<div id="rugStones">${stonesHTML()}</div></div></div>
 <p class="pebble-say" id="pebbleSay" aria-live="polite">${pebbleSay()}</p>
 </div>
-<div class="lab later"><span class="cap">today's programme${AWAY() ? ", your time" : ""}</span>${upNext(r).map(u => `<a class="v" href="${setHref(u.i)}" data-card="set:${u.i}"><span class="t">${u.at}</span>${esc(u.set.artist)}</a>`).join("")}<span class="ptime">it's <span id="ptime">${peckham()}</span> in Peckham<span id="rain">${rainHTML()}</span><span id="sky">${skyHTML()}</span></span></div>
+<div class="lab later"><button class="cap prog" id="prog" aria-expanded="${PROG}" aria-controls="progList">today's programme${AWAY() ? ", your time" : ""}<svg viewBox="0 0 14 11" aria-hidden="true"><path d="M1.9 2.7Q4.6 5.1 6.8 8.3Q9 4.9 12.3 2.3"/></svg></button><div class="prog-list" id="progList">${upNext(r).map(u => `<a class="v" href="${setHref(u.i)}" data-card="set:${u.i}"><span class="t">${u.at}</span>${esc(u.set.artist)}</a>`).join("")}</div><span class="ptime">it's <span id="ptime">${peckham()}</span> in Peckham<span id="rain">${rainHTML()}</span><span id="sky">${skyHTML()}</span></span></div>
 <div class="room-below">
 ${glimpseHTML()}
 <div class="words"><p>The room never closes. Whatever's playing now, everyone here is hearing it too.</p><p>Take your shoes off. Stay as long as you like.</p></div>
