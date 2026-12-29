@@ -279,6 +279,13 @@ ${heard.length ? `<div class="pp-heard"><span class="cap">their music in other s
 };
 
 let route = "room";
+/* on phones the first screen ends on the name (design.css, --u). A long one takes two lines, so the circle and rug leave room for the second */
+function nameFit() {
+  const page = $(".page.room.home"), n = page && page.querySelector(".left .name"); if (!n) return;
+  const line = parseFloat(getComputedStyle(n).lineHeight) || n.offsetHeight, more = Math.round(n.offsetHeight / line) - 1;
+  page.style.setProperty("--wrap", Math.max(0, more) * line + "px");
+}
+addEventListener("resize", nameFit); if (document.fonts) document.fonts.ready.then(nameFit);
 function go(stay) {
   const h = location.hash.slice(1) || "room", y = scrollY;
   if (!stay) { crateOpen = ""; openRow = ""; }
@@ -301,6 +308,7 @@ function go(stay) {
   clearTimeout(cardTimer); card.classList.remove("on");
   $("#back").hidden = route === "room";
   if (route === "room") paintRug();
+  nameFit();
   const mfind = $("#mfind"); if (mfind) { mfind.addEventListener("input", () => findMixes(mfind.value)); mfind.addEventListener("keydown", e => { if (e.key === "Enter" && !mfind.value) { mfind.value = mfind.placeholder; findMixes(mfind.value); } if (e.key === "Enter" && !fine.matches) mfind.blur(); }); if (mixQ) { mfind.value = mixQ; findMixes(mixQ); } } // a search survives the page redrawing
   if (keep !== null) { $("#strip").scrollLeft = keep; } else scrollTo(0, stay ? y : 0);
   const strip = $("#strip"); if (strip) dragStrip(strip);
