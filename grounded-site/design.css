@@ -667,3 +667,25 @@ html .page.room.home .in-keep .btn{color:var(--mute);text-decoration:none!import
 }
 @media (min-width:821px) and (max-height:740px){html .page.room.home.members-room .first-line{margin-top:-19px}}
 @media (max-width:820px){html .page.room.home.members-room .first-line{font-size:var(--small);max-width:none;padding:0;margin:-20px 0 10px}}
+
+/* phones: one column, one thing at a time. Who's on, what it is, the film from edge to edge, then today's programme with the time under it.
+   Home, a session's page and the members' room all get it from here */
+@media (max-width:820px){
+  html .page.room.home:not(.plain){grid-template-rows:none}
+  html .page.room.home:not(.plain)>.later{display:contents}
+  html .page.room.home:not(.plain) .left .lab:first-child{grid-column:1/-1;margin-top:44px!important}
+  html .page.room.home :is(#rSounds,#mSounds,#inSounds){margin-top:26px} /* as far under the name as "on air" is under the words below the rug */
+  html .page.room.home:not(.plain) .left .lab:nth-child(2) .line,html .page.room.home :is(#rTrack,#mTrack,#inTrack){grid-column:1/-1}
+  html .page.room.home:not(.plain) .room-film{margin-top:12px;width:100%;max-width:460px} /* 20px under the last words, so it looks like one more line */
+  html .page.room.home:not(.plain) .room-film :is(.filmbox,.stillbtn,.still,.acts){width:100%;max-width:none}
+  html .page.room.home .prog{grid-row:11;grid-column:1/-1;justify-self:start;margin-top:52px}
+  html .page.room.home .prog-list{grid-row:12;grid-column:1/-1;width:auto;min-width:0;margin:16px 0 6px}
+  html .page.room.home:not(.plain)>.later .ptime{grid-row:13;grid-column:1/-1;margin-top:14px}
+  html .page.room.home.mix-room>.later .ptime{margin-top:44px}
+  html .page.room.home:not(.plain) .room-below{grid-row:14}
+  html .page.room.home:not(.plain)>.news{grid-row:15}
+  html .page.room.home .glimpse{margin-left:0!important}
+  .num.ep{display:none} /* a session's number: the bar at the bottom of home has it, and the session's own page. A guest mix or a night still says what it is */
+}
+/* phones: the name stands over the middle of the circle, and its letters are as far from the circle as the rug is (40px) */
+@media (max-width:820px){.mhead{justify-self:center;width:124px;margin-bottom:36px}}

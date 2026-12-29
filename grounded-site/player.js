@@ -93,7 +93,7 @@ function start(set, at, room, crate, mroom) {
     playMix({ id: "yt-" + set.id, title: set.artist + ", Grounded (" + set.n + ")", key: soundOf(set).key, secs: soundOf(set).secs || set.secs, set }, at, !!mroom, room ? "room" : crate ? "crate:" + crate : "");
     return true;
   }
-  stopMix(); quietBandcamp();
+  stopMix(); quietBandcamp(); CANT = null;
   current = { set, room, crate, mroom }; seen(set.id);
   if (mode === "loading") { pending = () => { if (!start(set, at, room, crate, mroom)) open(yt(set.id, at), "_blank", "noopener"); }; return true; }
   if (mode !== "yt") return false;
@@ -207,7 +207,9 @@ function filmFailed() { // YouTube won't play this film (taken down, blocked, a 
     }
   }
   advance();
+  if (!playing && !MIXNOW) { const c = CANT = { name: failed.artist }; paintBar(); setTimeout(() => { if (CANT === c) { CANT = null; paintBar(); } }, 15000); }
 }
+let CANT = null; // a film someone chose that YouTube wouldn't play: the bar says so for a moment
 function shareLink(i, at) { const s = SETS[i]; return location.origin + "/s/" + setKey(s) + (at > 60 ? "?t=" + Math.floor(at) : ""); }
 async function share(btn) {
   const w = btn.dataset.share; let i, at = 0, title;

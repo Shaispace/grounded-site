@@ -232,16 +232,16 @@ const mixcloudApi = () => mixApi || (mixApi = new Promise((ok, no) => { const s 
 /* one press is enough on a phone. A phone only lets a player make sound if it's there and ready at the moment of the press, and Mixcloud
    never starts by itself on a phone. So on phones and tablets one Mixcloud player is made quietly when the page opens, a press wakes it
    straight away, and it's kept for everything after: each mix is loaded into it, and stopping only puts it out of sight */
-let BOX = null; // on phones: { w: the player once it's ready, ready: a promise of it, key: what's in it, woken: pressed at least once, going: what's in it has begun, cueing: on its way to starting }
+let BOX = null; // on phones: { w: the player once it's ready, ready: a promise of it, key: what's in it, woken: pressed at least once, going: what's in it has begun, has: the mix whose sound is certainly in it, again: what the next press does after giving up, cueing: on its way to starting }
 const mixSrc = (key, auto) => `https://player-widget.mixcloud.com/widget/iframe/?hide_cover=1&mini=1&light=${isDark() ? 0 : 1}&hide_artwork=1${auto ? "&autoplay=1" : ""}&feed=${encodeURIComponent(key)}`;
 function mixBox(key) {
   if (BOX) return BOX;
-  const b = BOX = { w: null, key, woken: false, going: false, cueing: false };
+  const b = BOX = { w: null, key, has: key, again: null, woken: false, going: false, cueing: false };
   $("#mixdock").classList.add("waiting"); $("#mixdock").inert = !MIXNOW;
   $("#mixFrame").innerHTML = `<iframe id="mixIframe" title="Mixcloud" width="100%" height="60" frameborder="0" allow="autoplay" src="${mixSrc(key)}"></iframe>`;
   b.ready = (async () => {
     const MC = await mixcloudApi(), w = MC.PlayerWidget($("#mixIframe")); await w.ready;
-    const toggle = w.togglePlay; w.togglePlay = () => b.cueing ? Promise.resolve() : toggle(); // a second press while it's getting ready changes nothing
+    const toggle = w.togglePlay; w.togglePlay = () => b.cueing ? Promise.resolve() : b.again ? b.again() : toggle(); // a second press while it's getting ready changes nothing
     hearMix(w, b); b.w = w; return w;
   })();
   b.ready.catch(() => { if (BOX === b) { BOX = null; mixApi = null; } }); // Mixcloud couldn't be reached: the next press tries again
@@ -251,23 +251,54 @@ function warmMix() { // with what's in the room, if its sound is on Mixcloud, as
   if (!pocket.matches || BOX || MIXNOW) return;
   const now = soundOf(roomAt(Date.now()).set), any = now || Object.values(AUDIO).find(a => a && a.key); if (any) mixBox(any.key);
 }
+/* the sound that was asked for never came. What's in the player may be another session, so it's never played: a fresh player is made with only
+   the right one in it, the bar says "listen", and the next press tries again from the same place */
+function boxGiveUp(m, at, live, t0, tries = 0) {
+  const old = BOX, { room, via } = MIXNOW, hold = { togglePlay: () => again(), play: () => again(), pause: () => Promise.resolve(), seek: () => Promise.resolve() };
+  const again = () => { if (BOX) BOX.again = null; return playMix(m, live ? at + (Date.now() - t0) / 1000 : MIXNOW ? MIXNOW.pos : at, room, via); };
+  if (old && old.w) try { old.w.pause(); } catch (_) {}
+  cueNow++; BOX = null; mixWidget = hold; HEARD = []; MIXNOW.pos = at || 0; MIXNOW.paused = true; MIXNOW.gone = true; // gone: the bar says it isn't available
+  const b = mixBox(m.key); b.again = again;
+  b.ready.then(w => { if (mixWidget === hold) mixWidget = w; }).catch(() => {});
+  // the fresh one may have been made while Mixcloud still wasn't answering: until its sound is there, make another now and then, less and less often
+  const waiting = () => BOX === b && b.again && MIXNOW && MIXNOW.mix === m && MIXNOW.paused;
+  if (tries < 6) setTimeout(async () => {
+    if (!waiting() || b.w && await Promise.race([b.w.getDuration(), waitFor(1500)]) > 0 || !waiting()) return;
+    boxGiveUp(m, live ? at : MIXNOW.pos, live, t0, tries + 1);
+  }, 5000 * 1.8 ** tries);
+  paintBar(); markMix();
+}
+/* the same on a computer, where each press can make its own player */
+function deskGiveUp(now) {
+  if (MIXNOW !== now) return; const { mix, room, via } = now, live = room || via === "room", t0 = Date.now(), from = now.pos || 0;
+  const again = () => playMix(mix, live ? from + (Date.now() - t0) / 1000 : now.pos, room, via), none = () => Promise.resolve();
+  cueNow++; HEARD = []; $("#mixFrame").innerHTML = ""; mixWidget = { togglePlay: again, play: again, pause: none, seek: none };
+  now.paused = now.gone = true; paintBar(); markMix();
+}
+async function deskWatch(now) { // twenty seconds on and still no sound, or any length for it: it isn't coming
+  await waitFor(20000); if (MIXNOW !== now || now.paused || now.heard) return;
+  const len = mixWidget && await Promise.race([mixWidget.getDuration(), waitFor(1500)]).catch(() => 0);
+  if (!(len > 0) && MIXNOW === now && !now.paused && !now.heard) deskGiveUp(now);
+}
 async function boxPlay(m, at, live) {
-  const b = mixBox(m.key), mine = ++cueNow, t0 = Date.now(); b.cueing = true;
+  const b = mixBox(m.key), mine = ++cueNow, t0 = Date.now(), at0 = at; b.cueing = true; b.again = null;
   const go = w => {
     mixWidget = w;
-    if (b.key === m.key && b.going) { b.cueing = false; w.seek(Math.floor(at || 0)); return w.play(); }
-    if (b.key === m.key && !(at > 5)) { b.woken = true; b.cueing = false; return w.play(); }
+    if (b.key === m.key && b.has === m.key && b.going) { b.cueing = false; w.seek(Math.floor(at || 0)); return w.play(); }
+    if (b.key === m.key && b.has === m.key && !(at > 5)) { b.woken = true; b.cueing = false; return w.play(); }
     if (!b.woken) { w.play(); w.pause(); b.woken = true; } // the press wakes the player; the sound itself starts once the right mix, and the right minute, is in it
-    else if (at > 5 || !b.going) w.pause();
-    if (b.key !== m.key) { b.key = m.key; b.going = false; w.load(m.key, true); }
-    return cueMix(w, m, at, live, mine).finally(() => { if (mine === cueNow) b.cueing = false; });
+    else w.pause();
+    if (b.key !== m.key) { b.key = m.key; b.has = null; b.going = false; w.load(m.key, false); } // not told to play yet: until the new sound arrives, Mixcloud would play the one before
+    return cueMix(w, m, at, live, mine).then(ok => { if (ok === false && mine === cueNow && MIXNOW && MIXNOW.mix === m) boxGiveUp(m, at0, live, t0); }).finally(() => { if (mine === cueNow) b.cueing = false; });
   };
   try {
-    const early = !b.w, w = b.w || await b.ready; if (mine !== cueNow || !MIXNOW || MIXNOW.mix !== m) return;
+    const early = !b.w, w = b.w || await Promise.race([b.ready, waitFor(20000)]); if (mine !== cueNow || !MIXNOW || MIXNOW.mix !== m) return;
+    if (!w) { boxGiveUp(m, at0, live, t0); return; } // Mixcloud's player never opened
     if (early && live) at += (Date.now() - t0) / 1000; // the room moved on while the player was being made
     await go(w); if (early) b.woken = false; // pressed before the player was there: the phone may not have counted it
     await waitFor(1500);
     if (mine === cueNow && MIXNOW && MIXNOW.mix === m && !MIXNOW.paused && await w.getIsPaused()) { b.woken = false; MIXNOW.paused = true; paintBar(); markMix(); } // it didn't start: say so, so the next press starts it
+    else if (mine === cueNow && !b.going) { await waitFor(15000); if (mine === cueNow && BOX === b && !b.going && MIXNOW && MIXNOW.mix === m && !MIXNOW.paused) boxGiveUp(m, at0, live, t0); } // playing, it says, but no sound has come
   } catch (_) { b.cueing = false; }
 }
 let tuckSoon = false; // the player tucks itself away into the pill once it's playing
@@ -275,7 +306,7 @@ function hearMix(w, b) { // the same player plays one thing after another, so th
   const on = () => MIXNOW && mixWidget === w;
   w.events.ended.on(() => { if (on() && !(b && b.cueing)) { if (b) b.going = false; mixEnded(MIXNOW.mix); } });
   w.events.buffering.on(() => { HEARD = []; });
-  w.events.pause.on(() => { HEARD = []; if (on() && !(b && b.cueing)) { MIXNOW.paused = true; paintBar(); markMix(); filmClash(); silentFilm(); } });
+  w.events.pause.on(() => { HEARD = []; if (on() && !(b && b.cueing) && !MIXNOW.swap) { MIXNOW.paused = true; paintBar(); markMix(); filmClash(); silentFilm(); } });
   w.events.play.on(() => {
     if (b && (b.cueing || !on())) return;
     if (WELCOME) comeUp(x => { const p = w.setVolume(x); if (p && p.catch) p.catch(() => {}); }, 1);
@@ -283,7 +314,7 @@ function hearMix(w, b) { // the same player plays one thing after another, so th
     if (tuckSoon && pillEverywhere) { tuckSoon = false; setTimeout(() => { if (on()) tuck(true); }, 1500); }
     quietBandcamp(); if (player && player.pauseVideo) try { player.pauseVideo(); } catch (_) {}
   });
-  w.events.progress.on((pos, len) => { if (!on() || (b && b.cueing)) return; if (b && pos > 0 && len > 0) { b.going = true; b.woken = true; } MIXNOW.pos = pos; heard(pos); tryCheck(pos); });
+  w.events.progress.on((pos, len) => { if (!on() || MIXNOW.swap || (b && b.cueing)) return; if (b && pos > 0 && len > 0) { b.going = true; b.woken = true; } MIXNOW.pos = pos; if (pos > 0 && len > 0) MIXNOW.heard = true; heard(pos); tryCheck(pos); });
 }
 async function playMix(m, at, room, via) {
   if (!m || !m.key) return;
@@ -306,15 +337,16 @@ async function playMix(m, at, room, via) {
   if (mixWidget && MIXNOW && $("#mixIframe") && (same || !(at > 5))) { // a player is already going: load the next one into it, which works with the screen locked
     MIXNOW = { mix: m, room, via, paused: false, pos: at || 0 };
     paintBar(); markMix(); if (route === "members") go(true);
-    const w = mixWidget;
+    const w = mixWidget, now = MIXNOW; deskWatch(now);
     try {
-      cueNow++;
-      if (same) { w.seek(Math.floor(at || 0)); await w.play(); } else await w.load(m.key, true);
+      if (same) { cueNow++; w.seek(Math.floor(at || 0)); await w.play(); }
+      else { now.swap = true; w.pause(); w.load(m.key, false); const ok = await cueMix(w, m, at, false, 0, true).finally(() => { now.swap = false; }); if (ok === false) deskGiveUp(now); }
       return;
     } catch (_) { mixWidget = null; } // if that fails, start a fresh player below
   }
   MIXNOW = { mix: m, room, via, paused: false, pos: at || 0 }; mixWidget = null;
   $("#mixdock").classList.remove("tucked"); tuckSoon = true;
+  const now = MIXNOW; deskWatch(now);
   $("#mixFrame").innerHTML = `<iframe id="mixIframe" title="${esc(m.title)} on Mixcloud" width="100%" height="60" frameborder="0" allow="autoplay" src="${mixSrc(m.key, !(at > 5))}"></iframe>`;
   $("#mixdock").hidden = false; placeDock();
   paintBar(); if (route === "members") go(true);
@@ -325,24 +357,37 @@ async function playMix(m, at, room, via) {
     mixWidget = w;
     hearMix(w);
     if (at > 5) await cueMix(w, m, at, !!(room || via === "room")); else await w.play();
-  } catch (_) {}
+  } catch (_) { mixApi = null; deskGiveUp(now); }
 }
 /* joining a mix partway: Mixcloud drops a jump made before it knows how long the mix is, and its volume does nothing until the sound
    has begun (never, on an iPhone). So wait for the length, jump, and only then press play: the opening is never heard */
 const waitFor = ms => new Promise(ok => setTimeout(ok, ms));
 let cueNow = 0;
-async function cueMix(w, m, at, live, turn) { // live: a room keeps moving while the player gets ready
+async function cueMix(w, m, at, live, turn, swap) { // swap: another mix was in this player a moment ago. // live: a room keeps moving while the player gets ready
   const mine = turn || ++cueNow, t0 = Date.now(), b = BOX && BOX.w === w ? BOX : null, on = () => mine === cueNow && mixWidget === w && !!MIXNOW && MIXNOW.mix === m;
-  const known = async ms => { for (const end = Date.now() + ms; on() && Date.now() < end; await waitFor(60)) if (await w.getCurrentKey() === m.key && await w.getDuration() > 0) return on(); return false; };
+  const soon = p => Promise.race([p, waitFor(1500)]); // a player that has fallen over never answers
+  const known = async ms => { for (const end = Date.now() + ms; on() && Date.now() < end; await waitFor(60)) if (await soon(w.getCurrentKey()) === m.key && await soon(w.getDuration()) > 0) return on(); return false; };
   const jump = () => Promise.race([w.seek(Math.floor(at + (live ? (Date.now() - t0) / 1000 : 0))), waitFor(2500)]);
-  const begin = () => { if (b) b.cueing = false; return w.play(); };
+  const begin = () => { if (b) b.cueing = false; if (MIXNOW) MIXNOW.swap = false; return w.play(); };
   // now and then Mixcloud says it knows the length while the old sound is still in place, and the jump goes with it: once it's playing, look where it is, and jump again if it's at the beginning
   const landed = async () => { for (let k = 0, good = 0; on() && k < 60 && good < 12; k++, await waitFor(100)) {
     if (MIXNOW.paused || await w.getIsPaused()) { good = 0; continue; }
     const pos = await w.getPosition(); if (!on()) return;
     if (pos < 10) { good = 0; if (k % 5 === 0) await jump(); } else good++;
   } };
-  if (await known(5000)) { if (at > 5) await jump(); if (on()) await begin(); }
+  // is the new sound itself in the player? Its name changes first, and for a moment the old length stays beside it. So the length must have gone blank since, or have held for a second. Until then, anything still sounding is the one before: hush it
+  const arrived = async ms => { let blank = false, since = 0;
+    for (const end = Date.now() + ms; on() && Date.now() < end; await waitFor(60)) {
+      if (await soon(w.getIsPaused()) === false && on()) w.pause();
+      if (await soon(w.getCurrentKey()) !== m.key) { since = 0; continue; }
+      if (!(await soon(w.getDuration()) > 0)) { blank = true; since = 0; continue; }
+      since = since || Date.now(); if (blank || Date.now() - since > 1000) return on();
+    } return false; };
+  // a kept player that hasn't been given the right sound still holds the one before: ask once more, and if it still doesn't come, play nothing
+  let here;
+  if (swap || b && b.has !== m.key) { here = await arrived(8000); if (!here && on()) { w.load(m.key, false); here = await arrived(8000); } if (!here) return on() ? false : undefined; if (b) b.has = m.key; }
+  else here = await known(5000);
+  if (here) { if (at > 5) await jump(); if (on()) await begin(); }
   else if (on()) { await begin(); if (await known(15000) && at > 5) await jump(); } // a browser that won't load any sound until play is pressed
   const there = at > 15 ? landed().catch(() => {}) : null;
   if (there && m.tryAt !== undefined) await there;
@@ -413,17 +458,18 @@ const songOffer = first => openPop(ME.member ? "for listener members" : "for mem
 async function askSong() {
   const used = "You've had today's song name. There's another tomorrow. ";
   if (FREE && FREE.day === today()) return GIFT.offer(() => songOffer(used));
-  const r = roomHeard(roomAt(Date.now())), t = tracksFor(r.set); if (!t || r.off === null) return songOffer("");
+  const page = route === "in" && IN && IN.set && inOn(IN), r = page ? { set: IN.set, off: inPos(IN) } : roomHeard(roomAt(Date.now())), t = tracksFor(r.set); if (!t || r.off === null) return songOffer("");
   try {
     const x = await getJSON("/.netlify/functions/tracklists?free&set=" + encodeURIComponent(t.n) + "&who=" + encodeURIComponent(t.who || "") + "&at=" + Math.floor(r.off));
     if (x.used) return GIFT.offer(() => songOffer(used));
     if (!x.song) return openPop("what's this song", "<p>We don't have a name for this moment. Ask again when the next song starts.</p>", false);
     FREE = { ...x.song, id: r.set.id, day: today() }; try { localStorage.setItem("grounded-free", JSON.stringify(FREE)); } catch (_) {}
-    const el = $("#rTrack"); if (el) el.innerHTML = roomTrackHTML(r);
+    const el = $("#rTrack"); if (el) el.innerHTML = trackHTML(r); paintSong();
   } catch (_) { openPop("what's this song", "<p>That didn't work. Try again in a moment.</p>", false); }
 }
-function roomTrackHTML(at) { // the song playing now in the room: its name for Listener members, an invitation for everyone else
-  const r = roomHeard(at); if (r.off === null) return "";
+const roomTrackHTML = at => trackHTML(roomHeard(at));
+function trackHTML(r) { // the song playing now, in the room or on a session's own page: its name for Listener members, an invitation for everyone else
+  if (r.off === null) return "";
   if (ME.member && ME.tracklists) return esc(nowLine(nowTrack({ set: r.set }, r.off)));
   const f = freeNow(r); if (f) return `${esc(nowLine(f.a + ", " + f.s))}<span class="onus">one a day, on us</span>`;
   return tracksFor(r.set) ? `<button class="tease" data-tease>(what's this song?)</button>` : "";

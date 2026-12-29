@@ -95,7 +95,7 @@ function paintIn() { // once a second, and straight after a press
   $("#inArc").setAttribute("stroke-dasharray", (1376 * Math.min(1, pos / (m.secs || 1))).toFixed(1) + " 1376");
   const line = $("#inSeek"); line.hidden = !on;
   if (!inHeld) { $("#inPos").textContent = hms(pos); line.value = Math.floor(pos); line.style.setProperty("--at", (pos / (m.secs || 1) * 100).toFixed(2) + "%"); }
-  const song = on ? nowTrack(m, pos) : "", tr = $("#inTrack"); if (tr.textContent !== nowLine(song)) tr.textContent = nowLine(song);
+  const song = !on ? "" : m.set ? trackHTML({ set: m.set, off: pos }) : esc(nowLine(nowTrack(m, pos))), tr = $("#inTrack"); if ((tr.said || "") !== song) tr.innerHTML = tr.said = song;
   markSong();
 }
 function markSong() { // in the opened tracklist, the song that's on now; it only scrolls when the song changes
