@@ -270,7 +270,7 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) flush
 const ACTS = [["[data-tease]", "what's this song"], ["[data-glimpse]", "members' room glimpse"], ["[data-tracklist],[data-mixtl]", "tracklist"], ["[data-signin]", "sign in"],
   ["[data-join]", "become a member"], ["[data-mixroom]", "members' room"], ["#ring,[data-room]", "listen to the room"], ["[data-play]", "play a session"], ["[data-mix]", "play a mix"],
   ["[data-event]", "event card"], ["[data-keep]", "save"], ["[data-sendnow],[data-copylink]", "send a crate"], ["[data-playcrate]", "play a crate"], ["[data-into]", "add to a crate"], ["[data-theatre]", "watch bigger"], ["[data-full],#barFull", "full screen"], ["#mixPill", "mix pill"], ["#barBtn", "playbar"],
-  [".pick .links a,.strip a", "the shelf"], ["a[href*='tickettailor']", "tickets"], ["a[href*='chat.whatsapp']", "join the circle"], ["#rug", "leave a stone"], ["[data-mixtag]", "genre tag"],
+  [".po a,.po button", "passed on"], ["a[href*='tickettailor']", "tickets"], ["a[href*='chat.whatsapp']", "join the circle"], ["#rug", "leave a stone"], ["[data-mixtag]", "genre tag"],
   ["[data-mixkind],[data-mixsound],[data-mixview]", "filter"], ["[data-look]", "suggestion"]];
 document.addEventListener("click", e => { for (const [sel, a] of ACTS) if (e.target.closest(sel)) { note("act", { a }); return; } }, true);
 document.addEventListener("submit", e => { if (e.target.id === "noteForm") note("act", { a: "leave a note" }); if (e.target.id === "newCrate") note("act", { a: "make a crate" }); }, true);
@@ -293,9 +293,9 @@ async function boot() {
   const opt = u => getJSON(u).catch(() => null);
   let parts, latest, D, ph, tg;
   [SETS, EVENTS, SHELF, PLAYED, parts, latest, D, ph, tg] = await Promise.all([
-    getJSON("data/sets.json"), opt("data/events.json"), opt("data/shelf.json"), opt("data/played.json"), opt("data/dayparts.json"),
+    getJSON("data/sets.json"), opt("data/events.json"), opt("data/passed-on.json"), opt("data/played.json"), opt("data/dayparts.json"),
     opt("/.netlify/functions/latest"), opt("data/dates.json"), opt("data/photos.json"), opt("data/tags.json")]);
-  EVENTS = EVENTS || []; SHELF = SHELF || []; PLAYED = PLAYED || {};
+  EVENTS = EVENTS || []; const places = ((SHELF || []).find(r => r.places) || {}).places || 0; SHELF = (SHELF || []).filter(r => r.ok === true && r.by && r.face && (r.records || []).length); /* only people who have said yes */ SHELF.soon = Math.max(0, places - SHELF.length); /* empty circles for those still to come */ PLAYED = PLAYED || {};
   Object.entries((parts && parts.parts) || {}).forEach(([id, p]) => { const l = (p.parts || [p.part]).filter(x => PARTS[x] !== undefined); if (l.length) { DAYPARTS[id] = l; if (p.only) ONLY.add(id); } });
   if (Array.isArray(latest)) { const known = new Set(SETS.map(s => s.id)); SETS = [...latest.filter(s => !known.has(s.id)), ...SETS]; }
   const dates = (D && D.dates) || {}; SETS.forEach(s => { if (dates[s.id] && !s.date) s.date = dates[s.id]; });

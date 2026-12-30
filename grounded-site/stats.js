@@ -123,7 +123,7 @@ ${rows.length ? `<table class="st-each"><thead><tr><th scope="col"><span class="
 ${list("how they listen", top(pick("minsKind"), 6), { fmt: m => hrs(m) + " h" })}
 ${list("what people do", top(acts, 14))}
 ${list("the way to membership", [["what's this song", acts["what's this song"] || 0], ["members' room glimpse", acts["members' room glimpse"] || 0], ["tracklist", acts["tracklist"] || 0], ["become a member", acts["become a member"] || 0], ["sign in", acts["sign in"] || 0]], { note: `Out of ${num(people)} visits, ${share(acts["become a member"] || 0)} pressed become a member.` })}
-${list("what people look for", top(pick("finds"), 15), { empty: "no searches yet" , note: "Searches people finished, in their own words. A good list for bookings and the shelf." })}
+${list("what people look for", top(pick("finds"), 15), { empty: "no searches yet" , note: "Searches people finished, in their own words. A good list for bookings." })}
 ${list("pages", top(pick("views"), 12))}
 ${list("where from", top(pick("countries"), 12))}
 ${list("cities", top(pick("cities"), 12))}

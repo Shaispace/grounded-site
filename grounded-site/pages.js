@@ -171,25 +171,18 @@ ${years.map(y => `<div class="yr"><span class="cap">${y}</span>${all.filter(x =>
       return `<div class="mix c night${on ? " on" : ""}"><button class="mplay pb" data-mix="${esc(m.id)}" aria-label="Listen back to ${esc(rowName(m))}">${on ? PAUSEICON : PLAYICON()}</button><button class="night-n" data-mix="${esc(m.id)}"><i>${esc(rowName(m))}</i></button><span class="nt-d">${at.toLocaleDateString("en-GB", { day: "numeric", month: "long" })}</span></div>`; }).join("")}</div>`).join("") || '<p class="empty">(opening the recordings)</p>'}
 </section>` };
   },
-  shelf(arg) {
-    const pick = SHELF.find(r => r.id === arg) || SHELF[0];
-    const pickers = [...new Set(SHELF.map(r => r.by))];
-    const tile = r => `<a class="rec-tile${r === pick ? " on" : ""}" href="#shelf-${esc(r.id)}" draggable="false">${r.cover
-      ? `<img src="${esc(r.cover)}" alt="${esc(r.title)} by ${esc(r.artist)}" loading="lazy" draggable="false">`
-      : `<span class="plain"><span class="cap">${esc(r.artist)}</span><span>${esc(r.title)}</span></span>`}<span class="under"><span class="cap">${esc(r.artist)}</span><span>picked by ${esc(r.by)}</span></span></a>`;
-    const player = pick.album ? `<iframe class="bc" title="${esc(pick.title)} on Bandcamp" src="https://bandcamp.com/EmbeddedPlayer/album=${esc(pick.album)}/size=small/bgcol=f0ece3/linkcol=d9581f/transparent=true/" seamless></iframe>` : "";
-    return { where: "the shelf (" + SHELF.length + ")", html: `<section class="page">
-<div class="lab" style="margin-bottom:22px"><span class="cap">the shelf</span><span class="v" style="font-size:26px">records ${pickers.length > 1 ? "we and our guests" : "we"} keep reaching for</span></div>
-<div class="strip" id="strip">${SHELF.map(tile).join("")}</div>
-<p class="mute strip-hint">drag or scroll sideways · press a record to hear it</p>
-<div class="pick">
-<div class="lab"><span class="cap">${esc(pick.artist)}</span><span class="v big" style="font-size:clamp(32px,4vw,48px)">${esc(pick.title)}</span></div>
-<div class="lab"><span class="v m">${esc(pick.line)}</span><span class="v m">${esc(pick.label)} · picked by ${personLink(SAME[pick.by.toLowerCase()] || pick.by)}</span></div>
-${player}
-<div class="links" style="margin-left:clamp(28px,5vw,70px)"><a href="${esc(pick.url)}">(listen and buy on ${esc(pick.where)})</a></div>
-</div>
-<p class="mute" style="margin-top:44px;max-width:560px;font-size:19px">Everyone who plays Grounded leaves three records on the shelf. Buy them from the people who made them.</p>
-</section>` };
+  passed(arg) { // passed on: everyone's face, and pressing one opens that person with their words and their record
+    const all = SHELF, only = all.length === 1 && !all.soon, say = `<p class="fc-say">Music that's meant something to each of us, shared with you.</p>`, i = only ? 0 : arg ? all.findIndex(r => slug(r.by) === arg) : -1, r = all[i];
+    const face = r => `<img class="face" src="${esc(r.face)}" alt="">`, to = r => "#passed-" + slug(r.by);
+    if (!r) return { where: "passed on", html: `<section class="page po">${say}<div class="fc">${all.map(r => `<a href="${to(r)}" data-face="${slug(r.by)}">${face(r)}${esc(r.by)}</a>`).join("")}${`<span class="soon" aria-hidden="true"><i></i></span>`.repeat(all.soon || 0)}</div></section>` };
+    const set = SETS.findIndex(s => s.n === r.n && s.artist === r.by), next = all[(i + 1) % all.length], many = r.records.length > 1, see = set >= 0 ? `<div class="po-see"><a class="po-link" href="${setHref(set)}">hear their session</a></div>` : "";
+    const rec = x => `<div class="po-rec${x.words ? " told" : ""}">${x.cover ? `<img class="cover" src="${esc(x.cover)}" alt="The cover of ${esc(x.title)}">` : `<span class="cover">${esc(x.title)}</span>`}<div class="t">${esc(x.title)}</div>${x.artist !== x.title ? `<div class="a">${esc(x.artist)}</div>` : ""}${x.words ? `<p class="own">${esc(x.words)}</p>` : x.line ? `<div class="l">${esc(x.line)}</div>` : ""}
+<div class="po-acts">${x.album ? `<button class="po-link" data-hear="${esc(x.album)}">listen</button>` : ""}${x.url ? `<a class="po-link" href="${esc(x.url)}">${x.album ? "buy" : "listen"} on ${esc(x.where || "bandcamp")}</a>` : ""}</div></div>`;
+    return { where: "passed on", html: `<section class="page po">${only ? say : ""}<div class="po-one${many ? " many" : ""}"><div>
+<div class="po-who">${face(r)}<div>${personLink(r.by)}${set >= 0 ? `<small>played Grounded ${esc(r.n)}</small>` : ""}${many ? see : ""}</div></div>
+${r.words ? `<p class="po-words">${esc(r.words)}</p>` : ""}${many ? "" : see}</div>
+${many ? `<div class="po-recs">${r.records.map(rec).join("")}</div>` : r.records.map(rec).join("")}</div>
+${only ? "" : `<div class="po-all"><a class="po-link" href="#passed" data-all="${slug(r.by)}">everyone</a>${all.length > 1 ? `<a class="po-link" href="${to(next)}">next, ${esc(next.by)}</a>` : ""}</div>`}</section>` };
   },
   people() {
     const names = [...PEOPLE.keys()].sort((a, b) => a.localeCompare(b));
@@ -209,7 +202,7 @@ ${player}
       ...t.events.map(e => ({ at: +new Date(e.start), mark: +new Date(e.start) > now ? "soon" : "night", cap: +new Date(e.start) > now ? "coming up" : "at shai", text: esc(isAlbum(e) ? nightName(e.title) + ", album listening" : e.title), href: +new Date(e.start) > now ? e.url : "" })),
       ...t.sets.map(s => ({ at: when(s), mark: "play", cap: "grounded (" + esc(s.n) + ")", text: esc(s.sounds.toLowerCase()), href: "#set-" + SETS.indexOf(s), full: s.id, say: name + ", Grounded " + s.n })),
       ...mixes.map(m => ({ at: +new Date(m.date), mark: m.here ? "play" : "night", cap: esc(m.kind), text: esc(m.title), mix: m.id, full: m.here ? m.id : "", say: m.title })),
-      ...t.picks.map(r => ({ at: r.at ? +new Date(r.at) : now - 1, mark: "shelf", cap: "on the shelf", text: esc(r.artist) + ", " + esc(r.title), href: "#shelf-" + esc(r.id) }))
+      ...t.picks.flatMap(p => p.records.map(x => ({ ...x, by: p.by, at: p.at }))).map(r => ({ at: r.at ? +new Date(r.at) : now - 1, mark: "shelf", cap: "passed on", text: esc(r.artist) + ", " + esc(r.title), href: "#passed-" + slug(r.by) }))
     ].sort((a, b) => a.at - b.at);
     const day = at => new Date(at).toLocaleDateString("en-GB", { month: "short", year: "numeric" }).toLowerCase();
     const row = r => `<li class="th-row th-${r.mark}"><span class="th-when">${r.mark === "soon" ? "next" : day(r.at)}</span><i class="th-dot" aria-hidden="true"></i><span class="th-what"><span class="cap">${r.cap}</span><span class="th-line">${r.mix ? `<button class="th-text" data-mix="${esc(r.mix)}">${r.text}</button>` : r.href ? `<a class="th-text" href="${esc(r.href)}">${r.text}</a>` : `<span class="th-text">${r.text}</span>`}${r.full ? `<button class="th-full" data-full="${esc(r.full)}" aria-label="Open ${esc(r.say)} full screen" title="open full screen">${FULLICON}</button>` : ""}</span></span></li>`;
@@ -290,7 +283,8 @@ addEventListener("resize", nameFit); if (document.fonts) document.fonts.ready.th
 function go(stay) {
   const h = location.hash.slice(1) || "room", y = scrollY;
   if (!stay) { crateOpen = ""; openRow = ""; }
-  const keep = /^shelf/.test(h) && route === "shelf" && $("#strip") ? $("#strip").scrollLeft : null, rowAt = h === "on" && $("#onRow") ? $("#onRow").scrollLeft : 0;
+  const rowAt = h === "on" && $("#onRow") ? $("#onRow").scrollLeft : 0;
+  if (/^shelf/.test(h)) { location.replace("#passed"); return; } // the shelf became "passed on"
   if (h === "notes") { location.replace("#room"); return; } // the notebook rests for now; its page comes back later
   if (h === "circle") { location.replace("#room"); return; } // the circle page rests too (28 Dec 2026). To bring it back: remove this line, and put its link back in the menus in base.js and index.html
   const lk = h.match(/^(sound|look)-(.+)$/); // a sound or a word to look for opens the sessions page with it already chosen
@@ -298,21 +292,21 @@ function go(stay) {
   const gk = h.replace(/^grounded-054-moses-day$/, "grounded-057").match(/^grounded-(.+)$/), gi = gk ? SETS.findIndex(s => setKey(s) === gk[1].toLowerCase()) : -1;
   if (gk && T0 && gi >= 0) { MINE.pos[SETS[gi].id] = T0; saveMine(); } // someone shared this moment: "pick up where you left off" starts there
   if (T0 && SETS.length) { T0 = 0; history.replaceState(null, "", location.pathname + location.hash); }
-  const m = gk ? [h, "set", String(gi)] : h.match(/^(set|person|shelf|crate|in)-(.+)$/) || (/^sets-/.test(h) ? [h, "sets", null] : null);
+  const m = gk ? [h, "set", String(gi)] : h.match(/^(set|person|passed|crate|in)-(.+)$/) || (/^sets-/.test(h) ? [h, "sets", null] : null);
   const name = m ? m[1] : h, arg = m ? m[2] : null;
   const v = (views[name] || views.room)(arg);
   route = views[name] ? name : "room";
   $("#view").innerHTML = v.html;
   $("#where").textContent = v.where;
-  document.querySelectorAll(".nav a:not(.home-mark)").forEach(a => a.toggleAttribute("aria-current", a.getAttribute("href") === "#" + (route === "nights" ? "on" : route === "set" || route === "in" ? "sets" : route === "shelf" ? "shelf" : route === "person" || route === "played" ? "people" : route === "kept" ? "members" : route)));
+  document.querySelectorAll(".nav a:not(.home-mark)").forEach(a => a.toggleAttribute("aria-current", a.getAttribute("href") === "#" + (route === "nights" ? "on" : route === "set" || route === "in" ? "sets" : route === "person" || route === "played" ? "people" : route === "kept" ? "members" : route)));
   document.querySelectorAll(".nav a[aria-current]").forEach(a => a.setAttribute("aria-current", "page"));
   clearTimeout(cardTimer); card.classList.remove("on");
   $("#back").hidden = route === "room";
   if (route === "room") paintRug();
   nameFit();
   const mfind = $("#mfind"); if (mfind) { mfind.addEventListener("input", () => findMixes(mfind.value)); mfind.addEventListener("keydown", e => { if (e.key === "Enter" && !mfind.value) { mfind.value = mfind.placeholder; findMixes(mfind.value); } if (e.key === "Enter" && !fine.matches) mfind.blur(); }); if (mixQ) { mfind.value = mixQ; findMixes(mixQ); } } // a search survives the page redrawing
-  if (keep !== null) { $("#strip").scrollLeft = keep; } else scrollTo(0, stay ? y : 0);
-  const strip = $("#strip"); if (strip) dragStrip(strip);
+  scrollTo(0, stay ? y : 0);
+  if (route === "passed" && !stay) { $(".po").classList.add("in"); faceGlide(); } else faceFrom = null;
   const row = $("#onRow"); if (row) { row.scrollLeft = rowAt; dragStrip(row); } // the photos stay where you slid them when the page redraws
   if (route === "notes") loadNotes();
   if (route === "notes-admin") adminNotes();
@@ -324,9 +318,21 @@ function go(stay) {
   if (route !== "about" && document.documentElement.classList.contains("on-about")) turnLights(); // out of the dimmed page: the light comes straight back, not over a minute
   document.documentElement.classList.toggle("on-about", route === "about");
   document.documentElement.classList.toggle("at-home", !!$(".page.home"));
-  moreOpen(innerWidth > 820 && ["on", "nights", "shelf", "about", "circle"].includes(route)); // on phones the menu is a list, so it closes once you have chosen
+  moreOpen(innerWidth > 820 && ["on", "nights", "passed", "about", "circle"].includes(route)); // on phones the menu is a list, so it closes once you have chosen
   tvTurn(route === "tv");
   paintLight(); paintInk(); tick(); place(); silentFilm(); hereFollow();
+}
+let faceFrom = null; // where the pressed face was, so it can travel to its new place
+document.addEventListener("click", e => {
+  const a = e.target.closest("[data-face],[data-all]"), h = e.target.closest("[data-hear]");
+  if (a) { const im = a.dataset.face ? a.querySelector("img") : $(".po-who .face"); faceFrom = im && { at: im.getBoundingClientRect(), who: a.dataset.all }; }
+  if (h) { h.closest(".po-rec").insertAdjacentHTML("beforeend", `<iframe class="bc" title="This record on Bandcamp" src="https://bandcamp.com/EmbeddedPlayer/album=${encodeURIComponent(h.dataset.hear)}/size=small/bgcol=${document.documentElement.classList.contains("dark") ? "353231" : "f0ece3"}/linkcol=d9581f/transparent=true/" seamless></iframe>`); h.remove(); }
+});
+function faceGlide() {
+  const f = faceFrom, el = f && (f.who ? $(`[data-face="${f.who}"] img`) : $(".po-who .face")); faceFrom = null;
+  if (!el || matchMedia("(prefers-reduced-motion:reduce)").matches) return;
+  const b = el.getBoundingClientRect(); if (!b.width) return;
+  el.animate([{ transformOrigin: "0 0", transform: `translate(${f.at.left - b.left}px,${f.at.top - b.top}px) scale(${f.at.width / b.width})` }, { transformOrigin: "0 0", transform: "none" }], { duration: 650, easing: "cubic-bezier(.3,.1,.2,1)" });
 }
 function dragStrip(el) { // press and drag a row (the records, the photos) sideways
   let x0 = 0, s0 = 0, moved = false, down = false;

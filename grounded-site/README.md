@@ -1,6 +1,6 @@
 # Grounded
 
-The Grounded website: the always-on room, every set, what's on, the shelf and people.
+The Grounded website: the always-on room, every set, what's on, passed on and people.
 
 ## Settings to add on Netlify (Site configuration > Environment variables)
 
@@ -18,7 +18,7 @@ Each is optional: without it, the site uses the files in `data/`.
 ## Updating by hand
 - `data/sets.json`: every Grounded set (new ones also arrive from YouTube by themselves)
 - `data/events.json`: used until Ticket Tailor is connected
-- `data/shelf.json`: the records on the shelf
+- `data/passed-on.json`: passed on. The entry with places is how many circles the page shows; the ones not filled yet are empty. Then one entry a person: by, n (their session number), face, words (their own, never written for them), records (one to three, each with title, artist, words (their own) or line, cover, album (Bandcamp number), url, where), and ok (true only once they've said yes to their words and picture)
 
 ## People who played but aren't in Grounded
 
