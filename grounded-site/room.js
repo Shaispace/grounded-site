@@ -148,7 +148,7 @@ let cardTimer = null;
 const fine = matchMedia("(hover: hover) and (pointer: fine)");
 const eventImg = e => e.image || "img/rugs-film.jpg";
 function eventCardHTML(e) { // the tap-to-open version for phones
-  return `<img src="${esc(eventImg(e))}" alt="" style="width:100%;aspect-ratio:16/9;object-fit:cover;display:block;margin-bottom:12px"><p>${esc(e.title)}</p><p class="mute">${fmtTime(e.start)}${e.end ? " until " + endPretty(e.end) : ""} · ${esc(e.where)}</p>${e.about ? `<p>${esc(e.about.slice(0, 260))}${e.about.length > 260 ? "…" : ""}</p>` : ""}<p><a href="${esc(e.url)}">(tickets and the full listing)</a></p>`;
+  return `<img src="${esc(eventImg(e))}" alt="" style="width:100%;aspect-ratio:16/9;object-fit:cover;display:block;margin-bottom:12px"><p>${esc(isAlbum(e) ? nightName(e.title) : e.title)}</p>${isAlbum(e) ? `<p class="mute">album listening</p>` : ""}<p class="mute">${fmtTime(e.start)}${e.end ? " until " + endPretty(e.end) : ""} · ${esc(e.where)}</p>${e.about ? `<p>${esc(e.about.slice(0, 260))}${e.about.length > 260 ? "…" : ""}</p>` : ""}<p><a href="${esc(e.url)}">(tickets and the full listing)</a></p>`;
 }
 const endPretty = t => String(t).replace(":00", "").replace(/^(\d+):?(\d*)$/, (m, h, mm) => (+h > 12 ? (+h - 12) + (mm ? "." + mm : "") + "pm" : +h + (mm ? "." + mm : "") + (+h < 12 ? "am" : "pm")));
 function onNow() { // from Ticket Tailor: what's happening at Shai right now, or else the next thing
@@ -160,7 +160,8 @@ function onNow() { // from Ticket Tailor: what's happening at Shai right now, or
 }
 /* a night's name and date, as short as they go */
 const shortDay = iso => new Date(iso).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }).replace(",", "");
-const nightName = t => String(t).replace(/^shai space presents:?\s+/i, "").replace(/\s+/g, " ").trim();
+const nightName = t => String(t).replace(/^shai space presents:?\s+/i, "").replace(/^album listening:\s+(.*?),? by /i, "$1 by ").replace(/^album listening:\s+/i, "").replace(/\s+/g, " ").trim();
+const albumTag = e => isAlbum(e) ? '<span class="nt-w">album listening</span>' : "";
 const away = e => /shai space/i.test(e.where || "Shai Space") ? "" : e.where; // only said when it isn't at Shai
 /* past nights: every recording made at a night at Shai, with the night it was made. The date in a recording's title is sometimes
    mistyped, so a night on Ticket Tailor with the same name wins, unless something was on that very day */
@@ -183,7 +184,7 @@ function nights() {
 let PHOTOS = [];
 function cardFor(key) {
   const [kind, val] = key.split(":");
-  if (kind === "event") { const e = EVENTS[+val]; if (!e) return null; return { img: eventImg(e), name: fmtDay(e.start).toLowerCase(), meta: fmtTime(e.start) + (e.end ? " until " + endPretty(e.end) : ""), text: e.about ? e.about.slice(0, 220) + (e.about.length > 220 ? "…" : "") : e.title }; }
+  if (kind === "event") { const e = EVENTS[+val]; if (!e) return null; return { img: eventImg(e), name: fmtDay(e.start).toLowerCase(), meta: fmtTime(e.start) + (e.end ? " until " + endPretty(e.end) : "") + (isAlbum(e) ? " · album listening" : ""), text: e.about ? e.about.slice(0, 220) + (e.about.length > 220 ? "…" : "") : e.title }; }
   if (kind === "set") { const s = SETS[+val]; return { img: thumb(s.id), name: s.artist, meta: "(" + s.n + ") · " + Math.round(s.secs / 60) + " min", text: (s.mood ? s.mood + ". " : "") + s.sounds + "." }; }
   if (kind === "person") {
     const t = thread(val), s = t.sets[0], past = t.events.filter(e => new Date(e.start) < new Date());

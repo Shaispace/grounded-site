@@ -32,10 +32,10 @@ const PAUSEICON = `<svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="
 { const b = document.getElementById("back"); if (b) { b.setAttribute("aria-label", "back"); b.innerHTML = '<svg viewBox="0 0 30 16" width="30" height="16" aria-hidden="true"><path d="M28.6 8.5C22.4 7.4 16.2 8.9 10.3 8.2C7.3 7.9 4.6 8 1.7 8.1M8.3 1.8C6.6 4.3 4.4 6.4 1.6 8.1C4.1 9.4 6.4 11.4 8 14.1" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'; } }
 document.head.insertAdjacentHTML("beforeend", '<link rel="stylesheet" href="room.css"><link rel="stylesheet" href="members.css"><link rel="stylesheet" href="design.css">');
 { const nav = document.querySelector(".nav"), top = document.querySelector(".top"); if (nav && top) { const rule = top.querySelector(".rule"); if (rule) rule.replaceWith(nav); else top.after(nav); nav.classList.add("in-top"); } if (nav) nav.innerHTML = '<div class="nav-main"><a href="#room" class="home-mark" aria-label="Grounded, home"><i></i></a><a href="#room">on air</a><a href="#sets">sessions</a><a href="#people">people</a><a href="#members">members</a><button class="nav-open" aria-expanded="false" aria-controls="navMore">more</button></div>'
-  + '<div class="nav-more" id="navMore"><a href="#on">what\'s on</a><a href="#shelf">the shelf</a><a href="#kept">saved</a><a href="#about">about</a><button class="lights" id="lights"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.3 2.4C17.6 2.4 21.7 6.7 21.6 12.1C21.5 17.5 17.3 21.7 11.9 21.6C6.6 21.5 2.4 17.2 2.4 11.9C2.5 6.7 6.8 2.5 12.3 2.4Z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12.3 2.4C17.6 2.4 21.7 6.7 21.6 12.1C21.5 17.5 17.3 21.7 11.9 21.6C12.3 15.2 11.8 8.8 12.3 2.4Z" fill="currentColor"/></svg></button></div>'; }
+  + '<div class="nav-more" id="navMore"><a href="#on">what\'s on</a><a href="#shelf">the shelf</a><a href="#about">about</a><button class="lights" id="lights"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.3 2.4C17.6 2.4 21.7 6.7 21.6 12.1C21.5 17.5 17.3 21.7 11.9 21.6C6.6 21.5 2.4 17.2 2.4 11.9C2.5 6.7 6.8 2.5 12.3 2.4Z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12.3 2.4C17.6 2.4 21.7 6.7 21.6 12.1C21.5 17.5 17.3 21.7 11.9 21.6C12.3 15.2 11.8 8.8 12.3 2.4Z" fill="currentColor"/></svg><span></span></button></div>'; }
 /* the lights: cream and ink swapped over, if someone asks for it. Kept on their device; the head of index.html reads it before anything is drawn */
 const isDark = () => document.documentElement.classList.contains("dark");
-const sayLights = () => { const b = document.getElementById("lights"), t = isDark() ? "lights up" : "lights down"; if (b) { b.title = t; b.setAttribute("aria-label", t); } const m = document.querySelector("meta[name=theme-color]"); if (m) m.content = isDark() ? "#353231" : "#F0ECE3"; };
+const sayLights = () => { const b = document.getElementById("lights"), t = isDark() ? "lights up" : "lights down"; if (b) { b.title = t; b.setAttribute("aria-label", t); b.lastElementChild.textContent = t; } const m = document.querySelector("meta[name=theme-color]"); if (m) m.content = isDark() ? "#353231" : "#F0ECE3"; };
 let turning = 0;
 const turnLights = () => { const h = document.documentElement; h.classList.add("turning"); void h.offsetWidth; clearTimeout(turning); turning = setTimeout(() => h.classList.remove("turning"), 900); }; // the page's colour changes in under a second, instead of its usual slow minute
 document.addEventListener("click", e => {
@@ -92,6 +92,8 @@ function performers(title) {
   }
   return [];
 }
+/* an album listening always says so, or the artist's name reads as if they'll be there. New ones on Ticket Tailor called "Album Listening: (record) by (artist)" get it by themselves */
+const isAlbum = e => e.kind === "album listening" || /^(shai space presents:?\s+)?album listening\b/i.test(e.title || "");
 function buildPeople() {
   const P = new Map(), get = n => { if (!P.has(n)) P.set(n, { sets: [], events: [], posts: [], picks: [] }); return P.get(n); };
   SETS.forEach(s => get(s.artist).sets.push(s));
@@ -107,7 +109,7 @@ function buildPeople() {
   EVENTS.forEach(e => {
     const text = [e.title, e.note, e.about].filter(Boolean).join(" ");
     const who = new Set([...(e.with || []), ...(e.played || [])]);
-    known.forEach(n => mentions(text, n) && who.add(n));
+    known.forEach(n => mentions(text, n) && (!isAlbum(e) || text.includes(n)) && who.add(n)); // an album called "... Its Grace" isn't GRACE coming to play
     Object.entries(extra).forEach(([n, keys]) => (keys || []).some(k => String(k) === String(e.id) || e.title.toLowerCase().includes(String(k).toLowerCase())) && who.add(n));
     e.who = [...who]; e.who.forEach(n => get(n).events.push(e));
   });
@@ -224,6 +226,6 @@ function roomAt(t) {
    unless the room is already a minute into it */
 function follow(now, later, ended, key) {
   const line = [now, ...later], k = line.findIndex(x => key(x) === ended), nx = line[k + 1] || now;
-  return { ...nx, off: nx === now && now.off > 60 ? now.off : 0 };
+  return { ...nx, off: nx === now && now.off > 60 ? now.off : nx.skip || 0 }; // skip: a TV starts some sessions a little way in (tv.js)
 }
 const roomAfter = id => { const r = roomAt(Date.now()); return follow(r, slotsAfter(r.at, 4), id, x => x.set.id); };

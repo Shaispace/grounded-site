@@ -28,7 +28,7 @@ function newsHTML() {
   const s = SETS.filter(x => x.date).sort((a, b) => String(b.date).localeCompare(String(a.date)))[0], out = [];
   if (s) out.push(`<span class="mute">${Date.now() - Date.parse(s.date) < 8 * 864e5 ? "New this week" : "The newest session"},</span> <a href="${setHref(SETS.indexOf(s))}"><i>${esc(s.artist)}</i></a>.`);
   const e = NEARBY && EVENTS.filter(x => +new Date(x.start) > Date.now()).sort((a, b) => String(a.start).localeCompare(String(b.start)))[0];
-  if (e) { const d = new Date(e.start), soon = d - Date.now() < 6 * 864e5; out.push(`<span class="mute">In London ${soon ? "on " + d.toLocaleDateString("en-GB", { weekday: "long" }) : "on " + d.toLocaleDateString("en-GB", { day: "numeric", month: "long" })},</span> ${esc(e.title)}. <a class="btn" href="${esc(e.url)}">tickets</a>`); }
+  if (e) { const d = new Date(e.start), soon = d - Date.now() < 6 * 864e5; out.push(`<span class="mute">In London ${soon ? "on " + d.toLocaleDateString("en-GB", { weekday: "long" }) : "on " + d.toLocaleDateString("en-GB", { day: "numeric", month: "long" })},</span> ${esc(isAlbum(e) ? nightName(e.title) : e.title)}${isAlbum(e) ? `<span class="mute">, album listening</span>` : ""}. <a class="btn" href="${esc(e.url)}">tickets</a>`); }
   return out.length ? `<p class="news">${out.join(" ")}</p>` : "";
 }
 /* if you liked this: the sessions that share the most of its genres */
@@ -62,7 +62,8 @@ const quietNames = (box, all) => {
     box.querySelectorAll("[data-letter]").forEach(x => x.setAttribute("aria-pressed", x === b && on)); box.querySelector("#letterNames").innerHTML = on ? letters.find(l => l.id === b.dataset.letter).ul : ""; });
 };
 /* shared by home, the members' room and a session's full page, which are one layout (.page.room.home in design.css) */
-const progBtn = () => `<button class="cap prog" id="prog" aria-expanded="${PROG}" aria-controls="progList">today's programme${AWAY() ? ", your time" : ""}<svg viewBox="0 0 14 11" aria-hidden="true"><path d="M1.9 2.7Q4.6 5.1 6.8 8.3Q9 4.9 12.3 2.3"/></svg></button>`;
+const PROGARROW = `<svg viewBox="0 0 14 11" aria-hidden="true"><path d="M1.9 2.7Q4.6 5.1 6.8 8.3Q9 4.9 12.3 2.3"/></svg>`;
+const progBtn = () => `<button class="cap prog" id="prog" aria-expanded="${PROG}" aria-controls="progList">today's programme${AWAY() ? ", your time" : ""}${PROGARROW}</button>`;
 const clockHTML = () => `<span class="ptime">it's <span id="ptime">${peckham()}</span> in Peckham<span id="rain">${rainHTML()}</span><span id="sky">${skyHTML()}</span></span>`;
 const views = {
   room() {
@@ -126,7 +127,7 @@ ${now ? `<p class="first-line">${ME.member ? `${GIFT.fresh() ? "Come in" : "Welc
 <div class="rug-wrap"><div class="rug" role="img" aria-label="Whoever else is in the members' room">${rugSVG}<div id="rugStones"></div></div></div>
 <p class="pebble-say" id="pebbleSay" aria-live="polite">${pebbleSay()}</p>
 </div>
-<div class="lab later">${progBtn()}<div class="prog-list" id="progList">${mixSlotsAfter(r ? r.at : Date.now(), 4).map(x => `<span class="v"><span class="t">${clock(x.at)}</span>${esc(roomName(x.mix))}</span>`).join("")}</div>${clockHTML()}</div>
+<div class="lab later${ME.member ? " withsv" : ""}">${savedFold()}${progBtn()}<div class="prog-list" id="progList">${mixSlotsAfter(r ? r.at : Date.now(), 4).map(x => `<span class="v"><span class="t">${clock(x.at)}</span>${esc(roomName(x.mix))}</span>`).join("")}</div>${clockHTML()}</div>
 <div class="room-below under"><div class="words${ME.member ? " mine" : ""}">${ME.member ? `<p class="acts"><a class="btn" href="#sets">see all sessions</a>${ME.gift ? "" : `<button class="btn quiet" data-signout>sign out</button>`}</p>${GIFT.mine()}` : KEEPOPEN()}</div></div>` : `<div class="left"><p class="empty">${LIVE ? "(the members' room opens as soon as the first mixes are in)" : "(the members' room opens once the site is connected to Patreon)"}</p></div>`}
 </section>` };
   },
@@ -153,7 +154,7 @@ ${(l => l.length ? `<div class="sp-like"><span class="cap">if you liked this</sp
   },
   on() { // for anyone curious about Shai: the photos, then every night that's booked. Name and date; the night itself opens its tickets
     const now = onNow(), first = now && now.e, rest = upcoming().filter(e => e !== first && +new Date(e.start) > Date.now()), n = nights().length;
-    const row = (e, big) => `<a class="nt${big ? " nt-next" : ""}" href="${esc(e.url)}" data-event="${EVENTS.indexOf(e)}" data-card="event:${EVENTS.indexOf(e)}"><span class="nt-d">${big && now.live ? '<i class="dot onair"></i>on now' : shortDay(e.start)}</span><span class="nt-n">${esc(nightName(e.title))}${away(e) ? `<span class="nt-w">at ${esc(away(e))}</span>` : ""}</span><span class="nt-t">tickets</span></a>`;
+    const row = (e, big) => `<a class="nt${big ? " nt-next" : ""}" href="${esc(e.url)}" data-event="${EVENTS.indexOf(e)}" data-card="event:${EVENTS.indexOf(e)}"><span class="nt-d">${big && now.live ? '<i class="dot onair"></i>on now' : shortDay(e.start)}</span><span class="nt-n">${esc(nightName(e.title))}${albumTag(e)}${away(e) ? `<span class="nt-w">at ${esc(away(e))}</span>` : ""}</span><span class="nt-t">tickets</span></a>`;
     return { where: "what's on", html: `<section class="page on-page">
 <div class="on-row" id="onRow" role="group" aria-label="Photos from our nights" tabindex="0">${PHOTOS.map(p => `<img src="${esc(p.src)}" width="${+p.w}" height="${+p.h}" alt="${esc(p.alt || "")}" draggable="false">`).join("")}</div>
 <p class="on-say">Come and listen with us at Shai Space, Peckham, London. Tea is on us.</p>
@@ -205,7 +206,7 @@ ${player}
     const mixes = MIXES.filter(m => mentions(m.title, name) || mixWho(m.title).toLowerCase() === name.toLowerCase());
     const when = s => { if (s.date) return +new Date(s.date); const m = String(s.age || "").match(/(\d+|an?)\s+(min|hour|day|week|mo|yr|year)/i); if (!m) return now; const n = /^\d/.test(m[1]) ? +m[1] : 1; return now - n * { min: 6e4, hour: 36e5, day: 864e5, week: 6048e5, mo: 2592e6, yr: 31536e6, year: 31536e6 }[m[2].toLowerCase()]; };
     const rows = [
-      ...t.events.map(e => ({ at: +new Date(e.start), mark: +new Date(e.start) > now ? "soon" : "night", cap: +new Date(e.start) > now ? "coming up" : "at shai", text: esc(e.title), href: +new Date(e.start) > now ? e.url : "" })),
+      ...t.events.map(e => ({ at: +new Date(e.start), mark: +new Date(e.start) > now ? "soon" : "night", cap: +new Date(e.start) > now ? "coming up" : "at shai", text: esc(isAlbum(e) ? nightName(e.title) + ", album listening" : e.title), href: +new Date(e.start) > now ? e.url : "" })),
       ...t.sets.map(s => ({ at: when(s), mark: "play", cap: "grounded (" + esc(s.n) + ")", text: esc(s.sounds.toLowerCase()), href: "#set-" + SETS.indexOf(s), full: s.id, say: name + ", Grounded " + s.n })),
       ...mixes.map(m => ({ at: +new Date(m.date), mark: m.here ? "play" : "night", cap: esc(m.kind), text: esc(m.title), mix: m.id, full: m.here ? m.id : "", say: m.title })),
       ...t.picks.map(r => ({ at: r.at ? +new Date(r.at) : now - 1, mark: "shelf", cap: "on the shelf", text: esc(r.artist) + ", " + esc(r.title), href: "#shelf-" + esc(r.id) }))
@@ -303,7 +304,7 @@ function go(stay) {
   route = views[name] ? name : "room";
   $("#view").innerHTML = v.html;
   $("#where").textContent = v.where;
-  document.querySelectorAll(".nav a:not(.home-mark)").forEach(a => a.toggleAttribute("aria-current", a.getAttribute("href") === "#" + (route === "nights" ? "on" : route === "set" || route === "in" ? "sets" : route === "shelf" ? "shelf" : route === "person" || route === "played" ? "people" : route)));
+  document.querySelectorAll(".nav a:not(.home-mark)").forEach(a => a.toggleAttribute("aria-current", a.getAttribute("href") === "#" + (route === "nights" ? "on" : route === "set" || route === "in" ? "sets" : route === "shelf" ? "shelf" : route === "person" || route === "played" ? "people" : route === "kept" ? "members" : route)));
   document.querySelectorAll(".nav a[aria-current]").forEach(a => a.setAttribute("aria-current", "page"));
   clearTimeout(cardTimer); card.classList.remove("on");
   $("#back").hidden = route === "room";
@@ -323,7 +324,8 @@ function go(stay) {
   if (route !== "about" && document.documentElement.classList.contains("on-about")) turnLights(); // out of the dimmed page: the light comes straight back, not over a minute
   document.documentElement.classList.toggle("on-about", route === "about");
   document.documentElement.classList.toggle("at-home", !!$(".page.home"));
-  moreOpen(["on", "nights", "shelf", "kept", "about", "circle"].includes(route));
+  moreOpen(innerWidth > 820 && ["on", "nights", "shelf", "about", "circle"].includes(route)); // on phones the menu is a list, so it closes once you have chosen
+  tvTurn(route === "tv");
   paintLight(); paintInk(); tick(); place(); silentFilm(); hereFollow();
 }
 function dragStrip(el) { // press and drag a row (the records, the photos) sideways

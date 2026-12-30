@@ -13,7 +13,8 @@
 <meta name="apple-mobile-web-app-title" content="Grounded"><meta name="theme-color" content="#F0ECE3">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=Archivo:wdth,wght@87,500;87,600;87,700&display=swap" rel="stylesheet">
-<script>try{if(localStorage.getItem("grounded-dark")==="1")document.documentElement.classList.add("dark")}catch(_){}</script>
+<link rel="stylesheet" href="tv.css">
+<script>try{if(location.hash==="#tv")document.documentElement.classList.add("dark","tv");else if(localStorage.getItem("grounded-dark")==="1")document.documentElement.classList.add("dark")}catch(_){}</script>
 <style>
 :root{color-scheme:light;--paper:#F0ECE3;--ink:#353231;--mute:#5F5A52;--soft:#E6E0D5;--accent:#D9581F}
 html.dark{color-scheme:dark;--paper:var(--night,#353231)!important;--ink:#E8E1D5!important;--mute:#B5ACA0!important;--soft:#484442!important;background:var(--paper) url(img/grain.png) 0 0/256px}
@@ -176,6 +177,7 @@ main{min-height:calc(100vh - 64px - 104px - 92px)}
 <script src="mixroom.js"></script>
 <script src="search.js"></script>
 <script src="crates.js"></script>
+<script src="tv.js"></script>
 <script src="app.js"></script>
 <script src="keep.js"></script>
 <script src="jigsaw.js" defer></script>

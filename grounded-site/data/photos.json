@@ -8,5 +8,18 @@
   {"src": "img/on-decks.jpg", "w": 1432, "h": 960, "alt": "Someone playing records under draped yellow cloth"},
   {"src": "img/on-laraaji.jpg", "w": 1440, "h": 960, "alt": "Laraaji playing, hands raised, in red light"},
   {"src": "img/on-rug.jpg", "w": 768, "h": 960, "alt": "People resting on a rug, in red light"}
+ ],
+ "tvAbout": "Photos for the TV page, grounded.fm/tv. How to add one is at the top of tv.js.",
+ "tv": [
+  {"src": "img/on-room.jpg", "at": "50% 42%", "words": "bl"},
+  {"src": "img/on-horn.jpg", "at": "50% 34%", "words": "br"},
+  {"src": "img/red-room.jpg", "at": "50% 45%", "words": "br"},
+  {"src": "img/speaker.jpg", "at": "50% 22%", "words": "tr"},
+  {"src": "img/on-circle.jpg", "at": "50% 20%", "words": "bl"},
+  {"src": "img/on-listening.jpg", "at": "50% 30%", "words": "br"},
+  {"src": "img/on-rug.jpg", "at": "50% 40%", "words": "tl"},
+  {"src": "img/tv-red.jpg", "at": "85% 12%", "words": "tl"},
+  {"src": "img/tv-tea.jpg", "at": "42% 48%", "words": "tr"},
+  {"src": "img/tv-table.jpg", "at": "50% 50%", "words": "tl"}
  ]
 }

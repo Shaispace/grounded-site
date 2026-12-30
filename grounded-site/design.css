@@ -711,3 +711,29 @@ html .page.room.home .in-keep .btn{color:var(--mute);text-decoration:none!import
   html .page.room.home:not(.plain) .left .lab:first-child{margin-top:calc(53.2*var(--gap) - 9.2px)!important}
   html .page.room.home:not(.plain) :is(#rSounds,#mSounds,#inSounds){margin-top:calc(53.2*var(--gap) - 27.5px)}
 }}
+/* "your saved" on the members page, for members: a second title over today's programme. Closed, the two stand together at the bottom right */
+html .page.room.home .sv-say{font:400 var(--small)/1.35 "EB Garamond",Georgia,serif;color:var(--mute)}html .page.room.home a.sv-say:hover{color:var(--ink)}
+html .page.room.home:not(.plain)>.later .sv-list .v{display:block}
+.later.withsv .prog[aria-expanded=false]+.prog-list{display:none}
+@media (min-width:821px){html .page.room.home:not(.plain)>.later.withsv{display:flex;flex-direction:column;align-items:flex-start}}
+@media (min-width:821px) and (max-width:1079px){html .page .later.withsv #prog{margin-top:24px}}
+@media (min-width:1080px){
+  html .page.room.home:not(.plain)>.later.withsv{align-items:flex-end}
+  .later.withsv .sv-list{order:1;text-align:right}.page .later.withsv .prog.sv{order:2;margin:6px 0 4px}
+  .later.withsv #progList{order:3}.page .later.withsv #prog{order:4}
+}
+@media (max-width:820px){
+  html .page.room.home .sv-list a{padding-block:6px;line-height:32px} /* 44px to press */
+  html .page.room.home .withsv #prog{grid-row:13;margin-top:30px}html .page.room.home .withsv #progList{grid-row:14}
+  html .page.room.home:not(.plain)>.later.withsv .ptime{grid-row:15}
+  html .page.room.home.members-room:not(.plain) .room-below{grid-row:16}
+}
+/* "more" on phones: a list, one thing to a line, starting under the first word of the menu. The switch for the lights says what it does */
+.lights span{display:none}
+@media (max-width:820px){
+  html .top .nav.in-top .nav-more{flex-direction:column;flex-wrap:nowrap!important;align-items:flex-start;justify-content:flex-start;gap:0!important;box-sizing:border-box;width:100%;padding-left:44px;font-size:21px}
+  html.more-open .nav .nav-more{max-height:290px;padding-block:10px 6px}
+  html .nav .nav-more>*{flex:none;min-height:46px;font-size:21px}
+  html .nav .keepmenu{justify-content:flex-start}
+  html .nav .lights{display:flex;align-items:center;justify-content:flex-start;gap:12px;width:auto;height:46px;margin:0}.lights span{display:inline}
+}

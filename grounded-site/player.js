@@ -74,7 +74,7 @@ const pocket = matchMedia("(hover: none) and (pointer: coarse)");
 /* a session whose film YouTube has taken down keeps its sound: "sound" in data/sets.json is its Mixcloud address, and it plays there on every screen */
 const soundOf = set => AUDIO[set.id] && AUDIO[set.id].key ? AUDIO[set.id] : set.sound ? { key: set.sound, secs: set.secs } : null;
 const byHand = () => Date.now() - pressed < 1500;
-const viaMixcloud = set => (pocket.matches || !!set.sound) && !!soundOf(set);
+const viaMixcloud = set => (pocket.matches || route === "tv" || !!set.sound) && !!soundOf(set); // on a TV it's only ever the sound
 /* the film player too is made before it's needed on phones, so a press on a session that only plays through YouTube starts it straight away */
 let filmReady = false, filmNext = null; // filmNext: what was pressed while the player was still being made
 const filmEvents = { onReady: () => { filmReady = true; const n = filmNext; filmNext = null; if (n && playing) filmLoad(n.id, n.at); }, onError: () => filmFailed(),
@@ -88,6 +88,7 @@ function warmFilm() {
   player = new YT.Player("yt", { videoId: set.id, playerVars: { rel: 0, modestbranding: 1, playsinline: 1 }, events: filmEvents });
 }
 function start(set, at, room, crate, mroom) {
+  if (TV && !viaMixcloud(set)) { const r = roomAt(Date.now()); if (!viaMixcloud(r.set)) return false; set = r.set; at = r.off; room = true; crate = mroom = undefined; } // a TV never shows a film
   if (!playing && !MIXNOW) welcome();
   if (viaMixcloud(set)) {
     seen(set.id);
@@ -145,7 +146,7 @@ function warmSilent() { // made as the page opens, muted from the start, so it's
   FILM.p = new YT.Player("ytFilm", { videoId: set.id, playerVars: { mute: 1, rel: 0, modestbranding: 1, playsinline: 1 }, events: silentEvents });
 }
 function filmPress(set, at) { // the press goes to the film too, because an iPhone may not start one by itself. Muted first, so it never takes the sound away from Mixcloud
-  if (!pocket.matches || !byHand() || !FILM.ready || FILM.off || set.sound || FILM.bad.has(set.id)) return;
+  if (!pocket.matches || TV || !byHand() || !FILM.ready || FILM.off || set.sound || FILM.bad.has(set.id)) return;
   const slot = document.querySelector(`[data-slot="${set.id}"]`), now = Date.now();
   Object.assign(FILM, { id: set.id, state: -1, want: true, kick: true, rested: false, began: 0, tried: now, up: 0, loaded: now, moved: 0, last: null, rate: 1 });
   filmOver(slot);
@@ -158,7 +159,7 @@ function filmOver(slot) { // over its picture, or on every other page a small ci
   Object.assign(filmBox.style, { position: "absolute", left: (r.left + scrollX) + "px", top: (r.top + scrollY) + "px", width: r.width + "px", height: r.height + "px" });
 }
 function silentFilm() {
-  const set = MIXNOW && pocket.matches && !FILM.off && mode === "yt" ? MIXNOW.mix.set : null;
+  const set = MIXNOW && pocket.matches && !TV && !FILM.off && mode === "yt" ? MIXNOW.mix.set : null;
   const shows = !!set && !set.sound && !FILM.bad.has(set.id), slot = shows && document.querySelector(`[data-slot="${set.id}"]`), now = Date.now();
   if (!shows) {
     if (!filmBox.classList.contains("hide")) { filmBox.classList.add("hide"); filmBox.removeAttribute("style"); if (!playing) document.documentElement.classList.remove("film-here"); }

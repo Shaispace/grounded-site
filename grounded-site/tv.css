@@ -1,0 +1,27 @@
+/* grounded.fm/tv: see tv.js */
+html.tv,html.tv body{overflow:hidden;height:100%}
+html.tv body{cursor:default}
+html.tv body>*:not(#tv){opacity:0!important;pointer-events:none!important;visibility:hidden!important}
+html.tv body>#mixdock{visibility:visible!important} /* Mixcloud's player goes on working out of sight */
+#tv{position:fixed;inset:0;z-index:50;overflow:hidden;outline:none;background:#171314;color:#F0E9DD;cursor:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#tv.awake,#tv.rest{cursor:pointer}
+#tv [hidden]{display:none!important}
+#tv .tv-pics img{position:absolute;left:-6%;top:-6%;width:112%;height:112%;object-fit:cover;opacity:0;transition:opacity 4s linear;animation:tv0 48s linear both;will-change:transform,opacity}#tv .tv-pics img.on{opacity:1}
+#tv .tv-pics img.d1{animation-name:tv1}#tv .tv-pics img.d2{animation-name:tv2}#tv .tv-pics img.d3{animation-name:tv3}
+@keyframes tv0{from{transform:translate3d(-3%,1%,0)}to{transform:translate3d(3%,-1%,0) scale(1.05)}}
+@keyframes tv1{from{transform:translate3d(2%,-2%,0) scale(1.06)}to{transform:translate3d(-2%,2%,0)}}
+@keyframes tv2{from{transform:translate3d(0,2.5%,0)}to{transform:translate3d(-2%,-2.5%,0) scale(1.05)}}
+@keyframes tv3{from{transform:translate3d(-2%,-1%,0) scale(1.06)}to{transform:translate3d(2.5%,2%,0)}}
+#tv .tv-pics:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(18,12,14,.66),transparent 38%,transparent 66%,rgba(18,12,14,.52))} /* keeps the words readable over any photo */
+#tv .tv-words,#tv .tv-mark{position:absolute;transition:opacity 1.9s}#tv.moving .tv-words,#tv.moving .tv-mark{opacity:0}
+#tv [data-c^=b]{bottom:calc(.05*var(--u))}#tv [data-c^=t]{top:calc(.045*var(--u))}#tv [data-c$=l]{left:calc(.055*var(--u))}#tv [data-c$=r]{right:calc(.055*var(--u));text-align:right}
+#tv .tv-name{display:inline-block;font-style:italic;font-size:calc(.12*var(--u));line-height:1.02;letter-spacing:-.01em;white-space:nowrap}
+#tv .tv-sub{font-size:calc(.036*var(--u));line-height:1.3;margin-top:calc(.006*var(--u));white-space:nowrap}
+#tv .tv-mark{width:calc(.44*var(--u))}#tv .tv-mark svg{display:block;width:100%;height:auto}
+#tv .tv-play{display:block;width:calc(.075*var(--u));height:calc(.085*var(--u));margin-bottom:calc(.02*var(--u));padding:0;border:0;background:none;color:inherit}#tv [data-c$=r] .tv-play{margin-left:auto}
+#tv .tv-play svg{display:block;width:100%;height:100%;margin:0!important}
+#tv .tv-way{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;gap:calc(.05*var(--u));padding:calc(.012*var(--u)) calc(.04*var(--u));font-size:max(18px,calc(.034*var(--u)));background:rgba(23,19,20,.72);border-radius:99px;opacity:0;visibility:hidden;transition:opacity .6s,visibility .6s;z-index:2}
+#tv.awake .tv-way{opacity:1;visibility:visible;transition:opacity .6s}
+#tv .tv-way>*{font:inherit;color:inherit;background:none;border:0;padding:10px;min-height:44px;cursor:pointer;text-decoration:none}
+#tv .tv-way>*:focus-visible{outline:none;text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:1px}
+.pop .box .tvcap{padding-top:18px}

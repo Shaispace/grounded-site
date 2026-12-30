@@ -35,11 +35,29 @@ async function loadSaved() {
 
 /* ---------- the buttons on a session's row and page ---------- */
 function saveButtons(id) {
-  if (!ME.member) return `<button class="btn" data-keep="${esc(id)}">save</button>`;
+  if (!ME.member) return ""; // saving is for members, and only they see it
   const list = SAVED.crates.map(c => `<button data-into="${esc(c.id)}" data-item="${esc(id)}" aria-pressed="${c.ids.includes(id)}">${c.ids.includes(id) ? '<i class="dot"></i>' : ""}${esc(c.name)}</button>`).join("");
   return `<button class="btn" data-keep="${esc(id)}" aria-pressed="${SAVED.kept.includes(id)}">${SAVED.kept.includes(id) ? "saved" : "save"}</button>`
     + `<details class="crates"${crateOpen === id ? " open" : ""}><summary class="btn">add to a crate</summary><div class="crate-list">${list}<form data-newcrate="${esc(id)}"><input name="name" placeholder="a new crate" aria-label="A new crate" maxlength="40" autocomplete="off"><button class="btn">make</button></form></div></details>`;
 }
+
+/* ---------- "your saved", on the members page ---------- */
+/* a title and an arrow, like today's programme. It opens to the last three they saved, and the way to the rest. One of the two is open at a time */
+let SVOPEN = false;
+function savedFold() {
+  if (!ME.member) return "";
+  const all = SAVED.kept.map(itemById).filter(Boolean), n = all.length, crates = SAVED.crates.length;
+  const rest = n > 3 ? `see all ${TWENTY(n)}${crates ? ", and your crates" : ""}` : crates ? "see your crates" : n ? "see what you've saved" : "";
+  return `<button class="cap prog sv" id="svBtn" aria-expanded="${SVOPEN}" aria-controls="svList">your saved${PROGARROW}</button><div class="prog-list sv-list" id="svList">`
+    + (all.slice(0, 3).map(m => `<a class="v" href="${inHref(m)}">${esc(m.set ? m.set.artist : rowName(m))}</a>`).join("") || `<span class="sv-say">Press \u201csave\u201d on any session<br>and it waits for you here.</span>`)
+    + (rest ? `<a class="sv-say" href="#kept">${rest}</a>` : "") + `</div>`;
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("#svBtn, .members-room #prog"); if (!b) return;
+  const mine = b.id === "svBtn"; if (mine) SVOPEN = !SVOPEN; else if (PROG) SVOPEN = false; // PROG was turned over just before this, in pages.js
+  if (mine && SVOPEN) PROG = false;
+  const s = $("#svBtn"), p = $("#prog"); if (s) s.setAttribute("aria-expanded", SVOPEN); if (p) p.setAttribute("aria-expanded", PROG);
+});
 
 /* ---------- the saved page ---------- */
 function carryOn() { // sessions you left partway, on this device
