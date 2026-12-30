@@ -135,6 +135,7 @@ function buildPeople() {
    so the room can be left playing in a café or a shop. */
 const PARTS = { waking: 7, morning: 11, afternoon: 15, golden: 19, late: 23, night: 3 }; // the middle of each part, London hours
 let DAYPARTS = {}; // id -> the parts Reuben chose for it
+const ONLY = new Set(); // the ones that never start outside those parts ("only" in data/dayparts.json)
 /* anything he hasn't placed (a new session, a members' mix) learns from what he has: each genre or word in its title
    votes for the parts he gave the sets that share it, and it takes every part that scores close to the best */
 const PLAIN = /^(and|the|of|from|to|a|with|sounds?|music|journey|across|beyond|deep|alternative|alt|into|for)$/;
@@ -157,6 +158,7 @@ function learnParts(words) {
 let LEARNT = new Map();
 const partsOf = s => { if (DAYPARTS[s.id]) return DAYPARTS[s.id]; if (!LEARNT.has(s.id)) LEARNT.set(s.id, learnParts(wordsOf(s))); return LEARNT.get(s.id); };
 const fromHome = (parts, h) => Math.min(...parts.map(p => circ(PARTS[p], h))); // hours from the nearest part it suits
+const barred = (s, h) => ONLY.has(s.id) && fromHome(partsOf(s), h) >= 2; // each part runs two hours either side of its middle
 const LON = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", hourCycle: "h23", weekday: "short", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
 const lon = t => { const o = {}; for (const p of LON.formatToParts(new Date(t))) o[p.type] = p.value; return o; };
 const lonOffset = t => { const o = lon(t); return Date.UTC(+o.year, +o.month - 1, +o.day, +o.hour, +o.minute, +o.second) - Math.floor(t / 1000) * 1000; };
@@ -193,9 +195,9 @@ function week(ws) {
       const p = plays.get(s.id) || [];
       if (last.includes(s.id) || p.some(x => t - x.t < 20 * 3600e3) || p.some(x => circ(x.h, h) < 3)) continue;
       const v = fromHome(partsOf(s), h) + again(s.id, h) + p.length * 3 + R() * 2.5;
-      if (v < bs) { bs = v; best = s; }
+      if (v < bs && !barred(s, h)) { bs = v; best = s; } // checked last, so the rest of the week keeps its order
     }
-    if (!best) { const free = POOL.filter(s => !last.includes(s.id)); best = free[Math.floor(R() * free.length)] || POOL[0]; }
+    if (!best) { const free = POOL.filter(s => !last.includes(s.id) && !barred(s, h)); best = free[Math.floor(R() * free.length)] || POOL[0]; }
     const secs = Math.min(lenIn(best, ws), (end - t) / 1000); // only the last set of a week can be cut short
     out.push({ set: best, at: t, secs });
     if (!plays.has(best.id)) plays.set(best.id, []);

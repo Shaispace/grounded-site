@@ -1,5 +1,5 @@
 {
-"about": "The parts of the day each Grounded set suits in the 24/7 room (London time), chosen by Reuben; a set can have several. Parts: waking 05-09, morning 09-13, afternoon 13-17, golden 17-21, late 21-01, night 01-05. Sets not listed here, and the members' mixes, are placed by learning from these choices (partsOf in base.js), so every choice added here teaches the rest. A members' mix can be listed too, by its Patreon post number.",
+"about": "The parts of the day each Grounded set suits in the 24/7 room (London time), chosen by Reuben; a set can have several. Parts: waking 05-09, morning 09-13, afternoon 13-17, golden 17-21, late 21-01, night 01-05. Sets not listed here, and the members' mixes, are placed by learning from these choices (partsOf in base.js), so every choice added here teaches the rest. A members' mix can be listed too, by its Patreon post number. A set leans towards its parts but can stray a little; add \"only\": true and it never starts outside them, in either room.",
 "parts": {
   "yQ14jOkK0J8": {"parts": ["waking", "morning", "afternoon"], "who": "Rian Peters (058)"},
   "KDbxfkCPRIY": {"parts": ["waking", "morning"], "who": "Shakti Jazz (055)"},
@@ -38,7 +38,7 @@
   "xDK91_e0sko": {"parts": ["waking", "morning", "night"], "who": "Suki Quasimodo (023)"},
   "zdXYuauVBWI": {"parts": ["waking", "morning", "afternoon", "night"], "who": "Joshua Saves (022)"},
   "cQlu39QmH20": {"parts": ["late", "night"], "who": "DR SILUÉ (021)"},
-  "qGWIOs3v7h4": {"parts": ["afternoon", "golden"], "who": "Bushbby (020)"},
+  "qGWIOs3v7h4": {"parts": ["afternoon", "golden"], "only": true, "who": "Bushbby (020)"},
   "XaWJEfqH1Ww": {"parts": ["afternoon", "golden", "late"], "who": "Joey Manzi (019)"},
   "ZiEnZtmMhCE": {"parts": ["afternoon", "golden"], "who": "Ralph Hardy (018)"},
   "3rxxkGbcp6w": {"parts": ["golden", "late", "night"], "who": "DVD (017)"},

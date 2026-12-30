@@ -155,7 +155,7 @@ ${(l => l.length ? `<div class="sp-like"><span class="cap">if you liked this</sp
     const now = onNow(), first = now && now.e, rest = upcoming().filter(e => e !== first && +new Date(e.start) > Date.now()), n = nights().length;
     const row = (e, big) => `<a class="nt${big ? " nt-next" : ""}" href="${esc(e.url)}" data-event="${EVENTS.indexOf(e)}" data-card="event:${EVENTS.indexOf(e)}"><span class="nt-d">${big && now.live ? '<i class="dot onair"></i>on now' : shortDay(e.start)}</span><span class="nt-n">${esc(nightName(e.title))}${away(e) ? `<span class="nt-w">at ${esc(away(e))}</span>` : ""}</span><span class="nt-t">tickets</span></a>`;
     return { where: "what's on", html: `<section class="page on-page">
-<div class="shai-strip" id="shaiStrip" aria-hidden="true">${[0, 1, 2, 3].map(k => `<figure><img src="${esc(PHOTOS[k % PHOTOS.length])}" alt=""></figure>`).join("")}</div>
+<div class="on-row" id="onRow" role="group" aria-label="Photos from our nights" tabindex="0">${PHOTOS.map(p => `<img src="${esc(p.src)}" width="${+p.w}" height="${+p.h}" alt="${esc(p.alt || "")}" draggable="false">`).join("")}</div>
 <p class="on-say">Come and listen with us at Shai Space, Peckham, London. Tea is on us.</p>
 ${first ? `<div class="nts">${row(first, true)}${rest.map(e => row(e)).join("")}</div>` : '<p class="empty">nothing booked just now</p>'}
 ${n ? `<p class="on-past"><a href="#nights">past nights you can listen back to</a></p>` : ""}
@@ -289,7 +289,7 @@ addEventListener("resize", nameFit); if (document.fonts) document.fonts.ready.th
 function go(stay) {
   const h = location.hash.slice(1) || "room", y = scrollY;
   if (!stay) { crateOpen = ""; openRow = ""; }
-  const keep = /^shelf/.test(h) && route === "shelf" && $("#strip") ? $("#strip").scrollLeft : null;
+  const keep = /^shelf/.test(h) && route === "shelf" && $("#strip") ? $("#strip").scrollLeft : null, rowAt = h === "on" && $("#onRow") ? $("#onRow").scrollLeft : 0;
   if (h === "notes") { location.replace("#room"); return; } // the notebook rests for now; its page comes back later
   if (h === "circle") { location.replace("#room"); return; } // the circle page rests too (28 Dec 2026). To bring it back: remove this line, and put its link back in the menus in base.js and index.html
   const lk = h.match(/^(sound|look)-(.+)$/); // a sound or a word to look for opens the sessions page with it already chosen
@@ -312,6 +312,7 @@ function go(stay) {
   const mfind = $("#mfind"); if (mfind) { mfind.addEventListener("input", () => findMixes(mfind.value)); mfind.addEventListener("keydown", e => { if (e.key === "Enter" && !mfind.value) { mfind.value = mfind.placeholder; findMixes(mfind.value); } if (e.key === "Enter" && !fine.matches) mfind.blur(); }); if (mixQ) { mfind.value = mixQ; findMixes(mixQ); } } // a search survives the page redrawing
   if (keep !== null) { $("#strip").scrollLeft = keep; } else scrollTo(0, stay ? y : 0);
   const strip = $("#strip"); if (strip) dragStrip(strip);
+  const row = $("#onRow"); if (row) { row.scrollLeft = rowAt; dragStrip(row); } // the photos stay where you slid them when the page redraws
   if (route === "notes") loadNotes();
   if (route === "notes-admin") adminNotes();
   if (route === "stats") openStats();
@@ -325,7 +326,7 @@ function go(stay) {
   moreOpen(["on", "nights", "shelf", "kept", "about", "circle"].includes(route));
   paintLight(); paintInk(); tick(); place(); silentFilm(); hereFollow();
 }
-function dragStrip(el) { // press and drag the row of records sideways
+function dragStrip(el) { // press and drag a row (the records, the photos) sideways
   let x0 = 0, s0 = 0, moved = false, down = false;
   el.addEventListener("pointerdown", e => { if (e.pointerType !== "mouse") return; down = true; moved = false; x0 = e.clientX; s0 = el.scrollLeft; });
   el.addEventListener("pointermove", e => { if (!down) return; const dx = e.clientX - x0; if (!moved && Math.abs(dx) > 4) { moved = true; el.classList.add("dragging"); el.setPointerCapture(e.pointerId); } if (moved) el.scrollLeft = s0 - dx; });

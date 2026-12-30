@@ -163,7 +163,10 @@ function tick() {
   if (!SETS.length) return;
   if (playing) place();
   const r = roomAt(Date.now()), frac = Math.min(1, r.off / r.len);
-  if (MIXNOW) { $("#done").style.width = (Math.min(1, MIXNOW.pos / (MIXNOW.mix.secs || 1)) * 100).toFixed(2) + "%"; paintPill(); }
+  if (MIXNOW) {
+    const m = MIXNOW, set = m.mix.set, at = Math.floor(m.pos || 0); // a session playing through Mixcloud keeps your place too, so you can carry on later
+    if (set && !m.room && m.via !== "room" && !m.paused && m.heard && at > 60 && Math.abs(at - (MINE.pos[set.id] || 0)) >= 10) { MINE.pos[set.id] = at; saveMine(); }
+    $("#done").style.width = (Math.min(1, MIXNOW.pos / (MIXNOW.mix.secs || 1)) * 100).toFixed(2) + "%"; paintPill(); }
   else if (!(playing && current && !current.room)) $("#done").style.width = (frac * 100).toFixed(2) + "%";
   else if (player && player.getCurrentTime) {
     const t = player.getCurrentTime() || 0; $("#done").style.width = (t / current.set.secs * 100).toFixed(2) + "%";
@@ -293,10 +296,10 @@ async function boot() {
     getJSON("data/sets.json"), opt("data/events.json"), opt("data/shelf.json"), opt("data/played.json"), opt("data/dayparts.json"),
     opt("/.netlify/functions/latest"), opt("data/dates.json"), opt("data/photos.json"), opt("data/tags.json")]);
   EVENTS = EVENTS || []; SHELF = SHELF || []; PLAYED = PLAYED || {};
-  Object.entries((parts && parts.parts) || {}).forEach(([id, p]) => { const l = (p.parts || [p.part]).filter(x => PARTS[x] !== undefined); if (l.length) DAYPARTS[id] = l; });
+  Object.entries((parts && parts.parts) || {}).forEach(([id, p]) => { const l = (p.parts || [p.part]).filter(x => PARTS[x] !== undefined); if (l.length) { DAYPARTS[id] = l; if (p.only) ONLY.add(id); } });
   if (Array.isArray(latest)) { const known = new Set(SETS.map(s => s.id)); SETS = [...latest.filter(s => !known.has(s.id)), ...SETS]; }
   const dates = (D && D.dates) || {}; SETS.forEach(s => { if (dates[s.id] && !s.date) s.date = dates[s.id]; });
-  if (ph && Array.isArray(ph.photos) && ph.photos.length) PHOTOS = ph.photos;
+  if (ph && Array.isArray(ph.row)) PHOTOS = ph.row;
   TAGS = (tg && tg.sets) || {};
   WEEKS = new Map(); MWEEKS = new Map(); LEARNT = new Map(); TAUGHT = null;
   const cancelled = () => { const bare = v => String(v || "").replace(/^ev_/, ""), gone = new Set((PLAYED.cancelled || []).map(bare)); EVENTS = EVENTS.filter(e => !gone.has(bare(e.id)) && !gone.has(bare(String(e.url || "").split("/").pop()))); }; // nights that were called off

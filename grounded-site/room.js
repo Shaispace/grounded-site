@@ -179,17 +179,8 @@ function nights() {
     return { m, at: e ? new Date(e.start) : d && d <= up ? d : up };
   }).sort((x, y) => y.at - x.at);
 }
-/* a slow strip of photos from Shai on the what's on page: one picture changes every few seconds, no captions */
-let PHOTOS = ["img/rugs-film.jpg", "img/friends.jpg", "img/hands.jpg", "img/red-room.jpg", "img/stillness.jpg", "img/speaker.jpg"], photoNext = 4, photoSlot = 0;
-setInterval(() => {
-  const strip = $("#shaiStrip"); if (!strip || document.hidden || PHOTOS.length < 5 || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const shown = [...strip.querySelectorAll("img")].map(i => i.getAttribute("src"));
-  let src = PHOTOS[photoNext % PHOTOS.length], guard = 0; while (shown.includes(src) && guard++ < PHOTOS.length) src = PHOTOS[++photoNext % PHOTOS.length];
-  photoNext++;
-  const fig = strip.children[photoSlot % strip.children.length]; photoSlot += 3; // the frames change out of order, so it never reads as a slideshow
-  const img = new Image(); img.alt = ""; img.style.opacity = "0"; img.src = src;
-  img.onload = () => { fig.appendChild(img); requestAnimationFrame(() => { img.style.opacity = "1"; }); setTimeout(() => { while (fig.children.length > 1) fig.firstChild.remove(); }, 1800); };
-}, 6000);
+/* the row of photos at the top of the what's on page; the list is in data/photos.json */
+let PHOTOS = [];
 function cardFor(key) {
   const [kind, val] = key.split(":");
   if (kind === "event") { const e = EVENTS[+val]; if (!e) return null; return { img: eventImg(e), name: fmtDay(e.start).toLowerCase(), meta: fmtTime(e.start) + (e.end ? " until " + endPretty(e.end) : ""), text: e.about ? e.about.slice(0, 220) + (e.about.length > 220 ? "…" : "") : e.title }; }

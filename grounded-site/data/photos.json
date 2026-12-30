@@ -1,4 +1,12 @@
 {
- "about": "Photos for the slow strip on the what's on page. Add a file to img/ and its path here; it joins the strip. Four show at once, so six or more keeps it moving.",
- "photos": ["img/rugs-film.jpg", "img/friends.jpg", "img/hands.jpg", "img/red-room.jpg", "img/stillness.jpg", "img/speaker.jpg"]
+ "about": "Photos for the row at the top of the what's on page, in order. Add a file to img/ (960 high is plenty) and a line here with its width and height.",
+ "row": [
+  {"src": "img/on-horn.jpg", "w": 640, "h": 960, "alt": "A glowing orange speaker horn"},
+  {"src": "img/on-room.jpg", "w": 1440, "h": 960, "alt": "People sitting on the floor, facing a purple curtain and two horn speakers"},
+  {"src": "img/on-listening.jpg", "w": 640, "h": 960, "alt": "Someone listening beside a speaker, in silhouette"},
+  {"src": "img/on-circle.jpg", "w": 1440, "h": 960, "alt": "People gathered around musicians on a rug, in red light"},
+  {"src": "img/on-decks.jpg", "w": 1432, "h": 960, "alt": "Someone playing records under draped yellow cloth"},
+  {"src": "img/on-laraaji.jpg", "w": 1440, "h": 960, "alt": "Laraaji playing, hands raised, in red light"},
+  {"src": "img/on-rug.jpg", "w": 768, "h": 960, "alt": "People resting on a rug, in red light"}
+ ]
 }

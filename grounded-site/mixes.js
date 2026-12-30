@@ -139,9 +139,9 @@ function mixWeek(ws) {
         const p = plays.get(x.id) || [], r = R();
         if (x === last || p.some(q => t - q.t < 20 * 3600e3 || circ(q.h, h) < 3)) continue;
         const v = fromHome(mixParts(x), h) + again(x.id, h) + p.length * 3 + ((!x.set && !x.free) === rare ? 0 : 50) + (near.includes(who(x)) ? 80 : 0) + (clash(x) ? 200 : 0) + r * 4;
-        if (v < bs) { bs = v; best = x; }
+        if (v < bs && !barred(x.set || x, h)) { bs = v; best = x; }
       }
-      if (!best) { const others = list.filter(x => x !== last), clear = others.filter(x => !clash(x)), free = clear.length ? clear : others; best = free[Math.floor(R() * free.length)] || list[0]; }
+      if (!best) { const others = list.filter(x => x !== last && !barred(x.set || x, h)), clear = others.filter(x => !clash(x)), free = clear.length ? clear : others; best = free[Math.floor(R() * free.length)] || list[0]; }
       const secs = Math.min(lenIn(best.set || best, ws), (end - t) / 1000);
       out.push({ mix: best, at: t, secs }); last = best;
       if (!plays.has(best.id)) plays.set(best.id, []);
@@ -400,6 +400,7 @@ function markMix() { // the mix's own button shows play or pause, without redraw
 }
 function mixEnded(m) {
   if (!MIXNOW || MIXNOW.mix !== m) return;
+  if (m.set && !MIXNOW.room && MIXNOW.via !== "room") { delete MINE.pos[m.set.id]; saveMine(); } // heard to the end: next time it starts from the beginning
   if (MIXNOW.via === "room") { // the room carries on
     const r = roomAfter(m.set && m.set.id); start(r.set, r.off, true); return; }
   if (MIXNOW.via && MIXNOW.via.startsWith("crate:") && nextInCrate(MIXNOW.via.slice(6), m.set ? m.set.id : m.id)) return;
